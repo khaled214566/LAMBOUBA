@@ -1,0 +1,84 @@
+{
+  "cusum_params": {
+    "channels": [
+      "residual_voltage_V",
+      "residual_power_kW",
+      "neutral_imbalance_ratio"
+    ],
+    "k": 1.0,
+    "h": 30.0,
+    "gamma": 0.95,
+    "s_max": 50.0
+  },
+  "splits": {
+    "val": {
+      "split": "val",
+      "rows": 57600,
+      "present_classes_25": 23,
+      "tier1_accuracy": 0.9755,
+      "tier1_macro_f1": 0.9013,
+      "tier2_accuracy": 0.9196,
+      "tier2_macro_f1_present": 0.8125,
+      "normal_false_alarm_rate": 0.0041,
+      "key_class_recalls": {
+        "meter_drift": 0.1584,
+        "constant_bias": 0.8621,
+        "energy_power_mismatch": 0.9131,
+        "tamper_magnetic": 0.9435,
+        "overvoltage": "ABSENT_IN_SPLIT",
+        "undervoltage": "ABSENT_IN_SPLIT",
+        "power_cut": 1.0
+      },
+      "standalone_cusum": {
+        "drift_bias_recall": 0.4764,
+        "normal_false_alarm_rate": 0.0897
+      }
+    },
+    "test_temporal": {
+      "split": "test_temporal",
+      "rows": 57600,
+      "present_classes_25": 23,
+      "tier1_accuracy": 0.9756,
+      "tier1_macro_f1": 0.9223,
+      "tier2_accuracy": 0.9181,
+      "tier2_macro_f1_present": 0.8377,
+      "normal_false_alarm_rate": 0.0048,
+      "key_class_recalls": {
+        "meter_drift": 0.2911,
+        "constant_bias": 0.8294,
+        "energy_power_mismatch": 0.912,
+        "tamper_magnetic": 0.8803,
+        "overvoltage": "ABSENT_IN_SPLIT",
+        "undervoltage": 1.0,
+        "power_cut": "ABSENT_IN_SPLIT"
+      },
+      "standalone_cusum": {
+        "drift_bias_recall": 0.4154,
+        "normal_false_alarm_rate": 0.0917
+      }
+    },
+    "test_spatial": {
+      "split": "test_spatial",
+      "rows": 100800,
+      "present_classes_25": 25,
+      "tier1_accuracy": 0.9628,
+      "tier1_macro_f1": 0.9276,
+      "tier2_accuracy": 0.9002,
+      "tier2_macro_f1_present": 0.8242,
+      "normal_false_alarm_rate": 0.0239,
+      "key_class_recalls": {
+        "meter_drift": 0.2405,
+        "constant_bias": 0.7719,
+        "energy_power_mismatch": 0.8536,
+        "tamper_magnetic": 0.9033,
+        "overvoltage": 1.0,
+        "undervoltage": 0.9978,
+        "power_cut": 1.0
+      },
+      "standalone_cusum": {
+        "drift_bias_recall": 0.4229,
+        "normal_false_alarm_rate": 0.1325
+      }
+    }
+  }
+}

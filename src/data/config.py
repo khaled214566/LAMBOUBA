@@ -22,6 +22,7 @@ SPLITS_DIR = DATA_DIR / "splits"
 SPLITS_MANIFEST_PATH = SPLITS_DIR / "splits_manifest.json"
 FEATURE_MANIFEST_PATH = PROCESSED_DATA_DIR / "feature_manifest.json"
 DATABASE_PATH = DATA_DIR / "energymind.db"
+MODELS_DIR = PROJECT_ROOT / "models"
 
 # ── Spatio-Temporal Hybrid Partitioning Rules ────────────────────────────────
 # 10 held-out meters stratified across all 3 feeders, phases, and distance bands
