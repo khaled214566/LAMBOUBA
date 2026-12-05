@@ -62,11 +62,12 @@ def evaluate_split(
         else:
             key_recalls[cls] = float(np.mean(y_pred_25[mask] == cls))
 
-    # Standalone CUSUM drift/bias recall & FAR
-    cusum_alert = preds_df["cusum_any_alert"].to_numpy() == 1
+    # Standalone monitor drift/bias recall & FAR (supports ewma_any_alert or cusum_any_alert)
+    alert_col = "ewma_any_alert" if "ewma_any_alert" in preds_df.columns else "cusum_any_alert"
+    mon_alert = preds_df[alert_col].to_numpy() == 1
     drift_mask = np.isin(y_true_25, list(DRIFT_BIAS_CLASSES))
-    cusum_drift_recall = float(np.mean(cusum_alert[drift_mask])) if np.any(drift_mask) else 0.0
-    cusum_normal_far = float(np.mean(cusum_alert[normal_mask])) if np.any(normal_mask) else 0.0
+    mon_drift_recall = float(np.mean(mon_alert[drift_mask])) if np.any(drift_mask) else 0.0
+    mon_normal_far = float(np.mean(mon_alert[normal_mask])) if np.any(normal_mask) else 0.0
 
     return {
         "split": split_name,
@@ -80,8 +81,8 @@ def evaluate_split(
         "key_class_recalls": {
             k: (round(v, 4) if v is not None else "ABSENT_IN_SPLIT") for k, v in key_recalls.items()
         },
-        "standalone_cusum": {
-            "drift_bias_recall": round(cusum_drift_recall, 4),
-            "normal_false_alarm_rate": round(cusum_normal_far, 4),
+        "standalone_monitor": {
+            "drift_bias_recall": round(mon_drift_recall, 4),
+            "normal_false_alarm_rate": round(mon_normal_far, 4),
         },
     }

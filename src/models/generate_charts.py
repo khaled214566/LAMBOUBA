@@ -56,7 +56,7 @@ def compute_per_class_df(df_eval: pd.DataFrame, preds_df: pd.DataFrame, split_la
 def generate_all_charts(output_dir: Path = REPORTS_DIR) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     loader = NeighborhoodDataLoader()
-    detector = HybridXGBoostDetector.load(MODELS_DIR / "hybrid_xgb_cusum")
+    detector = HybridXGBoostDetector.load(MODELS_DIR / "hybrid_xgb_ewma")
 
     df_spatial = loader.load_processed_split("test_spatial")
     preds_spatial = detector.predict(df_spatial)
@@ -92,7 +92,7 @@ def generate_all_charts(output_dir: Path = REPORTS_DIR) -> Path:
 
     ax.set_xlim(0, 118)
     ax.set_xlabel("Scenario Accuracy / Recall (%)")
-    ax.set_title("Hybrid XGBoost + Causal CUSUM: Per-Scenario Accuracy Across All 25 Classes (test_spatial, 10 Unseen Meters)")
+    ax.set_title("Hybrid XGBoost + Causal EWMA: Per-Scenario Accuracy Across All 25 Classes (test_spatial, 10 Unseen Meters)")
     ax.grid(axis="x", linestyle="--", alpha=0.4)
 
     # Legend for Tier-1 groups
@@ -133,7 +133,7 @@ def generate_all_charts(output_dir: Path = REPORTS_DIR) -> Path:
         ax3.text(min(val + 1.0, 101.0), bar.get_y() + bar.get_height() / 2.0, f"{val:.1f}%", va="center", fontsize=8.5)
     ax3.set_xlim(0, 112)
     ax3.set_xlabel("F1-Score (%)")
-    ax3.set_title("Hybrid XGBoost + Causal CUSUM: Per-Scenario F1-Score Across All 25 Classes (test_spatial)")
+    ax3.set_title("Hybrid XGBoost + Causal EWMA: Per-Scenario F1-Score Across All 25 Classes (test_spatial)")
     ax3.grid(axis="x", linestyle="--", alpha=0.4)
     ax3.legend(handles=handles, title="Tier-1 Macro Group", loc="lower right", fontsize=8.5)
     plt.tight_layout()
