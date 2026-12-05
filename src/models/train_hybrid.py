@@ -30,9 +30,9 @@ def run_training(output_dir: Path = MODELS_DIR / "hybrid_xgb_cusum") -> Dict[str
 
     logger.info("Training HybridXGBoostDetector (CausalCUSUM + 25-class XGBoost)...")
     detector = HybridXGBoostDetector(
-        cusum_k=1.0,
+        cusum_k=0.75,
         cusum_h=8.0,
-        cusum_gamma=0.95,
+        cusum_gamma=0.90,
         cusum_s_max=50.0,
         weight_alpha=0.5,
         n_estimators=300,
@@ -40,7 +40,10 @@ def run_training(output_dir: Path = MODELS_DIR / "hybrid_xgb_cusum") -> Dict[str
         learning_rate=0.08,
     )
     detector.fit(df_train, df_val=df_val, early_stopping_rounds=30, tune_cusum_h=True)
-    logger.info(f"Tuned standalone CUSUM threshold h={detector.cusum.h}")
+    logger.info(
+        f"Tuned standalone CUSUM threshold h={detector.cusum.h} | "
+        f"Val temperature T={detector.temperature_:.4f}"
+    )
 
     report: Dict[str, Any] = {
         "cusum_params": {
@@ -50,6 +53,7 @@ def run_training(output_dir: Path = MODELS_DIR / "hybrid_xgb_cusum") -> Dict[str
             "gamma": detector.cusum.gamma,
             "s_max": detector.cusum.s_max,
         },
+        "temperature": round(detector.temperature_, 4),
         "splits": {},
     }
 

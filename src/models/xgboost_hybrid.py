@@ -23,14 +23,17 @@ NON_FEATURE_COLS = {
     "record_id",
     "meter_id",
     "event_timestamp",
+    "feeder_id",
+    "phase",
+    "distance_from_transformer_m",
+    "day_of_week",
+    "quality_flags",
     "label_25",
     "label_tier1",
     "cusum_any_alert",
 }
 
 CATEGORICAL_COLS = [
-    "feeder_id",
-    "phase",
     "household_type",
     "breaker_state",
     "auto_diagnostic",
@@ -46,9 +49,9 @@ class HybridXGBoostDetector:
 
     def __init__(
         self,
-        cusum_k: float = 1.0,
+        cusum_k: float = 0.75,
         cusum_h: float = 8.0,
-        cusum_gamma: float = 0.95,
+        cusum_gamma: float = 0.90,
         cusum_s_max: float = 50.0,
         weight_alpha: float = 0.5,
         n_estimators: int = 300,
@@ -68,6 +71,7 @@ class HybridXGBoostDetector:
         self.categorical_vocab_: Dict[str, List[str]] = {}
         self.tier1_classes_: List[str] = sorted(list(set(TIER1_TARGET_MAP.values())))
         self.model: Optional[xgb.XGBClassifier] = None
+        self.temperature_: float = 1.0
 
     def _prepare_features(self, df_with_cusum: pd.DataFrame, fit_schema: bool = False) -> pd.DataFrame:
         """
@@ -91,6 +95,35 @@ class HybridXGBoostDetector:
                 X[col] = pd.Categorical(s.where(s.isin(cats)), categories=cats)
 
         return X
+
+    @staticmethod
+    def _apply_temperature(probs: np.ndarray, temperature: float) -> np.ndarray:
+        if abs(temperature - 1.0) < 1e-6:
+            return probs
+        logits = np.log(np.clip(probs, 1e-12, 1.0)) / float(temperature)
+        logits -= np.max(logits, axis=1, keepdims=True)
+        exp_l = np.exp(logits)
+        return exp_l / np.sum(exp_l, axis=1, keepdims=True)
+
+    @classmethod
+    def _fit_temperature(cls, probs_val: np.ndarray, y_val: np.ndarray) -> float:
+        """Finds scalar temperature T > 0 minimizing validation NLL via two-stage grid search."""
+        row_idx = np.arange(len(y_val))
+        best_t = 1.0
+        best_nll = float("inf")
+        for t in np.linspace(0.5, 4.0, 71):
+            p_cal = cls._apply_temperature(probs_val, float(t))
+            nll = float(-np.mean(np.log(np.clip(p_cal[row_idx, y_val], 1e-12, 1.0))))
+            if nll < best_nll:
+                best_nll = nll
+                best_t = float(t)
+        for t in np.linspace(max(0.3, best_t - 0.1), best_t + 0.1, 41):
+            p_cal = cls._apply_temperature(probs_val, float(t))
+            nll = float(-np.mean(np.log(np.clip(p_cal[row_idx, y_val], 1e-12, 1.0))))
+            if nll < best_nll:
+                best_nll = nll
+                best_t = float(t)
+        return best_t
 
     def fit(
         self,
@@ -148,6 +181,13 @@ class HybridXGBoostDetector:
             eval_set=eval_set,
             verbose=False,
         )
+
+        # Post-hoc temperature scaling on validation set to calibrate softprob outputs
+        self.temperature_ = 1.0
+        if df_val is not None:
+            raw_val_probs = self.model.predict_proba(X_val)
+            self.temperature_ = self._fit_temperature(raw_val_probs, y_val)
+
         return self
 
     def predict_proba(self, df: pd.DataFrame) -> Tuple[np.ndarray, pd.DataFrame, np.ndarray]:
@@ -159,7 +199,7 @@ class HybridXGBoostDetector:
 
         df_cusum = self.cusum.transform(df)
         X = self._prepare_features(df_cusum, fit_schema=False)
-        probs_25 = self.model.predict_proba(X)
+        probs_25 = self._apply_temperature(self.model.predict_proba(X), self.temperature_)
 
         classes_25 = self.label_encoder.classes_
         tier1_probs = np.zeros((len(df), len(self.tier1_classes_)), dtype=np.float64)
@@ -227,6 +267,7 @@ class HybridXGBoostDetector:
             "categorical_vocab_": self.categorical_vocab_,
             "label_encoder": self.label_encoder,
             "tier1_classes_": self.tier1_classes_,
+            "temperature_": self.temperature_,
         }
         joblib.dump(state, out_dir / "detector_state.joblib")
         return out_dir
@@ -239,6 +280,7 @@ class HybridXGBoostDetector:
         obj = cls(
             cusum_k=state["cusum"].k,
             cusum_h=state["cusum"].h,
+            cusum_gamma=state["cusum"].gamma,
             cusum_s_max=state["cusum"].s_max,
             weight_alpha=state["weight_alpha"],
         )
@@ -247,6 +289,7 @@ class HybridXGBoostDetector:
         obj.categorical_vocab_ = state["categorical_vocab_"]
         obj.label_encoder = state["label_encoder"]
         obj.tier1_classes_ = state["tier1_classes_"]
+        obj.temperature_ = float(state.get("temperature_", 1.0))
 
         obj.model = xgb.XGBClassifier()
         obj.model.load_model(in_dir / "xgb_model.json")

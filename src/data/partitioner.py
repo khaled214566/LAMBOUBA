@@ -177,42 +177,57 @@ class DatasetPartitioner:
         )
 
         logger.info("Computing physics-informed electrical features...")
-        # Sort deterministically by meter_id and event_timestamp/record_id
+        # Sort deterministically by meter_id and record_id
         df_all = df_all.sort_values(["meter_id", "record_id"]).reset_index(drop=True)
         grp = df_all.groupby("meter_id")
 
-        # 1. Active & Reactive Power deltas (1-minute cadence -> * 60)
+        # 0. Actual per-meter time step in hours (handles irregular intervals / dropouts)
+        ts = pd.to_datetime(df_all["event_timestamp"], format="ISO8601")
+        dt_hours = (
+            df_all.assign(_ts=ts)
+            .groupby("meter_id")["_ts"]
+            .diff()
+            .dt.total_seconds()
+            .div(3600.0)
+            .fillna(1.0 / 60.0)
+            .clip(lower=1e-4)
+        )
+
+        # 1. Active & Per-Quadrant Reactive Power deltas normalized by dt_hours
         delta_p = grp["active_import_kWh"].diff().clip(lower=0.0).fillna(0.0)
-        df_all["derived_load_kW"] = delta_p * 60.0
+        df_all["derived_load_kW"] = delta_p / dt_hours
 
         delta_export = grp["active_export_kWh"].diff().clip(lower=0.0).fillna(0.0)
-        df_all["derived_export_kW"] = delta_export * 60.0
+        df_all["derived_export_kW"] = delta_export / dt_hours
 
-        q_sum = (
-            df_all["reactive_Q1_kvarh"]
-            + df_all["reactive_Q2_kvarh"]
-            + df_all["reactive_Q3_kvarh"]
-            + df_all["reactive_Q4_kvarh"]
+        for q_idx in (1, 2, 3, 4):
+            q_col = f"reactive_Q{q_idx}_kvarh"
+            delta_qi = grp[q_col].diff().clip(lower=0.0).fillna(0.0)
+            df_all[f"derived_q{q_idx}_kvar"] = delta_qi / dt_hours
+
+        df_all["derived_reactive_kvar"] = (
+            df_all["derived_q1_kvar"]
+            + df_all["derived_q2_kvar"]
+            + df_all["derived_q3_kvar"]
+            + df_all["derived_q4_kvar"]
         )
-        df_all["reactive_total_kvarh"] = q_sum
-        delta_q = grp["reactive_total_kvarh"].diff().clip(lower=0.0).fillna(0.0)
-        df_all["derived_reactive_kvar"] = delta_q * 60.0
 
-        # Apparent power & Power Factor
+        # Net active power magnitude (import + export) for apparent power & PF
+        net_active_kW = df_all["derived_load_kW"] + df_all["derived_export_kW"]
         df_all["derived_apparent_kVA"] = np.sqrt(
-            df_all["derived_load_kW"] ** 2 + df_all["derived_reactive_kvar"] ** 2
+            net_active_kW ** 2 + df_all["derived_reactive_kvar"] ** 2
         )
         df_all["derived_power_factor"] = np.where(
             df_all["derived_apparent_kVA"] > 1e-4,
-            df_all["derived_load_kW"] / df_all["derived_apparent_kVA"],
+            net_active_kW / df_all["derived_apparent_kVA"],
             1.0,
         ).clip(0.0, 1.0)
 
-        # 2. Derived Phase Current & Neutral Imbalance Ratio
+        # 2. Derived Phase Current (including PV export) & Neutral Imbalance Ratio
         denom = df_all["voltage_V"].fillna(230.0) * df_all["derived_power_factor"]
         df_all["derived_phase_current_A"] = np.where(
             denom > 1.0,
-            (df_all["derived_load_kW"] * 1000.0) / denom,
+            (net_active_kW * 1000.0) / denom,
             0.0,
         )
         df_all["neutral_imbalance_ratio"] = df_all["neutral_current_A"].fillna(0.0) / np.maximum(
@@ -225,9 +240,16 @@ class DatasetPartitioner:
         expected_v = 230.0 - approx_v_drop
         df_all["residual_voltage_V"] = df_all["voltage_V"].fillna(230.0) - expected_v
 
-        # Apparent power balance residual
-        apparent_calc = (df_all["voltage_V"].fillna(230.0) * df_all["derived_phase_current_A"]) / 1000.0
-        df_all["residual_power_kW"] = df_all["derived_load_kW"] - apparent_calc
+        # Independent power balance residual: measured net active power vs neutral-current estimate
+        p_from_neutral_kW = (
+            df_all["voltage_V"].fillna(230.0)
+            * df_all["neutral_current_A"].fillna(0.0)
+            * df_all["derived_power_factor"]
+        ) / 1000.0
+        df_all["residual_power_kW"] = net_active_kW - p_from_neutral_kW
+
+        # Symmetric frequency deviation magnitude
+        df_all["abs_freq_dev_Hz"] = (df_all["frequency_Hz"] - 50.0).abs()
 
         # 4. Multi-Scale 15-Minute Rolling Stats (15 observations per meter)
         df_all["voltage_roll_mean_15m"] = (
@@ -242,13 +264,19 @@ class DatasetPartitioner:
         df_all["load_roll_std_15m"] = (
             grp["derived_load_kW"].rolling(window=15, min_periods=1).std().fillna(0.0).reset_index(drop=True)
         )
+        df_all["residual_power_roll_mean_15m"] = (
+            grp["residual_power_kW"].rolling(window=15, min_periods=1).mean().reset_index(drop=True)
+        )
+        df_all["neutral_imbalance_roll_mean_15m"] = (
+            grp["neutral_imbalance_ratio"].rolling(window=15, min_periods=1).mean().reset_index(drop=True)
+        )
 
         # 5. Cyclic Time & Latency
-        ts = pd.to_datetime(df_all["event_timestamp"], format="ISO8601")
         hour_frac = ts.dt.hour + ts.dt.minute / 60.0
         df_all["sin_time"] = np.sin(2 * np.pi * hour_frac / 24.0)
         df_all["cos_time"] = np.cos(2 * np.pi * hour_frac / 24.0)
         df_all["day_of_week"] = ts.dt.dayofweek
+        df_all["is_weekend"] = (ts.dt.dayofweek >= 5).astype(np.int8)
 
         # Ingestion latency in seconds
         ts_ingest = pd.to_datetime(df_all["ingest_timestamp"], format="ISO8601")
@@ -282,9 +310,14 @@ class DatasetPartitioner:
             "household_type",
             "voltage_V",
             "frequency_Hz",
+            "abs_freq_dev_Hz",
             "neutral_current_A",
             "derived_load_kW",
             "derived_export_kW",
+            "derived_q1_kvar",
+            "derived_q2_kvar",
+            "derived_q3_kvar",
+            "derived_q4_kvar",
             "derived_reactive_kvar",
             "derived_apparent_kVA",
             "derived_power_factor",
@@ -296,10 +329,13 @@ class DatasetPartitioner:
             "voltage_roll_std_15m",
             "load_roll_mean_15m",
             "load_roll_std_15m",
+            "residual_power_roll_mean_15m",
+            "neutral_imbalance_roll_mean_15m",
             "telecom_latency_s",
             "sin_time",
             "cos_time",
             "day_of_week",
+            "is_weekend",
             "voltage_interruptions",
             "voltage_restorations",
             "power_factor_variation_detected",
@@ -329,9 +365,14 @@ class DatasetPartitioner:
             logger.info(f"Exported {sp}: {len(sp_df)} rows to {out_file}")
 
         # Feature manifest
+        manifest_feature_cols = [
+            c
+            for c in feature_columns
+            if c not in ["record_id", "meter_id", "event_timestamp", "label_25", "label_tier1"]
+        ]
         manifest_meta = {
-            "total_features": len(feature_columns) - 4,  # minus keys & targets
-            "feature_columns": [c for c in feature_columns if c not in ["record_id", "meter_id", "event_timestamp", "label_25", "label_tier1"]],
+            "total_features": len(manifest_feature_cols),
+            "feature_columns": manifest_feature_cols,
             "target_columns": ["label_25", "label_tier1"],
             "tier1_classes": sorted(list(set(TIER1_TARGET_MAP.values()))),
             "tier2_classes_count": len(TIER1_TARGET_MAP),

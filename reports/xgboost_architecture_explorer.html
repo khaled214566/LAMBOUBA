@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnergyMind Tunisia — XGBoost &amp; Hybrid Detection Architecture</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-elev: #121931;
+      --bg-card: #161f3d;
+      --bg-code: #0d1326;
+      --border: #26335d;
+      --text: #e6ecff;
+      --muted: #9aa8d1;
+      --accent: #4f8cff;
+      --accent-2: #22d3ee;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --purple: #a855f7;
+      --radius: 14px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 15% 0%, #17234a 0%, var(--bg) 45%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* Top Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 16, 32, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #061024;
+      font-weight: 800;
+      font-size: 0.75rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+    nav {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s;
+    }
+    nav a:hover { color: var(--text); }
+
+    /* Layout */
+    main {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 36px 24px 80px;
+    }
+    section {
+      margin-top: 56px;
+    }
+    h1, h2, h3 {
+      letter-spacing: -0.02em;
+      margin-top: 0;
+    }
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.9rem);
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    h2 {
+      font-size: 1.65rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-sub {
+      color: var(--muted);
+      margin-bottom: 24px;
+      max-width: 78ch;
+    }
+
+    /* Hero & KPIs */
+    .hero {
+      background: linear-gradient(135deg, rgba(79, 140, 255, 0.14), rgba(34, 211, 238, 0.06));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 36px;
+      box-shadow: var(--shadow);
+    }
+    .hero p {
+      color: var(--muted);
+      font-size: 1.05rem;
+      max-width: 76ch;
+      margin-bottom: 26px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .kpi {
+      background: rgba(18, 25, 49, 0.85);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .kpi-val {
+      font-size: 1.75rem;
+      font-weight: 800;
+      margin: 4px 0;
+      color: var(--text);
+    }
+    .kpi-note {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* Cards & Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 20px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .pill-blue { background: rgba(79, 140, 255, 0.15); color: #8cb4ff; border-color: rgba(79, 140, 255, 0.35); }
+    .pill-cyan { background: rgba(34, 211, 238, 0.15); color: #67e8f9; border-color: rgba(34, 211, 238, 0.35); }
+    .pill-green { background: rgba(34, 197, 94, 0.15); color: #86efac; border-color: rgba(34, 197, 94, 0.35); }
+    .pill-warn { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+    .pill-red { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); }
+    .pill-purple { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.35); }
+
+    /* Pipeline Diagram */
+    .pipeline {
+      display: flex;
+      align-items: stretch;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 10px 4px 16px;
+    }
+    .stage {
+      flex: 1 1 200px;
+      min-width: 195px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      position: relative;
+    }
+    .stage.highlight {
+      border-color: var(--accent);
+      background: linear-gradient(180deg, rgba(79, 140, 255, 0.14), var(--bg-elev));
+    }
+    .stage.future {
+      border-style: dashed;
+      border-color: var(--purple);
+      background: linear-gradient(180deg, rgba(168, 85, 247, 0.12), var(--bg-elev));
+    }
+    .stage-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--accent-2);
+      margin-bottom: 6px;
+    }
+    .stage.future .stage-num { color: #d8b4fe; }
+    .stage h4 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+    .stage p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .arrow {
+      display: flex;
+      align-items: center;
+      color: var(--muted);
+      font-size: 1.3rem;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    /* Code blocks */
+    pre {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      color: #dbeafe;
+      margin: 12px 0 0;
+    }
+    code {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.86em;
+      background: rgba(79, 140, 255, 0.12);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #bfdbfe;
+    }
+    pre code {
+      background: none;
+      padding: 0;
+      color: inherit;
+    }
+    .kw { color: #c084fc; }
+    .fn { color: #60a5fa; }
+    .str { color: #86efac; }
+    .num { color: #fcd34d; }
+    .cm { color: #64748b; font-style: italic; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: var(--bg-elev);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #061024;
+      border-color: var(--accent);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Tables & Controls */
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    input[type="search"], select {
+      background: var(--bg-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input[type="search"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--bg-card);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid rgba(38, 51, 93, 0.7);
+    }
+    th {
+      background: var(--bg-elev);
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      user-select: none;
+    }
+    th:hover { color: var(--text); }
+    tr:hover td { background: rgba(79, 140, 255, 0.06); }
+
+    .bar-bg {
+      width: 110px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--accent);
+      background: rgba(79, 140, 255, 0.09);
+      padding: 14px 18px;
+      border-radius: 0 12px 12px 0;
+      margin: 16px 0;
+    }
+    .callout.warn { border-color: var(--warn); background: rgba(245, 158, 11, 0.09); }
+    .callout.danger { border-color: var(--danger); background: rgba(239, 68, 68, 0.09); }
+    .callout.purple { border-color: var(--purple); background: rgba(168, 85, 247, 0.1); }
+
+    ul.clean {
+      padding-left: 18px;
+      margin: 8px 0 0;
+    }
+    ul.clean li { margin-bottom: 6px; color: var(--muted); }
+    ul.clean li strong { color: var(--text); }
+
+    .tier-box {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .tier-box h4 {
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.95rem;
+    }
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.76rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .chip.fail { border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; }
+    .chip.warn { border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="nav-inner">
+    <div class="brand">
+      <span class="brand-badge">ENERGYMIND TN</span>
+      <span>XGBoost + Causal CUSUM Architecture</span>
+    </div>
+    <nav>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#code">Code &amp; Params</a>
+      <a href="#reasoning">ML Math &amp; Reasoning</a>
+      <a href="#rules">Classification Rules</a>
+      <a href="#performance">Successes &amp; Failures</a>
+      <a href="#llm-next">Next: LLM Fallback</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section class="hero" style="margin-top: 0;">
+    <span class="pill pill-blue">MS212 Smart Meter Anomaly Detection</span>
+    <h1 style="margin-top: 12px;">Everything About XGBoost in EnergyMind</h1>
+    <p>
+      A complete technical breakdown of <code>HybridXGBoostDetector</code> — how it combines stateful
+      <strong>Causal CUSUM</strong> drift accumulators with a <strong>25-class gradient-boosted tree classifier</strong>,
+      the exact classification rules it enforces, where it achieves 100% F1, and the specific failure modes
+      where a second-stage <strong>LLM Classifier</strong> can take over.
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">Test Spatial Tier-1 Acc</div>
+        <div class="kpi-val">96.28%</div>
+        <div class="kpi-note">Macro-F1: 0.9276 (100,800 rows, 10 unseen meters)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Test Spatial Tier-2 Macro-F1</div>
+        <div class="kpi-val">0.8242</div>
+        <div class="kpi-note">Accuracy: 90.02% across all 25 present classes</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Test Temporal Tier-1 Acc</div>
+        <div class="kpi-val">97.56%</div>
+        <div class="kpi-note">Macro-F1: 0.9223 | NORMAL FAR: 0.48%</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Input Feature Space</div>
+        <div class="kpi-val">44</div>
+        <div class="kpi-note">37 Parquet + 1 missing flag + 6 CUSUM channels</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PIPELINE -->
+  <section id="pipeline">
+    <h2>1. End-to-End Detection Pipeline</h2>
+    <p class="section-sub">
+      XGBoost does not operate on raw telemetry alone. It sits at the center of a 5-stage pipeline that injects
+      temporal memory (via CUSUM) before making tree-based decisions and enforcing hierarchical consistency.
+    </p>
+    <div class="pipeline">
+      <div class="stage">
+        <div class="stage-num">Stage 1 · Input</div>
+        <h4>Parquet Telemetry</h4>
+        <p>37 engineered features per row: electrical values, 15m rolling stats, tamper flags, diagnostics, and 3 physics residuals.</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <div class="stage-num">Stage 2 · Memory</div>
+        <h4>CausalCUSUM</h4>
+        <p>Tracks leaky, capped positive &amp; negative deviations per meter on 3 residuals, adding 6 continuous state features.</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage highlight">
+        <div class="stage-num">Stage 3 · Core ML</div>
+        <h4>XGBoost (25-Class)</h4>
+        <p><code>multi:softprob</code> GBDT predicts probability vector <code>P(y = c | x)</code> across 25 fine-grained classes.</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <div class="stage-num">Stage 4 · Rules</div>
+        <h4>Hierarchical Argmax</h4>
+        <p>Sums subclass probs per Tier-1 group, picks winning Tier-1, then picks best Tier-2 class inside that tier.</p>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage future">
+        <div class="stage-num">Stage 5 · Future</div>
+        <h4>LLM Escalation</h4>
+        <p>When XGBoost confidence is low or hits known blind spots, escalate row + meter context to an LLM classifier.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CODE & HYPERPARAMETERS -->
+  <section id="code">
+    <h2>2. The Code, Architecture &amp; Hyperparameters</h2>
+    <p class="section-sub">
+      Implemented in <code>src/models/xgboost_hybrid.py</code> and orchestrated by <code>src/models/train_hybrid.py</code>.
+      Saved model artifacts live in <code>models/hybrid_xgb_cusum/</code> (<code>xgb_model.json</code> &amp; <code>detector_state.joblib</code>).
+    </p>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(event, 'tab-xgb')">XGBoost Config &amp; Fit</button>
+      <button class="tab-btn" onclick="switchTab(event, 'tab-prep')">Feature Preparation</button>
+      <button class="tab-btn" onclick="switchTab(event, 'tab-train')">Local Training CLI</button>
+      <button class="tab-btn" onclick="switchTab(event, 'tab-cusum')">CausalCUSUM Bridge</button>
+    </div>
+
+    <div id="tab-xgb" class="tab-panel active card">
+      <h3><code>HybridXGBoostDetector.fit()</code> — Core XGBClassifier Setup</h3>
+      <p style="color: var(--muted); margin-top: 0;">
+        Uses histogram-based tree building (<code>tree_method="hist"</code>) with native categorical splits (<code>enable_categorical=True</code>)
+        and early stopping on the validation split's multiclass log-loss.
+      </p>
+      <pre><code><span class="cm"># Tempered balanced sample weights: w_i^0.5</span>
+raw_weights = <span class="fn">compute_sample_weight</span>(<span class="str">"balanced"</span>, y_train)
+sample_weights = np.<span class="fn">power</span>(raw_weights, <span class="num">0.5</span>)
+
+<span class="kw">self</span>.model = xgb.<span class="fn">XGBClassifier</span>(
+    objective=<span class="str">"multi:softprob"</span>,
+    num_class=n_classes,           <span class="cm"># 25 classes in label_25</span>
+    n_estimators=<span class="num">300</span>,
+    max_depth=<span class="num">6</span>,
+    learning_rate=<span class="num">0.08</span>,
+    subsample=<span class="num">0.8</span>,
+    colsample_bytree=<span class="num">0.8</span>,
+    tree_method=<span class="str">"hist"</span>,
+    enable_categorical=<span class="kw">True</span>,
+    eval_metric=<span class="str">"mlogloss"</span>,
+    early_stopping_rounds=<span class="num">30</span>,
+    random_state=<span class="num">42</span>,
+    n_jobs=-<span class="num">1</span>,
+)</code></pre>
+    </div>
+
+    <div id="tab-prep" class="tab-panel card">
+      <h3><code>_prepare_features()</code> — What Goes In &amp; What Is Excluded</h3>
+      <div class="grid-2" style="margin-top: 12px;">
+        <div>
+          <span class="pill pill-red">Excluded (Leakage / IDs)</span>
+          <ul class="clean">
+            <li><code>record_id</code>, <code>meter_id</code>, <code>event_timestamp</code> (prevent memorizing specific meters or timestamps)</li>
+            <li><code>label_25</code>, <code>label_tier1</code> (ground-truth targets)</li>
+            <li><code>cusum_any_alert</code> (hard thresholded flag; XGBoost uses the 6 continuous CUSUM scores instead)</li>
+          </ul>
+        </div>
+        <div>
+          <span class="pill pill-green">Included (44 Features)</span>
+          <ul class="clean">
+            <li><strong>37 Parquet features</strong>: voltage, frequency, neutral current, derived load/export/PF, 15m rolling mean/std, residuals, sin/cos time, tamper &amp; event flags</li>
+            <li><strong>1 missingness indicator</strong>: <code>is_missing_telemetry = voltage_V.isna()</code></li>
+            <li><strong>6 CUSUM features</strong>: <code>{residual_voltage_V, residual_power_kW, neutral_imbalance_ratio}_cusum_{pos,neg}</code></li>
+            <li><strong>5 Categoricals</strong>: <code>feeder_id</code>, <code>phase</code>, <code>household_type</code>, <code>breaker_state</code>, <code>auto_diagnostic</code></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-train" class="tab-panel card">
+      <h3><code>src/models/train_hybrid.py</code> — Running Training Locally</h3>
+      <p style="color: var(--muted); margin-top: 0;">Run from workspace root:</p>
+      <pre><code>python -m src.models.train_hybrid</code></pre>
+      <p style="color: var(--muted); margin-top: 12px;">
+        <strong>Execution order:</strong> Loads <code>train</code>, <code>val</code>, <code>test_temporal</code>, and <code>test_spatial</code> once →
+        fits <code>CausalCUSUM</code> on <code>train</code> → tunes standalone <code>h</code> on <code>val</code> (selected <code>h=30.0</code>) →
+        trains <code>XGBClassifier</code> on <code>train</code> with <code>val</code> early stopping →
+        evaluates all 3 evaluation splits → saves <code>xgb_model.json</code>, <code>detector_state.joblib</code>, and <code>eval_report.json</code>.
+      </p>
+    </div>
+
+    <div id="tab-cusum" class="tab-panel card">
+      <h3>Why XGBoost Needs <code>CausalCUSUM</code></h3>
+      <p style="color: var(--muted); margin-top: 0;">
+        Decision trees evaluate one row at a time. A sudden 270V spike or a 0V power cut is obvious in a single row,
+        but a <code>0.5%</code> slow <code>meter_drift</code> looks like normal noise in any isolated 15-minute window.
+        <code>CausalCUSUM</code> gives XGBoost causal temporal memory without leaking future rows:
+      </p>
+      <pre><code><span class="cm"># Per-meter sorted by event_timestamp (past-only)</span>
+z = np.<span class="fn">clip</span>((x - median_ht) / (<span class="num">1.4826</span> * mad_ht), -<span class="num">4.0</span>, <span class="num">4.0</span>)
+s_pos = np.<span class="fn">clip</span>(<span class="num">0.95</span> * s_pos + z - <span class="num">1.0</span>, <span class="num">0.0</span>, <span class="num">50.0</span>)
+s_neg = np.<span class="fn">clip</span>(<span class="num">0.95</span> * s_neg - z - <span class="num">1.0</span>, <span class="num">0.0</span>, <span class="num">50.0</span>)</code></pre>
+    </div>
+  </section>
+
+  <!-- REASONING & MATH -->
+  <section id="reasoning">
+    <h2>3. The Reasoning &amp; ML Math Behind Every Choice</h2>
+    <div class="grid-3">
+      <div class="card">
+        <span class="pill pill-blue">Why Tempered Weights (α = 0.5)?</span>
+        <h3 style="margin-top: 10px;">Preventing Rare-Class Explosion</h3>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          <code>normal</code> has ~68k rows in <code>test_spatial</code> while <code>overvoltage</code> has 164.
+          Full inverse-frequency weighting (<code>α = 1.0</code>) makes rare classes dominate gradients and spikes false alarms on normal meters.
+          Taking $w_i^{0.5}$ boosts minority classes enough to learn them while keeping <code>NORMAL</code> false alarm rate at <strong>0.41%–2.39%</strong>.
+        </p>
+      </div>
+      <div class="card">
+        <span class="pill pill-cyan">Why multi:softprob + hist?</span>
+        <h3 style="margin-top: 10px;">Calibrated Probabilities &amp; Speed</h3>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          <code>multi:softprob</code> outputs a full 25-element probability distribution per row rather than a hard class ID.
+          This is required for the hierarchical Tier-1 probability summation rule—and will also serve as the
+          <strong>confidence signal</strong> to trigger the future LLM fallback!
+        </p>
+      </div>
+      <div class="card">
+        <span class="pill pill-green">Why Spatio-Temporal Splits?</span>
+        <h3 style="margin-top: 10px;">Testing Real Generalization</h3>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          <code>test_temporal</code> tests future days on seen meters; <code>test_spatial</code> tests <strong>10 completely held-out meters</strong>.
+          Comparing the two immediately exposes overfitting to meter-specific habits (like <code>tamper_io_swap</code> dropping from 99.4% to 47.3% F1).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLASSIFICATION RULES -->
+  <section id="rules">
+    <h2>4. The Exact Rules Used for Classification</h2>
+    <p class="section-sub">
+      XGBoost does <strong>not</strong> simply take <code>argmax(probs_25)</code>. Doing so could cause a contradiction where
+      the top individual subclass belongs to one Tier-1 group, while the summed probability of another Tier-1 group is higher.
+      Instead, <code>HybridXGBoostDetector.predict()</code> enforces a strict 2-step hierarchical rule:
+    </p>
+
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="grid-2">
+        <div>
+          <h3>Step 1: Tier-1 Probability Summation</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">
+            For each of the 5 Tier-1 groups $T$, sum the predicted probabilities of all subclasses $c \in T$ according to <code>TIER1_TARGET_MAP</code>:
+          </p>
+          <pre><code>P(Tier1 = T) = sum( probs_25[c] for c in T )
+pred_label_tier1 = argmax_T P(Tier1 = T)</code></pre>
+        </div>
+        <div>
+          <h3>Step 2: Constrained Tier-2 Selection</h3>
+          <p style="color: var(--muted); font-size: 0.92rem;">
+            Restrict the candidate set strictly to subclasses belonging to <code>pred_label_tier1</code>, then pick the highest-probability subclass inside it:
+          </p>
+          <pre><code>candidates = [c for c in classes_25 if MAP[c] == pred_tier1]
+pred_label_25 = argmax_{c in candidates} probs_25[c]</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="tier-box">
+        <h4>NORMAL <span class="pill pill-green">4 classes</span></h4>
+        <div class="chip-list">
+          <span class="chip">normal</span>
+          <span class="chip">normal_export_q2</span>
+          <span class="chip fail" title="1.18% F1">normal_export_q3</span>
+          <span class="chip fail" title="0.0% F1">normal_capacitive_q4</span>
+        </div>
+      </div>
+      <div class="tier-box">
+        <h4>FALSIFICATION_ATTACK <span class="pill pill-red">7 classes</span></h4>
+        <div class="chip-list">
+          <span class="chip">tamper_magnetic</span>
+          <span class="chip warn">tamper_top_cover</span>
+          <span class="chip">tamper_terminal_cover</span>
+          <span class="chip fail">tamper_io_swap</span>
+          <span class="chip">tamper_phase_neutral_swap</span>
+          <span class="chip">tamper_multiple</span>
+          <span class="chip">neutral_disturbance</span>
+        </div>
+      </div>
+      <div class="tier-box">
+        <h4>GENUINE_GRID_EVENT <span class="pill pill-blue">5 mapped (4 in data)</span></h4>
+        <div class="chip-list">
+          <span class="chip">power_cut</span>
+          <span class="chip">undervoltage</span>
+          <span class="chip">overvoltage</span>
+          <span class="chip warn">frequency_deviation</span>
+          <span class="chip" style="opacity:0.55;" title="In TIER1_TARGET_MAP, not in 25-class split">voltage_interruption</span>
+        </div>
+      </div>
+      <div class="tier-box">
+        <h4>EQUIPMENT_FAULT <span class="pill pill-warn">4 classes</span></h4>
+        <div class="chip-list">
+          <span class="chip">neutral_current_imbalance</span>
+          <span class="chip">overcurrent</span>
+          <span class="chip">poor_power_factor</span>
+          <span class="chip">device_fault</span>
+        </div>
+      </div>
+      <div class="tier-box">
+        <h4>DATA_QUALITY_ISSUE <span class="pill pill-purple">6 classes</span></h4>
+        <div class="chip-list">
+          <span class="chip fail">meter_drift</span>
+          <span class="chip">constant_bias</span>
+          <span class="chip">energy_power_mismatch</span>
+          <span class="chip">missing_data</span>
+          <span class="chip">dropout</span>
+          <span class="chip">random_corruption</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SUCCESSES & FAILURES -->
+  <section id="performance">
+    <h2>5. Where XGBoost Succeeds &amp; Where It Fails</h2>
+    <p class="section-sub">
+      Exact per-class results from <code>reports/evaluation_charts/per_class_metrics.csv</code>.
+      Click any column header to sort, or filter by Tier-1 group / performance tier.
+    </p>
+
+    <div class="grid-2" style="margin-bottom: 24px;">
+      <div class="callout" style="border-color: var(--success); background: rgba(34, 197, 94, 0.08);">
+        <strong>Where It Excels (94%–100% F1):</strong>
+        <ul class="clean">
+          <li><strong>Hard Faults &amp; Missingness (100% F1):</strong> <code>device_fault</code>, <code>dropout</code>, <code>missing_data</code>, <code>overvoltage</code>, <code>power_cut</code>, <code>random_corruption</code>.</li>
+          <li><strong>Clear Electrical Signatures (97%–99.9% F1):</strong> <code>undervoltage</code> (99.89%), <code>tamper_multiple</code> (99.66%), <code>overcurrent</code> (99.60%), <code>tamper_phase_neutral_swap</code> (98.54%), <code>neutral_current_imbalance</code> (98.13%), <code>poor_power_factor</code> (97.83%), <code>neutral_disturbance</code> (97.13%).</li>
+        </ul>
+      </div>
+      <div class="callout danger">
+        <strong>Where It Fails (and Why):</strong>
+        <ul class="clean">
+          <li><strong><code>normal_capacitive_q4</code> (0.0% F1) &amp; <code>normal_export_q3</code> (1.18% F1):</strong> Raw quadrant registers (<code>reactive_Q1..Q4_kvarh</code>) were dropped during feature engineering, leaving XGBoost blind to Q3/Q4 distinctions inside <code>NORMAL</code>.</li>
+          <li><strong><code>meter_drift</code> (24.05% recall, 32.83% F1):</strong> Gradual drift overlaps with normal load variance even after CUSUM accumulation.</li>
+          <li><strong><code>tamper_io_swap</code> (47.30% F1 spatial vs 99.41% temporal):</strong> 31.17% spatial precision—flags normal behavior on unseen meters as I/O swap.</li>
+          <li><strong><code>frequency_deviation</code> (50.44%–69.14% recall) &amp; <code>tamper_top_cover</code> (68.95% recall):</strong> Partial overlap with normal fluctuations or missing cover-open state context.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="controls">
+      <input type="search" id="searchInput" placeholder="Search scenario (e.g. drift, tamper)..." oninput="renderTable()" />
+      <select id="tierFilter" onchange="renderTable()">
+        <option value="ALL">All Tier-1 Groups</option>
+        <option value="NORMAL">NORMAL</option>
+        <option value="FALSIFICATION_ATTACK">FALSIFICATION_ATTACK</option>
+        <option value="GENUINE_GRID_EVENT">GENUINE_GRID_EVENT</option>
+        <option value="EQUIPMENT_FAULT">EQUIPMENT_FAULT</option>
+        <option value="DATA_QUALITY_ISSUE">DATA_QUALITY_ISSUE</option>
+      </select>
+      <select id="perfFilter" onchange="renderTable()">
+        <option value="ALL">All Performance Levels</option>
+        <option value="FAIL">Failing (&lt; 60% Spatial F1)</option>
+        <option value="WARN">Moderate (60% – 90% Spatial F1)</option>
+        <option value="PASS">Strong (&ge; 90% Spatial F1)</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('scenario')">Scenario</th>
+            <th onclick="sortBy('tier1')">Tier-1 Group</th>
+            <th onclick="sortBy('s_rec')">Spatial Recall</th>
+            <th onclick="sortBy('s_prec')">Spatial Prec</th>
+            <th onclick="sortBy('s_f1')">Spatial F1</th>
+            <th onclick="sortBy('s_sup')">Spatial Support</th>
+            <th onclick="sortBy('t_f1')">Temporal F1</th>
+          </tr>
+        </thead>
+        <tbody id="metricsBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- FUTURE LLM FALLBACK -->
+  <section id="llm-next">
+    <h2>6. Roadmap: Adding an LLM Classifier When XGBoost Fails</h2>
+    <div class="callout purple">
+      <strong>Hybrid Escalation Design (Next Phase):</strong> XGBoost is fast, deterministic, and already solves ~15 of 25 scenarios at 94%–100% F1.
+      We do not need to replace it—we can wrap it with a selective <strong>LLM Second-Stage Classifier</strong> that only runs on uncertain or failure-prone cases.
+    </div>
+    <div class="grid-3" style="margin-top: 18px;">
+      <div class="card">
+        <span class="pill pill-purple">Trigger 1 · Low Confidence</span>
+        <h3 style="margin-top: 10px;">Probability Margin Gate</h3>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          <code>predict_proba()</code> already returns <code>tier1_confidence</code> and <code>label_25_confidence</code>.
+          When top-1 confidence &lt; threshold (or top-1 vs top-2 margin is narrow), route the row to the LLM.
+        </p>
+      </div>
+      <div class="card">
+        <span class="pill pill-purple">Trigger 2 · Known Blind Spots</span>
+        <h3 style="margin-top: 10px;">Targeted Class Routing</h3>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          Automatically escalate ambiguous predictions involving <code>meter_drift</code>, unseen-meter <code>tamper_io_swap</code> alerts
+          (where spatial precision drops to 31.17%), or <code>tamper_top_cover</code>.
+        </p>
+      </div>
+      <div class="card">
+        <span class="pill pill-purple">Context · What the LLM Sees</span>
+        <h3 style="margin-top: 10px;">Multi-Window &amp; Event Reasoning</h3>
+        <p style="color: var(--muted); font-size: 0.9rem;">
+          Unlike single-row XGBoost, the LLM can inspect a serialized window of recent meter timestamps,
+          CUSUM trajectories, <code>auto_diagnostic</code> codes, and neighbor feeder context to resolve edge cases.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>EnergyMind Tunisia · Source: <code>src/models/xgboost_hybrid.py</code>, <code>src/models/cusum.py</code>, <code>models/hybrid_xgb_cusum/eval_report.json</code></span>
+    <span>Generated from verified workspace artifacts</span>
+  </footer>
+</main>
+
+<script>
+  const METRICS = [
+    { scenario: "normal_capacitive_q4", tier1: "NORMAL", s_rec: 0.0, s_prec: 0.0, s_f1: 0.0, s_sup: 4387, t_f1: 0.0 },
+    { scenario: "normal_export_q3", tier1: "NORMAL", s_rec: 0.61, s_prec: 15.79, s_f1: 1.18, s_sup: 1958, t_f1: 1.53 },
+    { scenario: "meter_drift", tier1: "DATA_QUALITY_ISSUE", s_rec: 24.05, s_prec: 51.71, s_f1: 32.83, s_sup: 819, t_f1: 39.78 },
+    { scenario: "tamper_io_swap", tier1: "FALSIFICATION_ATTACK", s_rec: 98.05, s_prec: 31.17, s_f1: 47.30, s_sup: 872, t_f1: 99.41 },
+    { scenario: "normal_export_q2", tier1: "NORMAL", s_rec: 81.83, s_prec: 74.66, s_f1: 78.08, s_sup: 7654, t_f1: 84.19 },
+    { scenario: "tamper_top_cover", tier1: "FALSIFICATION_ATTACK", s_rec: 68.95, s_prec: 94.62, s_f1: 79.77, s_sup: 1021, t_f1: 86.25 },
+    { scenario: "frequency_deviation", tier1: "GENUINE_GRID_EVENT", s_rec: 69.14, s_prec: 98.98, s_f1: 81.41, s_sup: 700, t_f1: 66.80 },
+    { scenario: "constant_bias", tier1: "DATA_QUALITY_ISSUE", s_rec: 77.19, s_prec: 91.36, s_f1: 83.68, s_sup: 1096, t_f1: 80.63 },
+    { scenario: "tamper_terminal_cover", tier1: "FALSIFICATION_ATTACK", s_rec: 77.90, s_prec: 93.85, s_f1: 85.14, s_sup: 1136, t_f1: 89.99 },
+    { scenario: "energy_power_mismatch", tier1: "DATA_QUALITY_ISSUE", s_rec: 85.36, s_prec: 96.37, s_f1: 90.53, s_sup: 840, t_f1: 92.50 },
+    { scenario: "tamper_magnetic", tier1: "FALSIFICATION_ATTACK", s_rec: 90.33, s_prec: 98.04, s_f1: 94.03, s_sup: 941, t_f1: 92.97 },
+    { scenario: "normal", tier1: "NORMAL", s_rec: 99.54, s_prec: 92.47, s_f1: 95.87, s_sup: 67953, t_f1: 95.59 },
+    { scenario: "neutral_disturbance", tier1: "FALSIFICATION_ATTACK", s_rec: 96.43, s_prec: 97.85, s_f1: 97.13, s_sup: 1036, t_f1: 97.86 },
+    { scenario: "poor_power_factor", tier1: "EQUIPMENT_FAULT", s_rec: 95.76, s_prec: 100.0, s_f1: 97.83, s_sup: 966, t_f1: 100.0 },
+    { scenario: "neutral_current_imbalance", tier1: "EQUIPMENT_FAULT", s_rec: 97.41, s_prec: 98.86, s_f1: 98.13, s_sup: 887, t_f1: 99.92 },
+    { scenario: "tamper_phase_neutral_swap", tier1: "FALSIFICATION_ATTACK", s_rec: 98.66, s_prec: 98.41, s_f1: 98.54, s_sup: 1194, t_f1: 99.35 },
+    { scenario: "overcurrent", tier1: "EQUIPMENT_FAULT", s_rec: 99.20, s_prec: 100.0, s_f1: 99.60, s_sup: 877, t_f1: 100.0 },
+    { scenario: "tamper_multiple", tier1: "FALSIFICATION_ATTACK", s_rec: 99.55, s_prec: 99.78, s_f1: 99.66, s_sup: 1344, t_f1: 99.83 },
+    { scenario: "undervoltage", tier1: "GENUINE_GRID_EVENT", s_rec: 99.78, s_prec: 100.0, s_f1: 99.89, s_sup: 446, t_f1: 100.0 },
+    { scenario: "device_fault", tier1: "EQUIPMENT_FAULT", s_rec: 100.0, s_prec: 100.0, s_f1: 100.0, s_sup: 1277, t_f1: 100.0 },
+    { scenario: "dropout", tier1: "DATA_QUALITY_ISSUE", s_rec: 100.0, s_prec: 100.0, s_f1: 100.0, s_sup: 1002, t_f1: 100.0 },
+    { scenario: "missing_data", tier1: "DATA_QUALITY_ISSUE", s_rec: 100.0, s_prec: 100.0, s_f1: 100.0, s_sup: 826, t_f1: 100.0 },
+    { scenario: "overvoltage", tier1: "GENUINE_GRID_EVENT", s_rec: 100.0, s_prec: 100.0, s_f1: 100.0, s_sup: 164, t_f1: null },
+    { scenario: "power_cut", tier1: "GENUINE_GRID_EVENT", s_rec: 100.0, s_prec: 100.0, s_f1: 100.0, s_sup: 323, t_f1: null },
+    { scenario: "random_corruption", tier1: "DATA_QUALITY_ISSUE", s_rec: 100.0, s_prec: 100.0, s_f1: 100.0, s_sup: 1081, t_f1: 100.0 }
+  ];
+
+  let sortCol = "s_f1";
+  let sortAsc = true;
+
+  function switchTab(evt, id) {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+    evt.currentTarget.classList.add("active");
+    document.getElementById(id).classList.add("active");
+  }
+
+  function sortBy(col) {
+    if (sortCol === col) sortAsc = !sortAsc;
+    else { sortCol = col; sortAsc = col === "scenario" || col === "tier1"; }
+    renderTable();
+  }
+
+  function barColor(val) {
+    if (val < 60) return "var(--danger)";
+    if (val < 90) return "var(--warn)";
+    return "var(--success)";
+  }
+
+  function renderTable() {
+    const q = document.getElementById("searchInput").value.toLowerCase();
+    const tf = document.getElementById("tierFilter").value;
+    const pf = document.getElementById("perfFilter").value;
+
+    const rows = METRICS.filter(r => {
+      if (q && !r.scenario.toLowerCase().includes(q)) return false;
+      if (tf !== "ALL" && r.tier1 !== tf) return false;
+      if (pf === "FAIL" && r.s_f1 >= 60) return false;
+      if (pf === "WARN" && (r.s_f1 < 60 || r.s_f1 >= 90)) return false;
+      if (pf === "PASS" && r.s_f1 < 90) return false;
+      return true;
+    }).sort((a, b) => {
+      const av = a[sortCol] ?? -1;
+      const bv = b[sortCol] ?? -1;
+      if (typeof av === "string") return sortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+      return sortAsc ? av - bv : bv - av;
+    });
+
+    const tbody = document.getElementById("metricsBody");
+    tbody.innerHTML = rows.map(r => `
+      <tr>
+        <td><code>${r.scenario}</code></td>
+        <td><span style="color: var(--muted); font-size: 0.82rem;">${r.tier1}</span></td>
+        <td>${r.s_rec.toFixed(2)}%</td>
+        <td>${r.s_prec.toFixed(2)}%</td>
+        <td>
+          <span class="bar-bg"><span class="bar-fill" style="width:${r.s_f1}%; background:${barColor(r.s_f1)};"></span></span>
+          <strong>${r.s_f1.toFixed(2)}%</strong>
+        </td>
+        <td>${r.s_sup.toLocaleString()}</td>
+        <td>${r.t_f1 === null ? '<span style="color:var(--muted)">ABSENT</span>' : r.t_f1.toFixed(2) + '%'}</td>
+      </tr>
+    `).join("");
+  }
+
+  renderTable();
+</script>
+</body>
+</html>

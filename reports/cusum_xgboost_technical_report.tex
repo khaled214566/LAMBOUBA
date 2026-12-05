@@ -1,0 +1,402 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  urlcolor=blue!60!black,
+  citecolor=blue!60!black
+}
+
+\definecolor{accent}{RGB}{24,78,119}
+\definecolor{lightgray}{RGB}{245,247,250}
+
+\title{\textbf{Technical Implementation Report:\\Causal CUSUM and Hybrid XGBoost Anomaly Detection\\in EnergyMind Tunisia}}
+\author{Code-Verified System Documentation\\Based on \texttt{src/models/} and \texttt{models/hybrid\_xgb\_cusum/}}
+\date{December 5, 2026}
+
+\begin{document}
+
+% -------------------------------------------------------------------------
+% TITLE PAGE
+% -------------------------------------------------------------------------
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\Huge\bfseries\color{accent} Technical Implementation Report\par}
+\vspace{0.6cm}
+{\LARGE Causal CUSUM and Hybrid XGBoost Anomaly Detection\\in EnergyMind Tunisia\par}
+\vspace{1.5cm}
+\rule{\linewidth}{0.6pt}\\[0.5cm]
+{\large Exact Code-Verified Architecture, Mathematical Formulation,\\
+Real-Data Numerical Walkthroughs, and Quantitative Evaluation\par}
+\rule{\linewidth}{0.6pt}\\[2.0cm]
+
+\begin{tabular}{ll}
+\textbf{Primary Modules:} & \texttt{src/models/cusum.py}, \texttt{src/models/xgboost\_hybrid.py} \\
+\textbf{Training \& Eval:} & \texttt{src/models/train\_hybrid.py}, \texttt{src/models/evaluate.py} \\
+\textbf{Feature Pipeline:} & \texttt{src/data/partitioner.py}, \texttt{src/data/config.py} \\
+\textbf{Saved Artifacts:} & \texttt{models/hybrid\_xgb\_cusum/eval\_report.json} \\
+\textbf{Dataset:} & STEG MS212 Neighborhood (50 meters, 504,000 rows, 25 classes) \\
+\end{tabular}
+
+\vfill
+{\large Generated from actual source code, saved model state, and processed Parquet splits.\\
+Date: December 5, 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% -------------------------------------------------------------------------
+% 1. EXECUTIVE OVERVIEW & SYSTEM SCOPE
+% -------------------------------------------------------------------------
+\section{System Overview and Data Partitioning}
+
+The EnergyMind Tunisia anomaly-detection pipeline combines a stateful, causal statistical change-point detector (\texttt{CausalCUSUM} in \texttt{src/models/cusum.py}) with a 25-class gradient-boosted decision tree classifier (\texttt{HybridXGBoostDetector} in \texttt{src/models/xgboost\_hybrid.py}). The system processes 1-minute smart-meter telemetry from 50 simulated Tunisian STEG MS212 meters (504,000 total records) across 25 active scenarios grouped into 5 Tier-1 macro classes (\texttt{TIER1\_TARGET\_MAP} in \texttt{src/data/config.py}):
+\begin{itemize}
+  \item \textbf{NORMAL} (4 subclasses): \texttt{normal}, \texttt{normal\_export\_q2}, \texttt{normal\_export\_q3}, \texttt{normal\_capacitive\_q4}.
+  \item \textbf{FALSIFICATION\_ATTACK} (7 subclasses): \texttt{tamper\_magnetic}, \texttt{tamper\_top\_cover}, \texttt{tamper\_terminal\_cover}, \texttt{tamper\_io\_swap}, \texttt{tamper\_phase\_neutral\_swap}, \texttt{tamper\_multiple}, \texttt{neutral\_disturbance}.
+  \item \textbf{GENUINE\_GRID\_EVENT} (5 subclasses; 4 present in data, \texttt{voltage\_interruption} absent): \texttt{power\_cut}, \texttt{undervoltage}, \texttt{overvoltage}, \texttt{frequency\_deviation}.
+  \item \textbf{EQUIPMENT\_FAULT} (4 subclasses): \texttt{neutral\_current\_imbalance}, \texttt{overcurrent}, \texttt{poor\_power\_factor}, \texttt{device\_fault}.
+  \item \textbf{DATA\_QUALITY\_ISSUE} (6 subclasses): \texttt{constant\_bias}, \texttt{meter\_drift}, \texttt{missing\_data}, \texttt{dropout}, \texttt{random\_corruption}, \texttt{energy\_power\_mismatch}.
+\end{itemize}
+
+Per \texttt{data/realistic/splits/splits\_manifest.json}, the dataset is partitioned spatio-temporally:
+\begin{itemize}
+  \item \textbf{train} (288,000 rows): Days 1--5 (Nov 13--17, 2026) across 40 training meters.
+  \item \textbf{val} (57,600 rows): Day 6 (Nov 18, 2026) across the same 40 meters (23/25 classes). Used for XGBoost early stopping, temperature scaling, and CUSUM threshold tuning.
+  \item \textbf{test\_temporal} (57,600 rows): Day 7 (Nov 19, 2026) across the same 40 meters (23/25 classes; \texttt{overvoltage} and \texttt{power\_cut} absent).
+  \item \textbf{test\_spatial} (100,800 rows): Days 1--7 across 10 unseen held-out meters (25/25 classes).
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% 2. CUSUM ANALYSIS
+% -------------------------------------------------------------------------
+\section{CUSUM Analysis (\texttt{CausalCUSUM})}
+
+\subsection{Purpose and Monitored Channels}
+\texttt{CausalCUSUM} is used to detect persistent, cumulative shifts (specifically \texttt{DRIFT\_BIAS\_CLASSES} = \{\texttt{meter\_drift}, \texttt{constant\_bias}, \texttt{energy\_power\_mismatch}\}) that may be small at any single 1-minute timestamp. It monitors three channels defined in \texttt{DEFAULT\_CUSUM\_CHANNELS}:
+\begin{enumerate}
+  \item \texttt{residual\_voltage\_V}: $V_t - (230.0 - 0.0003 \cdot d_{\text{tx}} \cdot I_{\text{phase},t})$.
+  \item \texttt{residual\_power\_kW}: $(P_{\text{load},t} + P_{\text{export},t}) - \frac{V_t \cdot I_{N,t} \cdot \text{PF}_t}{1000.0}$.
+  \item \texttt{neutral\_imbalance\_ratio}: $\frac{I_{N,t}}{\max(I_{\text{phase},t}, 0.1)}$.
+\end{enumerate}
+Crucially, while all three channels produce continuous \texttt{\_cusum\_pos} and \texttt{\_cusum\_neg} features (6 columns) for XGBoost, standalone alerting (\texttt{cusum\_any\_alert} and \texttt{tune\_threshold}) monitors only \texttt{DEFAULT\_ALERT\_CHANNELS} = [\texttt{residual\_power\_kW}, \texttt{neutral\_imbalance\_ratio}] to avoid false alarms from diurnal voltage variations.
+
+\subsection{Baseline Fitting and Z-Score Normalization}
+In \texttt{CausalCUSUM.fit(df\_train)}, baselines are fitted strictly on rows where \texttt{label\_tier1 == "NORMAL"}, segmented by \texttt{household\_type} (\texttt{family\_home}, \texttt{high\_usage\_home}, \texttt{small\_flat}), with a global fallback if a segment has fewer than 10 samples. For each channel $c$ and segment $g$, the robust center $\mu_{c,g}$ and scale $\sigma_{c,g}$ are:
+\begin{equation}
+\mu_{c,g} = \operatorname{median}(x), \qquad
+\sigma_{c,g} = \max\!\left(1.4826 \cdot \operatorname{median}(|x - \mu_{c,g}|),\, 10^{-6}\right)
+\end{equation}
+(falling back to $\operatorname{std}(x)$ or $1.0$ if MAD is near zero). At transform time, incoming observations are sorted deterministically by \texttt{(meter\_id, event\_timestamp)} and standardized with Winsorized clipping at $\pm z_{\text{clip}}$:
+\begin{equation}
+z_{t} = \operatorname{clip}\!\left(\frac{x_t - \mu_{c,g}}{\sigma_{c,g}},\, -z_{\text{clip}},\, +z_{\text{clip}}\right), \qquad z_{\text{clip}} = 4.0
+\end{equation}
+
+\subsection{Exact Recursive Accumulator Equations and Parameters}
+For each meter and channel, \texttt{CausalCUSUM.transform()} initializes $S^+_0 = 0$, $S^-_0 = 0$ and updates causally (past-only):
+\begin{itemize}
+  \item \textbf{Reset condition:} If the meter changes or \texttt{mains\_power\_cut == 1}, both $S^+_t \leftarrow 0$ and $S^-_t \leftarrow 0$.
+  \item \textbf{NaN freeze:} If $z_t$ is \texttt{NaN}, $S^+_t \leftarrow S^+_{t-1}$ and $S^-_t \leftarrow S^-_{t-1}$ (frozen for that channel only).
+  \item \textbf{Leaky, capped two-sided update:} Otherwise:
+  \begin{align}
+  S^+_t &= \min\!\Big(S_{\max},\, \max\!\big(0.0,\, \gamma S^+_{t-1} + z_t - k\big)\Big) \\
+  S^-_t &= \min\!\Big(S_{\max},\, \max\!\big(0.0,\, \gamma S^-_{t-1} - z_t - k\big)\Big)
+  \end{align}
+\end{itemize}
+\textbf{Standalone alert rule:} \texttt{cusum\_any\_alert} $= 1$ if and only if $S^+_t > h$ or $S^-_t > h$ for at least one channel in \texttt{alert\_channels}.
+
+\begin{table}[h!]
+\centering
+\caption{Exact \texttt{CausalCUSUM} parameters in \texttt{models/hybrid\_xgb\_cusum/eval\_report.json}.}
+\label{tab:cusum_params}
+\begin{tabular}{@{}llp{8.5cm}@{}}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Role in Code} \\
+\midrule
+$k$ & \texttt{0.75} & Reference drift allowance subtracted at every step ($z$-units). \\
+$\gamma$ & \texttt{0.90} & Exponential leak factor; caps steady-state response at $\frac{|z|-k}{1-\gamma}$. \\
+$h$ & \texttt{20.0} & Alert threshold selected on \texttt{val} from $[3,5,7.5,10,12.5,15,20,25,30]$ subject to $\text{FAR}_{\text{NORMAL}} \le 0.02$. \\
+$S_{\max}$ & \texttt{50.0} & Hard upper cap preventing unbounded post-fault latching. \\
+$z_{\text{clip}}$ & \texttt{4.0} & Winsorization bound limiting single-sample spike influence. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Fitted \texttt{CausalCUSUM} baselines ($\mu, \sigma$) from \texttt{detector\_state.joblib}.}
+\label{tab:cusum_baselines}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Segment} & \texttt{residual\_voltage\_V} & \texttt{residual\_power\_kW} & \texttt{neutral\_imbalance\_ratio} \\
+\midrule
+Global & $(-7.0961,\; 4.8605)$ & $(0.00050,\; 0.02589)$ & $(0.99934,\; 0.03472)$ \\
+\texttt{family\_home} & $(-11.4896,\; 7.0880)$ & $(0.00038,\; 0.02587)$ & $(0.99954,\; 0.03322)$ \\
+\texttt{high\_usage\_home} & $(-7.3960,\; 4.9740)$ & $(0.00035,\; 0.02651)$ & $(0.99967,\; 0.02434)$ \\
+\texttt{small\_flat} & $(-4.9371,\; 3.1640)$ & $(0.00073,\; 0.02537)$ & $(0.99843,\; 0.05669)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Strengths, Limitations, and Failure Cases}
+\textbf{Strengths:} Strictly causal (zero future leakage), O($N$) single-pass execution, per-channel \texttt{NaN} isolation, and low standalone false-alarm rate ($1.15\%\text{--}1.25\%$).\\
+\textbf{Limitations \& Failures:}
+\begin{enumerate}
+  \item \textbf{Leaky mathematical ceiling:} Because $\gamma = 0.90$, any sustained shift $z$ saturates at $S_\infty(z) = 10(|z| - 0.75)$. Reaching $h = 20.0$ requires $|z| > 2.75$, making gradual \texttt{meter\_drift} ($z_{\text{med}} = +1.293$, $S_\infty = 5.43$) largely undetectable ($9.7\%\text{--}10.6\%$ recall).
+  \item \textbf{9-minute climb delay:} Even when clipped at $z_{\text{clip}} = 4.0$, $S_t$ takes 9 steps to cross $h = 20.0$, missing the first 8--9 minutes of step faults.
+  \item \textbf{Post-fault carryover:} After an anomaly ends and $z \to 0$, $S_t$ decays only via $\gamma S_{t-1} - k$, remaining $> h$ for several normal minutes unless \texttt{mains\_power\_cut == 1}.
+\end{enumerate}
+
+% -------------------------------------------------------------------------
+% 3. XGBOOST ANALYSIS
+% -------------------------------------------------------------------------
+\section{XGBoost Analysis (\texttt{HybridXGBoostDetector})}
+
+\subsection{Input Preparation and Feature Set}
+\texttt{HybridXGBoostDetector.\_prepare\_features()} takes the DataFrame augmented by \texttt{CausalCUSUM.transform()}, creates \texttt{is\_missing\_telemetry = voltage\_V.isna().astype(int8)}, and drops \texttt{NON\_FEATURE\_COLS}:
+\begin{quote}
+\small\texttt{record\_id}, \texttt{meter\_id}, \texttt{event\_timestamp}, \texttt{feeder\_id}, \texttt{phase}, \texttt{distance\_from\_transformer\_m}, \texttt{day\_of\_week}, \texttt{quality\_flags}, \texttt{label\_25}, \texttt{label\_tier1}, \texttt{cusum\_any\_alert}.
+\end{quote}
+This leaves \textbf{47 input features}: 3 categoricals (\texttt{household\_type}, \texttt{breaker\_state}, \texttt{auto\_diagnostic} using pandas \texttt{Categorical} with unseen categories mapped to \texttt{NaN}), 37 numerical electrical/temporal/flag features, 6 continuous CUSUM accumulators, and \texttt{is\_missing\_telemetry}.
+
+\subsection{Training, Sample Weighting, and Hyperparameters}
+The model is a 25-class \texttt{xgb.XGBClassifier} trained on \texttt{train} (288,000 rows) with \texttt{val} (57,600 rows) for early stopping (\texttt{best\_iteration = 299}). To handle class imbalance (~81\% \texttt{NORMAL}) without over-amplifying rare classes, it uses tempered balanced sample weights:
+\begin{equation}
+w_i = \left(w^{\text{balanced}}_{y_i}\right)^{\alpha}, \qquad \alpha = 0.5
+\end{equation}
+where $w^{\text{balanced}}_c = \frac{N}{K \cdot N_c}$. Key hyperparameters from \texttt{train\_hybrid.py}: \texttt{objective="multi:softprob"}, \texttt{num\_class=25}, \texttt{n\_estimators=300}, \texttt{max\_depth=6}, \texttt{learning\_rate=0.08}, \texttt{subsample=0.8}, \texttt{colsample\_bytree=0.8}, \texttt{tree\_method="hist"}, \texttt{enable\_categorical=True}, \texttt{eval\_metric="mlogloss"}, \texttt{early\_stopping\_rounds=30}.
+
+\subsection{Temperature Scaling and Hierarchical Prediction}
+After training, a scalar temperature $T = 0.86$ is fitted on \texttt{val} to minimize negative log-likelihood:
+\begin{equation}
+p^{\text{cal}}_{i,c} = \frac{\exp(\log p_{i,c} / T)}{\sum_{j=1}^{25} \exp(\log p_{i,j} / T)}
+\end{equation}
+In \texttt{predict()}, Tier-1 and Tier-2 predictions are guaranteed to be hierarchically consistent:
+\begin{enumerate}
+  \item Sum calibrated 25-class probabilities per Tier-1 group: $P_{\text{Tier1}}(g) = \sum_{c \in g} p^{\text{cal}}_{i,c}$, and pick $\hat{g} = \arg\max_g P_{\text{Tier1}}(g)$ (reported as \texttt{tier1\_confidence}).
+  \item Select $\hat{c} = \arg\max_{c \in \hat{g}} p^{\text{cal}}_{i,c}$ inside the winning tier (reported as \texttt{label\_25\_confidence}).
+\end{enumerate}
+An observation is classified as anomalous whenever $\hat{g} \neq \text{"NORMAL"}$.
+
+\subsection{Strengths, Limitations, and Failure Cases}
+\textbf{Strengths:} High Tier-1 Macro-F1 ($0.9718\text{--}0.9783$), very low \texttt{NORMAL} FAR ($0.38\%\text{--}0.42\%$), and strong zero-shot generalization to unseen meters (\texttt{test\_spatial}).\\
+\textbf{Limitations \& Failures:}
+\begin{enumerate}
+  \item \textbf{Reliance on firmware/tamper flags:} Top features by gain are \texttt{breaker\_state} (985.8), \texttt{power\_factor\_variation\_detected} (672.1), \texttt{io\_swap} (651.7), \texttt{phase\_neutral\_swap} (538.8), and \texttt{top\_cover\_opened} (416.1). When a cover switch is bypassed (absent flag), recall drops (\texttt{tamper\_top\_cover} $70.8\%$ spatial recall).
+  \item \textbf{Quantization floor on \texttt{meter\_drift}:} Because \texttt{active\_import\_kWh} is logged at $0.001\text{ kWh}$ resolution ($0.06\text{ kW}$ per 1-minute step), early drift steps ($<5\%$ of $0.66\text{ kW}$) fall below one quantization step, yielding $44.6\%\text{--}56.2\%$ per-row recall.
+\end{enumerate}
+
+% -------------------------------------------------------------------------
+% 4. HOW CUSUM AND XGBOOST WORK TOGETHER
+% -------------------------------------------------------------------------
+\section{How CUSUM and XGBoost Work Together}
+
+\begin{figure}[h!]
+\centering
+\begin{tikzpicture}[
+  node distance=1.1cm and 1.2cm,
+  box/.style={rectangle, draw=accent, rounded corners, fill=lightgray, align=center, minimum height=0.9cm, minimum width=2.8cm, font=\small},
+  arrow/.style={-{Stealth[length=2.5mm]}, thick, color=accent}
+]
+\node[box] (raw) {Processed Telemetry\\(41 columns)};
+\node[box, right=of raw] (cusum) {\texttt{CausalCUSUM}\\3 channels $\to$ 6 accumulators};
+\node[box, below=of cusum] (alert) {\texttt{cusum\_any\_alert}\\($S^+ > 20$ or $S^- > 20$\\on 2 alert channels)};
+\node[box, right=of cusum] (xgb) {\texttt{XGBClassifier}\\47 features (incl. 6 CUSUM)\\+ Temp Scaling ($T=0.86$)};
+\node[box, right=of xgb] (hier) {Hierarchical Output\\\texttt{pred\_label\_tier1}\\\texttt{pred\_label\_25}};
+
+\draw[arrow] (raw) -- (cusum);
+\draw[arrow] (cusum) -- node[above, font=\scriptsize]{6 cont. feats} (xgb);
+\draw[arrow] (cusum) -- (alert);
+\draw[arrow] (xgb) -- (hier);
+\end{tikzpicture}
+\caption{Execution flow of \texttt{HybridXGBoostDetector.predict()}.}
+\label{fig:workflow}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Asymmetric interaction:} CUSUM runs \emph{before} XGBoost and feeds its 6 continuous accumulators (\texttt{*\_cusum\_pos/neg}) into XGBoost's 47-feature matrix. XGBoost does \emph{not} receive \texttt{cusum\_any\_alert} (explicitly excluded in \texttt{NON\_FEATURE\_COLS}), and XGBoost does not feed back into CUSUM.
+  \item \textbf{Final decision:} \texttt{HybridXGBoostDetector.predict()} returns XGBoost's \texttt{pred\_label\_tier1} and \texttt{pred\_label\_25} alongside \texttt{cusum\_any\_alert} as an independent diagnostic flag. Neither algorithm hard-overrides the other; when they disagree, XGBoost's classification is the primary label while \texttt{cusum\_any\_alert} remains available for downstream triage.
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% 5. ACTUAL IMPLEMENTATION VS THEORY
+% -------------------------------------------------------------------------
+\section{Actual Implementation vs. Theory}
+
+\begin{table}[h!]
+\centering
+\caption{Key divergences between theoretical textbook algorithms and actual project code.}
+\label{tab:impl_vs_theory}
+\begin{tabular}{@{}p{3.4cm}p{5.5cm}p{5.5cm}@{}}
+\toprule
+\textbf{Aspect} & \textbf{Textbook Theory} & \textbf{Actual Implementation} \\
+\midrule
+CUSUM update & Non-leaky Page's test ($\gamma = 1.0$) resetting after alarm. & Leaky ($\gamma = 0.90$) and capped ($S_{\max}=50.0$); resets only on meter change or \texttt{mains\_power\_cut == 1}. \\
+CUSUM channels & Same channels used for features and alerting. & 3 channels compute features; only 2 (\texttt{alert\_channels}) trigger \texttt{cusum\_any\_alert}. \\
+Power balance residual & $P_{\text{meas}} - V I_{\text{phase}} \cos\varphi$ using independent $I_{\text{phase}}$. & Uses \texttt{neutral\_current\_A} because \texttt{derived\_phase\_current\_A} is computed from $P$. \\
+XGBoost probabilities & Unweighted log-loss yields calibrated posteriors. & Trained with tempered weights ($w_i^{0.5}$) and calibrated post-hoc via $T = 0.86$. \\
+Tier-1 vs Tier-2 & Independent models or flat $\arg\max_{c} p_c$. & Sums 25-class probs per Tier-1 group, then picks $\arg\max$ inside the winning tier. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------------------------------------------------------------
+% 6. NUMERICAL EXAMPLES, REAL DATA & STEP-BY-STEP CALCULATIONS
+% -------------------------------------------------------------------------
+\section{Numerical Examples and Step-by-Step Walkthroughs}
+
+All examples below are extracted directly from \texttt{data/realistic/processed/test\_spatial.parquet} (unseen meter \texttt{MS212-TN-0008}, \texttt{household\_type = family\_home}) and executed through the saved model in \texttt{models/hybrid\_xgb\_cusum/}.
+
+\subsection{CUSUM Walkthrough 1: Normal Operation (\texttt{MS212-TN-0008})}
+Using \texttt{family\_home} baselines for \texttt{residual\_power\_kW}: $\mu_0 = 0.000378$, $\sigma_0 = 0.025875$, $k = 0.75$, $\gamma = 0.90$, $h = 20.0$.
+At \texttt{01:41:00} (\texttt{record\_id = 5058}), $x_t = -0.020334$:
+\begin{equation}
+z_t = \frac{-0.020334 - 0.000378}{0.025875} = -0.8005, \qquad
+S^-_t = \max(0,\, 0.90(0) - (-0.8005) - 0.75) = 0.050479 < 20.0
+\end{equation}
+
+\begin{table}[h!]
+\centering
+\caption{CUSUM Walkthrough 1: Normal sequence on \texttt{MS212-TN-0008} (\texttt{residual\_power\_kW}).}
+\label{tab:cusum_norm}
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+\textbf{Timestamp} & \textbf{Actual $x_t$} & \textbf{Ref $\mu_0$} & \textbf{Dev $z_t$} & \textbf{$S^+_t$ / $S^-_t$} & \textbf{Thresh $h$} & \textbf{Detection} \\
+\midrule
+\texttt{01:40:00} (\texttt{5008}) & $-0.004547$ & $0.000378$ & $-0.1903$ & $0.0000$ / $0.0000$ & $20.0$ & Normal (0) \\
+\texttt{01:41:00} (\texttt{5058}) & $-0.020334$ & $0.000378$ & $-0.8005$ & $0.0000$ / $0.0505$ & $20.0$ & Normal (0) \\
+\texttt{01:42:00} (\texttt{5108}) & $+0.023533$ & $0.000378$ & $+0.8949$ & $0.1449$ / $0.0000$ & $20.0$ & Normal (0) \\
+\texttt{01:43:00} (\texttt{5158}) & $-0.007479$ & $0.000378$ & $-0.3037$ & $0.0000$ / $0.0000$ & $20.0$ & Normal (0) \\
+\texttt{01:44:00} (\texttt{5208}) & $+0.014850$ & $0.000378$ & $+0.5593$ & $0.0000$ / $0.0000$ & $20.0$ & Normal (0) \\
+\texttt{01:45:00} (\texttt{5258}) & $-0.019210$ & $0.000378$ & $-0.7570$ & $0.0000$ / $0.0070$ & $20.0$ & Normal (0) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CUSUM Walkthrough 2: \texttt{constant\_bias} Episode (Alert Triggered)}
+At \texttt{20:42:00} (\texttt{record\_id = 422108}), a negative \texttt{constant\_bias} starts ($x_t = -0.185459$). Raw $z = \frac{-0.185459 - 0.000378}{0.025875} = -7.1821$, which clips to $z_t = -4.0$. Thus:
+\begin{equation}
+S^-_{\text{20:42}} = 0.90(0) + 4.0 - 0.75 = 3.2500, \qquad
+S^-_{\text{20:43}} = 0.90(3.2500) + 4.0 - 0.75 = 6.1750
+\end{equation}
+It takes 9 minutes of saturated steps before crossing $h = 20.0$ at \texttt{20:51:00} (\texttt{422558}):
+
+\begin{table}[h!]
+\centering
+\caption{CUSUM Walkthrough 2: \texttt{constant\_bias} on \texttt{MS212-TN-0008} (\texttt{residual\_power\_kW}).}
+\label{tab:cusum_cb}
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+\textbf{Timestamp} & \textbf{Actual $x_t$} & \textbf{Ref $\mu_0$} & \textbf{Clipped $z_t$} & \textbf{CUSUM $S^-_t$} & \textbf{Thresh $h$} & \textbf{Detection} \\
+\midrule
+\texttt{20:41:00} (\texttt{422058}, \texttt{normal}) & $+0.025437$ & $0.000378$ & $+0.9685$ & $0.0000$ & $20.0$ & Normal (0) \\
+\texttt{20:42:00} (\texttt{422108}) & $-0.185459$ & $0.000378$ & $-4.0000$ & $3.2500$ & $20.0$ & Normal (0, FN) \\
+\texttt{20:43:00} (\texttt{422158}) & $-0.220272$ & $0.000378$ & $-4.0000$ & $6.1750$ & $20.0$ & Normal (0, FN) \\
+\texttt{20:48:00} (\texttt{422408}) & $-0.258557$ & $0.000378$ & $-4.0000$ & $16.9554$ & $20.0$ & Normal (0, FN) \\
+\texttt{20:49:00} (\texttt{422458}) & $-0.134279$ & $0.000378$ & $-4.0000$ & $18.5098$ & $20.0$ & Normal (0, FN) \\
+\texttt{20:50:00} (\texttt{422508}) & $-0.200334$ & $0.000378$ & $-4.0000$ & $19.9088$ & $20.0$ & Normal (0, FN) \\
+\texttt{20:51:00} (\texttt{422558}) & $-0.191226$ & $0.000378$ & $-4.0000$ & $21.1680$ & $20.0$ & \textbf{Alert (1, TP)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{CUSUM Walkthrough 3: \texttt{meter\_drift} Episode (Missed by CUSUM)}
+During \texttt{meter\_drift} starting at \texttt{17:42:00} (\texttt{record\_id = 53108}) on \texttt{MS212-TN-0008}, \texttt{residual\_power\_kW} oscillates around $+0.03\text{ kW}$ ($z \approx +1.2$) due to $0.001\text{ kWh}$ register quantization, while \texttt{neutral\_imbalance\_ratio} drops to $0.45\text{--}0.70$ ($z \le -4.0$). However, occasional normal steps ($1.021$) decay $S^-$ so it never reaches $20.0$ within the first 6 minutes ($S^-_{\text{max}} = 6.5444 < 20.0$, \texttt{cusum\_any\_alert = 0}).
+
+\subsection{XGBoost Walkthrough Examples}
+Table~\ref{tab:xgb_walk} shows four real observations from \texttt{test\_spatial.parquet} (\texttt{MS212-TN-0008}), covering normal operation, two correctly detected anomalies, and one missed \texttt{meter\_drift}.
+
+\begin{table}[h!]
+\centering
+\caption{Real XGBoost execution examples from \texttt{test\_spatial.parquet} (\texttt{MS212-TN-0008}).}
+\label{tab:xgb_walk}
+\small
+\begin{tabular}{@{}lp{4.7cm}lll@{}}
+\toprule
+\textbf{Record} & \textbf{Key Inputs} & \textbf{Actual} & \textbf{Predicted} & \textbf{Prob / Result} \\
+\midrule
+\texttt{5608} & $V=222.2$, $P=0.90$, $I_N=4.09$, $r_P=0.022$, \texttt{mag=0}, $S_{\text{cusum}} \approx 0$ & \texttt{normal} & \texttt{normal} & $0.9673$ (Correct) \\
+\texttt{56958} & $V=222.0$, $P=0.18$, $I_N=0.66$, \texttt{mag=1}, \texttt{nir\_neg=21.35} & \texttt{tamper\_magnetic} & \texttt{tamper\_magnetic} & $1.0000$ (Correct) \\
+\texttt{422858} & $V=217.0$, $P=0.96$, $I_N=5.79$, $r_P=-0.239$, \texttt{resP\_neg=26.48} & \texttt{constant\_bias} & \texttt{constant\_bias} & $1.0000$ (Correct) \\
+\texttt{53708} & $V=224.2$, $P=0.48$, $I_N=2.08$, $r_P=0.028$, $r_{P,15m}=0.008$, \texttt{nir\_neg=2.17} & \texttt{meter\_drift} & \texttt{normal} & $0.9496$ (\textbf{Incorrect FN}; drift prob $0.0459$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% -------------------------------------------------------------------------
+% 7. QUANTITATIVE PERFORMANCE
+% -------------------------------------------------------------------------
+\section{Quantitative Performance}
+
+All metrics below are taken directly from \texttt{models/hybrid\_xgb\_cusum/eval\_report.json} and \texttt{reports/evaluation\_charts/per\_class\_metrics.csv} (never computed on \texttt{train}).
+
+\begin{table}[h!]
+\centering
+\caption{Overall performance across validation and held-out test splits.}
+\label{tab:overall_metrics}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & \textbf{val} (57,600) & \textbf{test\_temporal} (57,600) & \textbf{test\_spatial} (100,800) \\
+\midrule
+Tier-1 Accuracy & $0.9871$ & $0.9850$ & $0.9843$ \\
+Tier-1 Macro-F1 & $0.9783$ & $0.9755$ & $0.9718$ \\
+Tier-2 Accuracy & $0.9847$ & $0.9827$ & $0.9825$ \\
+Tier-2 Macro-F1 (present) & $0.9541$ & $0.9603$ & $0.9550$ \\
+NORMAL False Alarm Rate (XGBoost) & $0.0042$ & $0.0041$ & $0.0038$ \\
+Tier-1 ECE (10 bins) & $0.00606$ & $0.00398$ & $0.00199$ \\
+\midrule
+Standalone CUSUM Drift/Bias Recall & $0.5062$ & $0.4729$ & $0.4439$ \\
+Standalone CUSUM NORMAL FAR & $0.0115$ & $0.0125$ & $0.0123$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\caption{Tier-1 Confusion Matrix on \texttt{test\_spatial} ($n = 100,800$). Rows = Actual, Cols = Predicted.}
+\label{tab:cm_spatial}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Actual $\backslash$ Pred} & \textbf{DATA\_QUAL} & \textbf{EQUIP\_FLT} & \textbf{FALSIF} & \textbf{GRID\_EVT} & \textbf{NORMAL} \\
+\midrule
+\textbf{DATA\_QUALITY\_ISSUE} & \textbf{4,934} & 0 & 2 & 0 & 728 \\
+\textbf{EQUIPMENT\_FAULT} & 1 & \textbf{4,005} & 0 & 0 & 1 \\
+\textbf{FALSIFICATION\_ATTACK} & 4 & 0 & \textbf{7,003} & 0 & 537 \\
+\textbf{GENUINE\_GRID\_EVENT} & 0 & 0 & 0 & \textbf{1,633} & 0 \\
+\textbf{NORMAL} & 221 & 0 & 87 & 0 & \textbf{81,644} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Measured CUSUM Detection Delay (\texttt{test\_spatial}):}
+\begin{itemize}
+  \item \texttt{constant\_bias}: 30/41 episodes detected; median delay $= 9.0\text{ min}$ (mean $8.80\text{ min}$).
+  \item \texttt{energy\_power\_mismatch}: 27/31 episodes detected; median delay $= 9.0\text{ min}$ (mean $8.22\text{ min}$).
+  \item \texttt{meter\_drift}: 8/35 episodes detected; median delay $= 28.0\text{ min}$ (mean $26.25\text{ min}$).
+\end{itemize}
+
+% -------------------------------------------------------------------------
+% 8. CONCLUSION
+% -------------------------------------------------------------------------
+\section{Conclusion}
+
+The current EnergyMind Tunisia hybrid detector achieves strong overall classification performance ($97.18\%\text{--}97.83\%$ Tier-1 Macro-F1, $95.41\%\text{--}96.03\%$ Tier-2 Macro-F1, $0.38\%\text{--}0.42\%$ \texttt{NORMAL} FAR, and well-calibrated probabilities with ECE $\le 0.0061$). \texttt{CausalCUSUM} provides strict causal drift features and a low-FAR ($1.23\%$) standalone alert signal, though its leaky ceiling ($\gamma = 0.90$, $h = 20.0$) limits standalone \texttt{meter\_drift} recall to $\sim 10\%$ and introduces a 9-minute climb delay on step faults. Combining CUSUM's continuous accumulators with 15-minute rolling physics residuals in XGBoost lifts \texttt{meter\_drift} recall to $44.6\%\text{--}56.2\%$ ($56.6\%\text{--}65.7\%$ F1), while remaining classes achieve $81\%\text{--}100\%$ F1.
+
+\end{document}

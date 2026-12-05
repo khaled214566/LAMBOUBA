@@ -5,79 +5,80 @@
       "residual_power_kW",
       "neutral_imbalance_ratio"
     ],
-    "k": 1.0,
-    "h": 30.0,
-    "gamma": 0.95,
+    "k": 0.75,
+    "h": 20.0,
+    "gamma": 0.9,
     "s_max": 50.0
   },
+  "temperature": 0.86,
   "splits": {
     "val": {
       "split": "val",
       "rows": 57600,
       "present_classes_25": 23,
-      "tier1_accuracy": 0.9755,
-      "tier1_macro_f1": 0.9013,
-      "tier2_accuracy": 0.9196,
-      "tier2_macro_f1_present": 0.8125,
-      "normal_false_alarm_rate": 0.0041,
+      "tier1_accuracy": 0.9871,
+      "tier1_macro_f1": 0.9783,
+      "tier2_accuracy": 0.9847,
+      "tier2_macro_f1_present": 0.9541,
+      "normal_false_alarm_rate": 0.0042,
       "key_class_recalls": {
-        "meter_drift": 0.1584,
-        "constant_bias": 0.8621,
-        "energy_power_mismatch": 0.9131,
-        "tamper_magnetic": 0.9435,
+        "meter_drift": 0.4397,
+        "constant_bias": 0.8782,
+        "energy_power_mismatch": 0.923,
+        "tamper_magnetic": 0.9763,
         "overvoltage": "ABSENT_IN_SPLIT",
         "undervoltage": "ABSENT_IN_SPLIT",
         "power_cut": 1.0
       },
       "standalone_cusum": {
-        "drift_bias_recall": 0.4764,
-        "normal_false_alarm_rate": 0.0897
+        "drift_bias_recall": 0.5062,
+        "normal_false_alarm_rate": 0.0115
       }
     },
     "test_temporal": {
       "split": "test_temporal",
       "rows": 57600,
       "present_classes_25": 23,
-      "tier1_accuracy": 0.9756,
-      "tier1_macro_f1": 0.9223,
-      "tier2_accuracy": 0.9181,
-      "tier2_macro_f1_present": 0.8377,
-      "normal_false_alarm_rate": 0.0048,
+      "tier1_accuracy": 0.985,
+      "tier1_macro_f1": 0.9755,
+      "tier2_accuracy": 0.9827,
+      "tier2_macro_f1_present": 0.9603,
+      "normal_false_alarm_rate": 0.0041,
       "key_class_recalls": {
-        "meter_drift": 0.2911,
-        "constant_bias": 0.8294,
-        "energy_power_mismatch": 0.912,
-        "tamper_magnetic": 0.8803,
+        "meter_drift": 0.5617,
+        "constant_bias": 0.875,
+        "energy_power_mismatch": 0.919,
+        "tamper_magnetic": 0.9778,
         "overvoltage": "ABSENT_IN_SPLIT",
-        "undervoltage": 1.0,
+        "undervoltage": 0.9955,
         "power_cut": "ABSENT_IN_SPLIT"
       },
       "standalone_cusum": {
-        "drift_bias_recall": 0.4154,
-        "normal_false_alarm_rate": 0.0917
+        "drift_bias_recall": 0.4729,
+        "normal_false_alarm_rate": 0.0125
       }
     },
     "test_spatial": {
       "split": "test_spatial",
       "rows": 100800,
       "present_classes_25": 25,
-      "tier1_accuracy": 0.9628,
-      "tier1_macro_f1": 0.9276,
-      "tier2_accuracy": 0.9002,
-      "tier2_macro_f1_present": 0.8242,
-      "normal_false_alarm_rate": 0.0239,
+      "tier1_accuracy": 0.9843,
+      "tier1_macro_f1": 0.9718,
+      "tier2_accuracy": 0.9825,
+      "tier2_macro_f1_present": 0.955,
+      "normal_false_alarm_rate": 0.0038,
       "key_class_recalls": {
-        "meter_drift": 0.2405,
-        "constant_bias": 0.7719,
-        "energy_power_mismatch": 0.8536,
-        "tamper_magnetic": 0.9033,
+        "meter_drift": 0.4457,
+        "constant_bias": 0.8239,
+        "energy_power_mismatch": 0.8702,
+        "tamper_magnetic": 0.9851,
         "overvoltage": 1.0,
-        "undervoltage": 0.9978,
+        "undervoltage": 1.0,
         "power_cut": 1.0
       },
       "standalone_cusum": {
-        "drift_bias_recall": 0.4229,
-        "normal_false_alarm_rate": 0.1325
+        "drift_bias_recall": 0.4439,
+        "normal_false_alarm_rate": 0.0123
       }
     }
   }

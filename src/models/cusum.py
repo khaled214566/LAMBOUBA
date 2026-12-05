@@ -16,6 +16,11 @@ DEFAULT_CUSUM_CHANNELS: List[str] = [
     "neutral_imbalance_ratio",
 ]
 
+DEFAULT_ALERT_CHANNELS: List[str] = [
+    "residual_power_kW",
+    "neutral_imbalance_ratio",
+]
+
 DRIFT_BIAS_CLASSES = {"meter_drift", "constant_bias", "energy_power_mismatch"}
 
 
@@ -28,13 +33,18 @@ class CausalCUSUM:
     def __init__(
         self,
         channels: Optional[List[str]] = None,
-        k: float = 1.0,
+        alert_channels: Optional[List[str]] = None,
+        k: float = 0.75,
         h: float = 8.0,
-        gamma: float = 0.95,
+        gamma: float = 0.90,
         s_max: float = 50.0,
         z_clip: float = 4.0,
     ):
         self.channels = list(channels) if channels is not None else list(DEFAULT_CUSUM_CHANNELS)
+        if alert_channels is not None:
+            self.alert_channels = list(alert_channels)
+        else:
+            self.alert_channels = [c for c in DEFAULT_ALERT_CHANNELS if c in self.channels] or list(self.channels)
         self.k = float(k)
         self.h = float(h)
         self.gamma = float(gamma)
@@ -184,7 +194,7 @@ class CausalCUSUM:
 
                 s_pos[i] = sp
                 s_neg[i] = sn
-                if sp > self.h or sn > self.h:
+                if col in self.alert_channels and (sp > self.h or sn > self.h):
                     any_alert_sorted[i] = 1
 
             pos_orig = np.empty(n_rows, dtype=np.float64)
@@ -204,17 +214,20 @@ class CausalCUSUM:
         self,
         df_val: pd.DataFrame,
         h_candidates: Optional[List[float]] = None,
-        max_normal_far: float = 0.10,
+        max_normal_far: float = 0.02,
     ) -> Dict[str, float]:
         """
         Tunes standalone alert threshold h on df_val (using already-fitted k and gamma)
         to maximize F1 on drift/bias classes while respecting max_normal_far.
         """
         if h_candidates is None:
-            h_candidates = [3.0, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0, 30.0]
+            h_candidates = [3.0, 5.0, 7.5, 10.0, 12.5, 15.0, 20.0, 25.0, 30.0]
 
         transformed = self.transform(df_val)
-        cusum_cols = self.get_feature_names()
+        cusum_cols = []
+        for c in self.alert_channels:
+            cusum_cols.append(f"{c}_cusum_pos")
+            cusum_cols.append(f"{c}_cusum_neg")
         max_stat = transformed[cusum_cols].max(axis=1).to_numpy()
 
         is_drift = transformed["label_25"].isin(DRIFT_BIAS_CLASSES).to_numpy()
