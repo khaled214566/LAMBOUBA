@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Technician Report EP-MS212-TN-0008-00003</title>
+<style>
+body { font-family: system-ui, -apple-system, sans-serif; background:#0f172a; color:#e2e8f0; margin:24px; line-height:1.5; }
+.card { max-width:920px; margin:auto; background:#1e293b; border:1px solid #334155; border-radius:12px; padding:24px; }
+.badge { display:inline-block; padding:4px 10px; border-radius:999px; background:#0284c7; color:#fff; font-weight:600; font-size:13px; }
+h1,h2 { color:#f8fafc; } h2 { border-bottom:1px solid #334155; padding-bottom:4px; margin-top:20px; font-size:17px; }
+table { width:100%; border-collapse:collapse; font-size:13px; } th,td { padding:6px 8px; border-bottom:1px solid #334155; text-align:left; }
+code { background:#0f172a; padding:2px 6px; border-radius:4px; color:#38bdf8; }
+</style></head><body><div class="card">
+<span class="badge">MEDIUM (Metering / Drift)</span>
+<h1>constant_bias <small>(DATA_QUALITY_ISSUE)</small></h1>
+<p><b>Episode:</b> <code>EP-MS212-TN-0008-00003</code> | <b>Meter:</b> <code>MS212-TN-0008</code> | <b>Time:</b> 2026-11-13T03:44:00+00:00</p>
+<p><b>Summary:</b> MS212-TN-0008 @ 2026-11-13T03:44:00+00:00: constant_bias (DATA_QUALITY_ISSUE) [override, conf=0.82] — RULE 2b: B_ewma=NORMAL, ewma_pwr_score (2.992) &gt; h (2.521) with flat slope (-0.0079) and |mean(res_pwr)| (15.530 kW) &gt; bias_abs_thr (2.500).</p>
+<h2>2. Why It Was Classified This Way (option_1_physics_rules)</h2>
+<ul><li><code>RULE 2b: B_ewma=NORMAL, ewma_pwr_score (2.992) &gt; h (2.521) with flat slope (-0.0079) and |mean(res_pwr)| (15.530 kW) &gt; bias_abs_thr (2.500).</code></li></ul>
+<h3>Top TreeSHAP Drivers</h3><ul><li><code>residual_power_roll_mean_15m</code> = -15.5303 (SHAP +1.2100)</li><li><code>neutral_imbalance_ratio_monitoring_score</code> = 3.2127 (SHAP -0.5112)</li><li><code>neutral_imbalance_ratio</code> = 1.0455 (SHAP +0.4800)</li><li><code>neutral_imbalance_roll_mean_15m</code> = 36.3765 (SHAP +0.3270)</li><li><code>derived_q1_kvar</code> = 0.12 (SHAP +0.2467)</li></ul>
+<h2>3. Why That Exact Threshold</h2><ul><li><b>ewma_control_limit_h</b> = <code>2.5205</code> (val_calibrated) — <code>h = L * sqrt(lam / (2 - lam)) with lam=0.30</code>: EWMA statistical control limit tuned on val to bound NORMAL false alarms.</li><li><b>drift_slope_thr</b> = <code>0.3062</code> (val_calibrated) — <code>argmax_c F1(meter_drift | val) s.t. NORMAL FAR &lt;= 0.005</code>: Minimum 15-min upward EWMA slope distinguishing progressive meter_drift from noise.</li><li><b>bias_abs_thr</b> = <code>2.5</code> (val_calibrated) — <code>argmax_c F1(constant_bias | val) s.t. NORMAL FAR &lt;= 0.005</code>: Minimum 15-min |residual_power_kW| mean for sustained constant_bias.</li><li><b>ms212_voltage_band</b> = <code>207.0</code> (ms212_spec) — <code>230 V +/- 10% = [207.0 V, 253.0 V] (Sagemcom MS212 datasheet)</code>: Physical supply voltage envelope per MS212 specification.</li></ul>
+<h2>4. 15-Min Causal Timeline (Last 8 Minutes)</h2>
+<table><tr><th>Time</th><th>Voltage (V)</th><th>Power Residual (kW)</th><th>EWMA Score</th><th>Diagnostic</th></tr><tr><td>2026-11-13T03:37:00+00:00</td><td>226.3</td><td>-17.6228</td><td>3.975</td><td>WARNING</td></tr><tr><td>2026-11-13T03:38:00+00:00</td><td>225.2</td><td>-15.7528</td><td>3.982</td><td>WARNING</td></tr><tr><td>2026-11-13T03:39:00+00:00</td><td>226.3</td><td>-16.5240</td><td>3.988</td><td>WARNING</td></tr><tr><td>2026-11-13T03:40:00+00:00</td><td>225.9</td><td>-15.9510</td><td>3.991</td><td>WARNING</td></tr><tr><td>2026-11-13T03:41:00+00:00</td><td>226.5</td><td>-18.0042</td><td>3.994</td><td>WARNING</td></tr><tr><td>2026-11-13T03:42:00+00:00</td><td>226.2</td><td>-14.9469</td><td>3.996</td><td>WARNING</td></tr><tr><td>2026-11-13T03:43:00+00:00</td><td>226.2</td><td>-16.1579</td><td>3.997</td><td>WARNING</td></tr><tr><td>2026-11-13T03:44:00+00:00</td><td>226.7</td><td>-0.0164</td><td>2.992</td><td>OK</td></tr></table>
+<h2>5. Counterfactual Margin</h2><p>Would stay NORMAL if |res_pwr_mean_15m| &lt;= 2.500 kW.</p>
+<h2>6. MS212 Field Checklist</h2><ul style="list-style:none;padding-left:0;"><li>&#9744; Verify zero-load offset with main breaker open (should read 0.00 kW).</li><li>&#9744; Check CT ratio / burden resistor integrity and terminal tightness.</li></ul>
+</div></body></html>
