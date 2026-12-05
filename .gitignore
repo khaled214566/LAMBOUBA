@@ -3,9 +3,6 @@
 # ==============================================================================
 
 # ── 1. Large Datasets & Binary Data (Exceeds GitHub 100MB limit / Data Bloat) ──
-# Raw monolithic neighborhood CSV (111.8 MB — GitHub blocks pushes > 100 MB)
-neighborhood_dataset.csv
-data/realistic/raw/neighborhood_dataset.csv
 data/raw/
 data/realistic/processed/
 # Intermediate Parquet feature caches & splits
