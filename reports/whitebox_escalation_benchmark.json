@@ -1,0 +1,918 @@
+{
+  "base_model": "B_ewma",
+  "trigger_thresholds": [
+    {
+      "name": "tau_tier1",
+      "source_type": "val_calibrated",
+      "formula": "quantile(tier1_confidence | val NORMAL, q=0.015) clipped to [0.60, 0.92]",
+      "value": 0.8392,
+      "observed_far_on_val": 0.015,
+      "justification": "Escalates the lowest-confidence 1.5% of normal-predicted rows for white-box verification."
+    },
+    {
+      "name": "tau_25",
+      "source_type": "val_calibrated",
+      "formula": "quantile(label_25_confidence | val NORMAL, q=0.020) clipped to [0.55, 0.90]",
+      "value": 0.8412,
+      "observed_far_on_val": 0.02,
+      "justification": "Escalates ambiguous 25-class predictions even when Tier-1 appears confident."
+    }
+  ],
+  "baseline": {
+    "val": {
+      "split": "val",
+      "rows": 57600,
+      "present_classes_25": 23,
+      "tier1_accuracy": 0.9876,
+      "tier1_macro_f1": 0.9791,
+      "tier2_accuracy": 0.9849,
+      "tier2_macro_f1_present": 0.9551,
+      "normal_false_alarm_rate": 0.0036,
+      "key_class_recalls": {
+        "meter_drift": 0.5059,
+        "constant_bias": 0.8742,
+        "energy_power_mismatch": 0.9262,
+        "tamper_magnetic": 0.98,
+        "overvoltage": "ABSENT_IN_SPLIT",
+        "undervoltage": "ABSENT_IN_SPLIT",
+        "power_cut": 1.0
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.7022,
+        "normal_false_alarm_rate": 0.0053
+      },
+      "targeted": {
+        "meter_drift": {
+          "recall": 0.5059,
+          "precision": 0.7279,
+          "f1": 0.5969
+        },
+        "constant_bias": {
+          "recall": 0.8742,
+          "precision": 0.9369,
+          "f1": 0.9044
+        },
+        "energy_power_mismatch": {
+          "recall": 0.9262,
+          "precision": 0.948,
+          "f1": 0.937
+        },
+        "tamper_top_cover": {
+          "recall": 0.7559,
+          "precision": 0.9366,
+          "f1": 0.8366
+        },
+        "tamper_terminal_cover": {
+          "recall": 0.8138,
+          "precision": 0.9233,
+          "f1": 0.8651
+        },
+        "targeted_macro_f1": 0.828
+      }
+    },
+    "test_temporal": {
+      "split": "test_temporal",
+      "rows": 57600,
+      "present_classes_25": 23,
+      "tier1_accuracy": 0.9862,
+      "tier1_macro_f1": 0.9774,
+      "tier2_accuracy": 0.9839,
+      "tier2_macro_f1_present": 0.9629,
+      "normal_false_alarm_rate": 0.0038,
+      "key_class_recalls": {
+        "meter_drift": 0.6313,
+        "constant_bias": 0.8868,
+        "energy_power_mismatch": 0.919,
+        "tamper_magnetic": 0.9756,
+        "overvoltage": "ABSENT_IN_SPLIT",
+        "undervoltage": 0.991,
+        "power_cut": "ABSENT_IN_SPLIT"
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.6941,
+        "normal_false_alarm_rate": 0.0057
+      },
+      "targeted": {
+        "meter_drift": {
+          "recall": 0.6313,
+          "precision": 0.8453,
+          "f1": 0.7228
+        },
+        "constant_bias": {
+          "recall": 0.8868,
+          "precision": 0.9206,
+          "f1": 0.9034
+        },
+        "energy_power_mismatch": {
+          "recall": 0.919,
+          "precision": 0.9078,
+          "f1": 0.9134
+        },
+        "tamper_top_cover": {
+          "recall": 0.7893,
+          "precision": 0.9529,
+          "f1": 0.8634
+        },
+        "tamper_terminal_cover": {
+          "recall": 0.8304,
+          "precision": 0.9647,
+          "f1": 0.8925
+        },
+        "targeted_macro_f1": 0.8591
+      }
+    },
+    "test_spatial": {
+      "split": "test_spatial",
+      "rows": 100800,
+      "present_classes_25": 25,
+      "tier1_accuracy": 0.9852,
+      "tier1_macro_f1": 0.9737,
+      "tier2_accuracy": 0.9832,
+      "tier2_macro_f1_present": 0.9575,
+      "normal_false_alarm_rate": 0.0032,
+      "key_class_recalls": {
+        "meter_drift": 0.5336,
+        "constant_bias": 0.813,
+        "energy_power_mismatch": 0.8738,
+        "tamper_magnetic": 0.9862,
+        "overvoltage": 1.0,
+        "undervoltage": 1.0,
+        "power_cut": 1.0
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.6207,
+        "normal_false_alarm_rate": 0.006
+      },
+      "targeted": {
+        "meter_drift": {
+          "recall": 0.5336,
+          "precision": 0.8078,
+          "f1": 0.6426
+        },
+        "constant_bias": {
+          "recall": 0.813,
+          "precision": 0.9759,
+          "f1": 0.887
+        },
+        "energy_power_mismatch": {
+          "recall": 0.8738,
+          "precision": 0.8697,
+          "f1": 0.8717
+        },
+        "tamper_top_cover": {
+          "recall": 0.713,
+          "precision": 0.9504,
+          "f1": 0.8148
+        },
+        "tamper_terminal_cover": {
+          "recall": 0.7764,
+          "precision": 0.9608,
+          "f1": 0.8588
+        },
+        "targeted_macro_f1": 0.815
+      }
+    }
+  },
+  "options": {
+    "option_1_physics_rules": {
+      "fit_time_s": 0.005,
+      "thresholds": [
+        {
+          "name": "ewma_control_limit_h",
+          "source_type": "val_calibrated",
+          "formula": "h = L * sqrt(lam / (2 - lam)) with lam=0.30",
+          "value": 2.5205,
+          "observed_far_on_val": 0.0036,
+          "justification": "EWMA statistical control limit tuned on val to bound NORMAL false alarms."
+        },
+        {
+          "name": "drift_slope_thr",
+          "source_type": "val_calibrated",
+          "formula": "argmax_c F1(meter_drift | val) s.t. NORMAL FAR <= 0.005",
+          "value": 0.3062,
+          "observed_far_on_val": 0.0037,
+          "justification": "Minimum 15-min upward EWMA slope distinguishing progressive meter_drift from noise."
+        },
+        {
+          "name": "bias_abs_thr",
+          "source_type": "val_calibrated",
+          "formula": "argmax_c F1(constant_bias | val) s.t. NORMAL FAR <= 0.005",
+          "value": 2.5,
+          "observed_far_on_val": 0.0272,
+          "justification": "Minimum 15-min |residual_power_kW| mean for sustained constant_bias."
+        },
+        {
+          "name": "ms212_voltage_band",
+          "source_type": "ms212_spec",
+          "formula": "230 V +/- 10% = [207.0 V, 253.0 V] (Sagemcom MS212 datasheet)",
+          "value": 207.0,
+          "observed_far_on_val": null,
+          "justification": "Physical supply voltage envelope per MS212 specification."
+        }
+      ],
+      "splits": {
+        "val": {
+          "split": "val",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9872,
+          "tier1_macro_f1": 0.9782,
+          "tier2_accuracy": 0.9844,
+          "tier2_macro_f1_present": 0.9556,
+          "normal_false_alarm_rate": 0.0054,
+          "key_class_recalls": {
+            "meter_drift": 0.5059,
+            "constant_bias": 0.8742,
+            "energy_power_mismatch": 0.9262,
+            "tamper_magnetic": 0.98,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": "ABSENT_IN_SPLIT",
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.7022,
+            "normal_false_alarm_rate": 0.0053
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.5059,
+              "precision": 0.7181,
+              "f1": 0.5936
+            },
+            "constant_bias": {
+              "recall": 0.8742,
+              "precision": 0.8957,
+              "f1": 0.8848
+            },
+            "energy_power_mismatch": {
+              "recall": 0.9262,
+              "precision": 0.948,
+              "f1": 0.937
+            },
+            "tamper_top_cover": {
+              "recall": 0.813,
+              "precision": 0.9137,
+              "f1": 0.8604
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8604,
+              "precision": 0.8829,
+              "f1": 0.8715
+            },
+            "targeted_macro_f1": 0.8295
+          },
+          "escalation_rate": 0.0697,
+          "override_rate": 0.0025,
+          "episodes_count": 2003
+        },
+        "test_temporal": {
+          "split": "test_temporal",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9847,
+          "tier1_macro_f1": 0.9739,
+          "tier2_accuracy": 0.9824,
+          "tier2_macro_f1_present": 0.9596,
+          "normal_false_alarm_rate": 0.0059,
+          "key_class_recalls": {
+            "meter_drift": 0.6313,
+            "constant_bias": 0.8868,
+            "energy_power_mismatch": 0.919,
+            "tamper_magnetic": 0.9756,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": 0.9955,
+            "power_cut": "ABSENT_IN_SPLIT"
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6941,
+            "normal_false_alarm_rate": 0.0057
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.6313,
+              "precision": 0.8418,
+              "f1": 0.7215
+            },
+            "constant_bias": {
+              "recall": 0.8868,
+              "precision": 0.8881,
+              "f1": 0.8874
+            },
+            "energy_power_mismatch": {
+              "recall": 0.919,
+              "precision": 0.9078,
+              "f1": 0.9134
+            },
+            "tamper_top_cover": {
+              "recall": 0.7917,
+              "precision": 0.9286,
+              "f1": 0.8547
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.843,
+              "precision": 0.8988,
+              "f1": 0.87
+            },
+            "targeted_macro_f1": 0.8494
+          },
+          "escalation_rate": 0.0754,
+          "override_rate": 0.0021,
+          "episodes_count": 2096
+        },
+        "test_spatial": {
+          "split": "test_spatial",
+          "rows": 100800,
+          "present_classes_25": 25,
+          "tier1_accuracy": 0.9851,
+          "tier1_macro_f1": 0.9725,
+          "tier2_accuracy": 0.983,
+          "tier2_macro_f1_present": 0.9578,
+          "normal_false_alarm_rate": 0.0053,
+          "key_class_recalls": {
+            "meter_drift": 0.5336,
+            "constant_bias": 0.813,
+            "energy_power_mismatch": 0.8738,
+            "tamper_magnetic": 0.9862,
+            "overvoltage": 1.0,
+            "undervoltage": 1.0,
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6207,
+            "normal_false_alarm_rate": 0.006
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.5336,
+              "precision": 0.8018,
+              "f1": 0.6408
+            },
+            "constant_bias": {
+              "recall": 0.813,
+              "precision": 0.9233,
+              "f1": 0.8646
+            },
+            "energy_power_mismatch": {
+              "recall": 0.8738,
+              "precision": 0.8697,
+              "f1": 0.8717
+            },
+            "tamper_top_cover": {
+              "recall": 0.8022,
+              "precision": 0.9223,
+              "f1": 0.858
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8266,
+              "precision": 0.8968,
+              "f1": 0.8603
+            },
+            "targeted_macro_f1": 0.8191
+          },
+          "escalation_rate": 0.0623,
+          "override_rate": 0.0032,
+          "episodes_count": 3258
+        }
+      }
+    },
+    "option_2_decision_tree": {
+      "fit_time_s": 0.17,
+      "thresholds": [
+        {
+          "name": "tree_max_depth",
+          "source_type": "hybrid_spec_and_val",
+          "formula": "max_depth=5, min_samples_leaf=20",
+          "value": 5.0,
+          "observed_far_on_val": null,
+          "justification": "Caps rule depth to <=5 splits so every classification is human-readable in seconds."
+        },
+        {
+          "name": "min_override_purity",
+          "source_type": "val_calibrated",
+          "formula": "min leaf purity on val s.t. NORMAL override FAR <= 0.005",
+          "value": 0.75,
+          "observed_far_on_val": 0.0769,
+          "justification": "Requires sufficient leaf class purity before overriding B_ewma."
+        }
+      ],
+      "splits": {
+        "val": {
+          "split": "val",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9875,
+          "tier1_macro_f1": 0.9789,
+          "tier2_accuracy": 0.9826,
+          "tier2_macro_f1_present": 0.9528,
+          "normal_false_alarm_rate": 0.0036,
+          "key_class_recalls": {
+            "meter_drift": 0.4988,
+            "constant_bias": 0.8661,
+            "energy_power_mismatch": 0.9082,
+            "tamper_magnetic": 0.98,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": "ABSENT_IN_SPLIT",
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.7022,
+            "normal_false_alarm_rate": 0.0053
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.4988,
+              "precision": 0.6656,
+              "f1": 0.5703
+            },
+            "constant_bias": {
+              "recall": 0.8661,
+              "precision": 0.9256,
+              "f1": 0.8949
+            },
+            "energy_power_mismatch": {
+              "recall": 0.9082,
+              "precision": 0.9702,
+              "f1": 0.9382
+            },
+            "tamper_top_cover": {
+              "recall": 0.7795,
+              "precision": 0.9318,
+              "f1": 0.8489
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8138,
+              "precision": 0.9233,
+              "f1": 0.8651
+            },
+            "targeted_macro_f1": 0.8235
+          },
+          "escalation_rate": 0.0697,
+          "override_rate": 0.0039,
+          "episodes_count": 2003
+        },
+        "test_temporal": {
+          "split": "test_temporal",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9861,
+          "tier1_macro_f1": 0.9771,
+          "tier2_accuracy": 0.9809,
+          "tier2_macro_f1_present": 0.9577,
+          "normal_false_alarm_rate": 0.0038,
+          "key_class_recalls": {
+            "meter_drift": 0.6297,
+            "constant_bias": 0.8235,
+            "energy_power_mismatch": 0.8979,
+            "tamper_magnetic": 0.9756,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": 0.991,
+            "power_cut": "ABSENT_IN_SPLIT"
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6941,
+            "normal_false_alarm_rate": 0.0057
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.6297,
+              "precision": 0.8156,
+              "f1": 0.7107
+            },
+            "constant_bias": {
+              "recall": 0.8235,
+              "precision": 0.8946,
+              "f1": 0.8576
+            },
+            "energy_power_mismatch": {
+              "recall": 0.8979,
+              "precision": 0.8673,
+              "f1": 0.8824
+            },
+            "tamper_top_cover": {
+              "recall": 0.7917,
+              "precision": 0.9517,
+              "f1": 0.8644
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8304,
+              "precision": 0.9661,
+              "f1": 0.8931
+            },
+            "targeted_macro_f1": 0.8416
+          },
+          "escalation_rate": 0.0754,
+          "override_rate": 0.004,
+          "episodes_count": 2096
+        },
+        "test_spatial": {
+          "split": "test_spatial",
+          "rows": 100800,
+          "present_classes_25": 25,
+          "tier1_accuracy": 0.9854,
+          "tier1_macro_f1": 0.974,
+          "tier2_accuracy": 0.9816,
+          "tier2_macro_f1_present": 0.9553,
+          "normal_false_alarm_rate": 0.0033,
+          "key_class_recalls": {
+            "meter_drift": 0.536,
+            "constant_bias": 0.7801,
+            "energy_power_mismatch": 0.8631,
+            "tamper_magnetic": 0.9862,
+            "overvoltage": 1.0,
+            "undervoltage": 1.0,
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6207,
+            "normal_false_alarm_rate": 0.006
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.536,
+              "precision": 0.7391,
+              "f1": 0.6214
+            },
+            "constant_bias": {
+              "recall": 0.7801,
+              "precision": 0.9683,
+              "f1": 0.8641
+            },
+            "energy_power_mismatch": {
+              "recall": 0.8631,
+              "precision": 0.8831,
+              "f1": 0.873
+            },
+            "tamper_top_cover": {
+              "recall": 0.7463,
+              "precision": 0.9338,
+              "f1": 0.8296
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.7694,
+              "precision": 0.9636,
+              "f1": 0.8556
+            },
+            "targeted_macro_f1": 0.8087
+          },
+          "escalation_rate": 0.0623,
+          "override_rate": 0.004,
+          "episodes_count": 3258
+        }
+      }
+    },
+    "option_3_risk_scorecard": {
+      "fit_time_s": 10.335,
+      "thresholds": [
+        {
+          "name": "scorecard_min_prob_cutoff",
+          "source_type": "val_calibrated",
+          "formula": "argmax_p targeted precision on val s.t. NORMAL override FAR <= 0.005",
+          "value": 0.7,
+          "observed_far_on_val": 0.0947,
+          "justification": "Minimum calibrated scorecard probability required to override B_ewma."
+        }
+      ],
+      "splits": {
+        "val": {
+          "split": "val",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9877,
+          "tier1_macro_f1": 0.9785,
+          "tier2_accuracy": 0.9826,
+          "tier2_macro_f1_present": 0.9507,
+          "normal_false_alarm_rate": 0.0038,
+          "key_class_recalls": {
+            "meter_drift": 0.5296,
+            "constant_bias": 0.7631,
+            "energy_power_mismatch": 0.9279,
+            "tamper_magnetic": 0.9672,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": "ABSENT_IN_SPLIT",
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.7022,
+            "normal_false_alarm_rate": 0.0053
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.5296,
+              "precision": 0.5531,
+              "f1": 0.5411
+            },
+            "constant_bias": {
+              "recall": 0.7631,
+              "precision": 0.9596,
+              "f1": 0.8501
+            },
+            "energy_power_mismatch": {
+              "recall": 0.9279,
+              "precision": 0.961,
+              "f1": 0.9441
+            },
+            "tamper_top_cover": {
+              "recall": 0.7815,
+              "precision": 0.9276,
+              "f1": 0.8483
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8514,
+              "precision": 0.9072,
+              "f1": 0.8784
+            },
+            "targeted_macro_f1": 0.8124
+          },
+          "escalation_rate": 0.0697,
+          "override_rate": 0.0053,
+          "episodes_count": 2003
+        },
+        "test_temporal": {
+          "split": "test_temporal",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9861,
+          "tier1_macro_f1": 0.9769,
+          "tier2_accuracy": 0.9805,
+          "tier2_macro_f1_present": 0.9538,
+          "normal_false_alarm_rate": 0.0039,
+          "key_class_recalls": {
+            "meter_drift": 0.6044,
+            "constant_bias": 0.7603,
+            "energy_power_mismatch": 0.9032,
+            "tamper_magnetic": 0.969,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": 0.9774,
+            "power_cut": "ABSENT_IN_SPLIT"
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6941,
+            "normal_false_alarm_rate": 0.0057
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.6044,
+              "precision": 0.7061,
+              "f1": 0.6513
+            },
+            "constant_bias": {
+              "recall": 0.7603,
+              "precision": 0.8898,
+              "f1": 0.82
+            },
+            "energy_power_mismatch": {
+              "recall": 0.9032,
+              "precision": 0.8799,
+              "f1": 0.8914
+            },
+            "tamper_top_cover": {
+              "recall": 0.7905,
+              "precision": 0.9461,
+              "f1": 0.8613
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8405,
+              "precision": 0.9637,
+              "f1": 0.8979
+            },
+            "targeted_macro_f1": 0.8244
+          },
+          "escalation_rate": 0.0754,
+          "override_rate": 0.0055,
+          "episodes_count": 2096
+        },
+        "test_spatial": {
+          "split": "test_spatial",
+          "rows": 100800,
+          "present_classes_25": 25,
+          "tier1_accuracy": 0.9854,
+          "tier1_macro_f1": 0.9734,
+          "tier2_accuracy": 0.9811,
+          "tier2_macro_f1_present": 0.9521,
+          "normal_false_alarm_rate": 0.0034,
+          "key_class_recalls": {
+            "meter_drift": 0.5201,
+            "constant_bias": 0.7217,
+            "energy_power_mismatch": 0.8607,
+            "tamper_magnetic": 0.983,
+            "overvoltage": 1.0,
+            "undervoltage": 0.9955,
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6207,
+            "normal_false_alarm_rate": 0.006
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.5201,
+              "precision": 0.6816,
+              "f1": 0.59
+            },
+            "constant_bias": {
+              "recall": 0.7217,
+              "precision": 0.9588,
+              "f1": 0.8235
+            },
+            "energy_power_mismatch": {
+              "recall": 0.8607,
+              "precision": 0.8476,
+              "f1": 0.8541
+            },
+            "tamper_top_cover": {
+              "recall": 0.7444,
+              "precision": 0.9383,
+              "f1": 0.8301
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.7967,
+              "precision": 0.9476,
+              "f1": 0.8656
+            },
+            "targeted_macro_f1": 0.7927
+          },
+          "escalation_rate": 0.0623,
+          "override_rate": 0.0051,
+          "episodes_count": 3258
+        }
+      }
+    },
+    "option_4_case_matcher": {
+      "fit_time_s": 0.083,
+      "thresholds": [
+        {
+          "name": "prototype_margin_ratio",
+          "source_type": "val_calibrated",
+          "formula": "d_2nd_nearest / d_nearest >= ratio on val s.t. NORMAL override FAR <= 0.005",
+          "value": 1.25,
+          "observed_far_on_val": 0.0544,
+          "justification": "Requires nearest fault prototype to be clearly closer than the runner-up prototype."
+        }
+      ],
+      "splits": {
+        "val": {
+          "split": "val",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9876,
+          "tier1_macro_f1": 0.9791,
+          "tier2_accuracy": 0.9816,
+          "tier2_macro_f1_present": 0.9476,
+          "normal_false_alarm_rate": 0.0036,
+          "key_class_recalls": {
+            "meter_drift": 0.5059,
+            "constant_bias": 0.8019,
+            "energy_power_mismatch": 0.8705,
+            "tamper_magnetic": 0.98,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": "ABSENT_IN_SPLIT",
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.7022,
+            "normal_false_alarm_rate": 0.0053
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.5059,
+              "precision": 0.5617,
+              "f1": 0.5323
+            },
+            "constant_bias": {
+              "recall": 0.8019,
+              "precision": 0.9418,
+              "f1": 0.8662
+            },
+            "energy_power_mismatch": {
+              "recall": 0.8705,
+              "precision": 0.9316,
+              "f1": 0.9
+            },
+            "tamper_top_cover": {
+              "recall": 0.7559,
+              "precision": 0.9366,
+              "f1": 0.8366
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8138,
+              "precision": 0.9233,
+              "f1": 0.8651
+            },
+            "targeted_macro_f1": 0.8001
+          },
+          "escalation_rate": 0.0697,
+          "override_rate": 0.0041,
+          "episodes_count": 2003
+        },
+        "test_temporal": {
+          "split": "test_temporal",
+          "rows": 57600,
+          "present_classes_25": 23,
+          "tier1_accuracy": 0.9862,
+          "tier1_macro_f1": 0.9774,
+          "tier2_accuracy": 0.9799,
+          "tier2_macro_f1_present": 0.9541,
+          "normal_false_alarm_rate": 0.0038,
+          "key_class_recalls": {
+            "meter_drift": 0.6313,
+            "constant_bias": 0.7853,
+            "energy_power_mismatch": 0.8574,
+            "tamper_magnetic": 0.9756,
+            "overvoltage": "ABSENT_IN_SPLIT",
+            "undervoltage": 0.991,
+            "power_cut": "ABSENT_IN_SPLIT"
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6941,
+            "normal_false_alarm_rate": 0.0057
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.6313,
+              "precision": 0.7112,
+              "f1": 0.6689
+            },
+            "constant_bias": {
+              "recall": 0.7853,
+              "precision": 0.9175,
+              "f1": 0.8463
+            },
+            "energy_power_mismatch": {
+              "recall": 0.8574,
+              "precision": 0.8712,
+              "f1": 0.8642
+            },
+            "tamper_top_cover": {
+              "recall": 0.7893,
+              "precision": 0.9529,
+              "f1": 0.8634
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.8304,
+              "precision": 0.9647,
+              "f1": 0.8925
+            },
+            "targeted_macro_f1": 0.8271
+          },
+          "escalation_rate": 0.0754,
+          "override_rate": 0.0048,
+          "episodes_count": 2096
+        },
+        "test_spatial": {
+          "split": "test_spatial",
+          "rows": 100800,
+          "present_classes_25": 25,
+          "tier1_accuracy": 0.9852,
+          "tier1_macro_f1": 0.9737,
+          "tier2_accuracy": 0.9806,
+          "tier2_macro_f1_present": 0.9514,
+          "normal_false_alarm_rate": 0.0032,
+          "key_class_recalls": {
+            "meter_drift": 0.5336,
+            "constant_bias": 0.7363,
+            "energy_power_mismatch": 0.8238,
+            "tamper_magnetic": 0.9862,
+            "overvoltage": 1.0,
+            "undervoltage": 1.0,
+            "power_cut": 1.0
+          },
+          "standalone_monitor": {
+            "drift_bias_recall": 0.6207,
+            "normal_false_alarm_rate": 0.006
+          },
+          "targeted": {
+            "meter_drift": {
+              "recall": 0.5336,
+              "precision": 0.6288,
+              "f1": 0.5773
+            },
+            "constant_bias": {
+              "recall": 0.7363,
+              "precision": 0.9723,
+              "f1": 0.838
+            },
+            "energy_power_mismatch": {
+              "recall": 0.8238,
+              "precision": 0.8952,
+              "f1": 0.858
+            },
+            "tamper_top_cover": {
+              "recall": 0.713,
+              "precision": 0.9504,
+              "f1": 0.8148
+            },
+            "tamper_terminal_cover": {
+              "recall": 0.7764,
+              "precision": 0.9608,
+              "f1": 0.8588
+            },
+            "targeted_macro_f1": 0.7894
+          },
+          "escalation_rate": 0.0623,
+          "override_rate": 0.0038,
+          "episodes_count": 3258
+        }
+      }
+    }
+  }
+}

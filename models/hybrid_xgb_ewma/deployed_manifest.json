@@ -1,0 +1,96 @@
+{
+  "deployed_at": "2026-12-05T16:29:19.399177+00:00",
+  "base_detector": "B_ewma (models/hybrid_xgb_ewma)",
+  "deployed_escalator": "option_2_decision_tree",
+  "escalator_artifact": "deployed_escalator.joblib",
+  "trigger_thresholds": [
+    {
+      "name": "tau_tier1",
+      "source_type": "val_calibrated",
+      "formula": "quantile(tier1_confidence | val NORMAL, q=0.015) clipped to [0.60, 0.92]",
+      "value": 0.8392,
+      "observed_far_on_val": 0.015,
+      "justification": "Escalates the lowest-confidence 1.5% of normal-predicted rows for white-box verification."
+    },
+    {
+      "name": "tau_25",
+      "source_type": "val_calibrated",
+      "formula": "quantile(label_25_confidence | val NORMAL, q=0.020) clipped to [0.55, 0.90]",
+      "value": 0.8412,
+      "observed_far_on_val": 0.02,
+      "justification": "Escalates ambiguous 25-class predictions even when Tier-1 appears confident."
+    }
+  ],
+  "escalator_thresholds": [
+    {
+      "name": "tree_max_depth",
+      "source_type": "hybrid_spec_and_val",
+      "formula": "max_depth=5, min_samples_leaf=20",
+      "value": 5.0,
+      "observed_far_on_val": null,
+      "justification": "Caps rule depth to <=5 splits so every classification is human-readable in seconds."
+    },
+    {
+      "name": "min_override_purity",
+      "source_type": "val_calibrated",
+      "formula": "min leaf purity on val s.t. NORMAL override FAR <= 0.005",
+      "value": 0.75,
+      "observed_far_on_val": 0.0769,
+      "justification": "Requires sufficient leaf class purity before overriding B_ewma."
+    }
+  ],
+  "test_spatial_metrics": {
+    "split": "test_spatial",
+    "rows": 100800,
+    "present_classes_25": 25,
+    "tier1_accuracy": 0.9854,
+    "tier1_macro_f1": 0.974,
+    "tier2_accuracy": 0.9816,
+    "tier2_macro_f1_present": 0.9553,
+    "normal_false_alarm_rate": 0.0033,
+    "key_class_recalls": {
+      "meter_drift": 0.536,
+      "constant_bias": 0.7801,
+      "energy_power_mismatch": 0.8631,
+      "tamper_magnetic": 0.9862,
+      "overvoltage": 1.0,
+      "undervoltage": 1.0,
+      "power_cut": 1.0
+    },
+    "standalone_monitor": {
+      "drift_bias_recall": 0.6207,
+      "normal_false_alarm_rate": 0.006
+    },
+    "targeted": {
+      "meter_drift": {
+        "recall": 0.536,
+        "precision": 0.7391,
+        "f1": 0.6214
+      },
+      "constant_bias": {
+        "recall": 0.7801,
+        "precision": 0.9683,
+        "f1": 0.8641
+      },
+      "energy_power_mismatch": {
+        "recall": 0.8631,
+        "precision": 0.8831,
+        "f1": 0.873
+      },
+      "tamper_top_cover": {
+        "recall": 0.7463,
+        "precision": 0.9338,
+        "f1": 0.8296
+      },
+      "tamper_terminal_cover": {
+        "recall": 0.7694,
+        "precision": 0.9636,
+        "f1": 0.8556
+      },
+      "targeted_macro_f1": 0.8087
+    },
+    "escalation_rate": 0.0623,
+    "override_rate": 0.004,
+    "episodes_count": 3258
+  }
+}
