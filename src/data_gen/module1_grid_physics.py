@@ -38,11 +38,16 @@ class MeterTopology:
     comm_channel: str
 
 
+DEFAULT_FEEDERS: List[str] = ["feeder_01", "feeder_02", "feeder_03"]
+
+
 class SubstationBus:
     """Models the medium-to-low voltage (MV/LV) substation transformer bus."""
 
-    def __init__(self, seed: int = 42):
+    def __init__(self, seed: int = 42, feeders: List[str] = None):
         self.rng = np.random.default_rng(seed)
+        # Defaults to the original three feeders so existing callers are unaffected.
+        self.feeders = list(feeders) if feeders else list(DEFAULT_FEEDERS)
 
     def get_bus_state(self, minute_of_day: int, is_weekend: bool) -> Dict[str, Tuple[float, float]]:
         theta = 2.0 * math.pi * (minute_of_day / STEPS_PER_DAY)
@@ -53,7 +58,7 @@ class SubstationBus:
         v_base = V_NOMINAL + 1.2 * math.sin(theta)
 
         bus_states = {}
-        for feeder_id in ["feeder_01", "feeder_02", "feeder_03"]:
+        for feeder_id in self.feeders:
             v_feeder = v_base + float(self.rng.normal(0, 0.15))
             bus_states[feeder_id] = (round(v_feeder, 2), round(freq, 2))
 
@@ -142,7 +147,10 @@ class RadialFeederPowerFlow:
     heavy trunk conductor + individual service drop lines.
     """
 
-    def __init__(self, meters: List[MeterTopology]):
+    def __init__(self, meters: List[MeterTopology], seed: int = 42):
+        # Seeded so the per-meter neutral jitter is reproducible; this draw used
+        # to come from the unseeded global np.random state.
+        self.rng = np.random.default_rng(seed)
         self.feeder_groups: Dict[Tuple[str, str], List[MeterTopology]] = {}
         for m in meters:
             key = (m.feeder_id, m.phase)
@@ -203,7 +211,7 @@ class RadialFeederPowerFlow:
                 i_phase = (p_active * 1000.0) / (v_terminal * pf)
                 i_phase = float(np.clip(i_phase, 0.0, 80.0))
 
-                neutral_jitter = float(np.random.uniform(0.985, 1.015))
+                neutral_jitter = float(self.rng.uniform(0.985, 1.015))
                 i_neutral = float(np.clip(i_phase * neutral_jitter, 0.0, 80.0))
 
                 results[m.meter_id] = {

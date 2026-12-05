@@ -104,3 +104,14 @@ tmp/
 # Unrelated project archives & external downloads
 Agentic Rag.zip
 Agentic Rag/
+
+# v4 generated dataset: ~64 MB of parquet, reproducible byte-for-byte from
+# src/data_gen/generate_neighborhood_dataset_v2.py with the seed and flags
+# recorded in its _meta.json. Regenerate rather than clone it.
+data/v4/*.parquet
+data/v4/*.csv
+data/v4/processed/*.parquet
+
+# Raw Overpass responses. A local cache so repeated builds do not re-query the
+# public API; rebuilt on demand by `python -m src.geo.build --refresh-osm`.
+data/geo/osm_cache/

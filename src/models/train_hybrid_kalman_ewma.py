@@ -213,6 +213,32 @@ class ExperimentalHybridDetector:
         joblib.dump(state, out_dir / "detector_state.joblib")
         return out_dir
 
+    @classmethod
+    def load(cls, dir_path: Path) -> "ExperimentalHybridDetector":
+        """
+        Restores a detector saved by :meth:`save`.
+
+        The monitor instance is pickled whole, so the restored detector carries
+        the same fitted baselines and tuned alert threshold as the run that
+        produced it.
+        """
+        in_dir = Path(dir_path)
+        state = joblib.load(in_dir / "detector_state.joblib")
+        obj = cls(
+            monitor=state["monitor"],
+            alert_col=state["alert_col"],
+            weight_alpha=state["weight_alpha"],
+        )
+        obj.feature_cols_ = state["feature_cols_"]
+        obj.categorical_vocab_ = state["categorical_vocab_"]
+        obj.label_encoder = state["label_encoder"]
+        obj.tier1_classes_ = state["tier1_classes_"]
+        obj.temperature_ = float(state.get("temperature_", 1.0))
+
+        obj.model = xgb.XGBClassifier()
+        obj.model.load_model(in_dir / "xgb_model.json")
+        return obj
+
 
 def compute_ece(y_true_t1: np.ndarray, y_pred_t1: np.ndarray, conf_t1: np.ndarray, n_bins: int = 10) -> float:
     corr = (y_true_t1 == y_pred_t1).astype(np.float64)
@@ -314,19 +340,40 @@ def run_all_experiments() -> Dict[str, Any]:
     comparison: Dict[str, Any] = {"git_commit": commit_hash, "timestamp": datetime.now(timezone.utc).isoformat(), "experiments": {}}
 
     # ── Experiment A: Existing CUSUM Baseline (read-only) ─────────────────────
-    logger.info("=== Experiment A: Evaluating Existing CUSUM + XGBoost Baseline ===")
-    det_a = HybridXGBoostDetector.load(MODELS_DIR / "hybrid_xgb_cusum")
-    rep_a: Dict[str, Any] = {"splits": {}}
-    for name, df_sp in [("val", df_val), ("test_temporal", df_tt), ("test_spatial", df_ts)]:
-        t0 = time.perf_counter()
-        preds = det_a.predict(df_sp)
-        dt = time.perf_counter() - t0
-        m = evaluate_split(df_sp, preds, name)
-        m["ece_tier1"] = compute_ece(df_sp["label_tier1"].to_numpy(), preds["pred_label_tier1"].to_numpy(), preds["tier1_confidence"].to_numpy())
-        m["monitoring_episodes"] = evaluate_monitoring_episodes(df_sp, preds["cusum_any_alert"].to_numpy())
-        m["total_inference_s"] = round(dt, 3)
-        rep_a["splits"][name] = m
-    comparison["experiments"]["A_cusum"] = rep_a
+    #
+    # This bundle is an orphan. HybridXGBoostDetector was refactored to use
+    # CausalEWMAMonitor, nothing in src/ constructs CausalCUSUM any more, and
+    # train_hybrid.py writes to models/hybrid_xgb_ewma. No current code path can
+    # regenerate models/hybrid_xgb_cusum, so when its state file is absent the
+    # comparison proceeds with B and C rather than aborting.
+    a_dir = MODELS_DIR / "hybrid_xgb_cusum"
+    if (a_dir / "detector_state.joblib").exists():
+        logger.info("=== Experiment A: Evaluating Existing CUSUM + XGBoost Baseline ===")
+        det_a = HybridXGBoostDetector.load(a_dir)
+        rep_a: Dict[str, Any] = {"splits": {}}
+        for name, df_sp in [("val", df_val), ("test_temporal", df_tt), ("test_spatial", df_ts)]:
+            t0 = time.perf_counter()
+            preds = det_a.predict(df_sp)
+            dt = time.perf_counter() - t0
+            m = evaluate_split(df_sp, preds, name)
+            m["ece_tier1"] = compute_ece(df_sp["label_tier1"].to_numpy(), preds["pred_label_tier1"].to_numpy(), preds["tier1_confidence"].to_numpy())
+            m["monitoring_episodes"] = evaluate_monitoring_episodes(df_sp, preds["cusum_any_alert"].to_numpy())
+            m["total_inference_s"] = round(dt, 3)
+            rep_a["splits"][name] = m
+        comparison["experiments"]["A_cusum"] = rep_a
+    else:
+        logger.warning(
+            "Skipping Experiment A: %s has no detector_state.joblib and no current "
+            "code path can rebuild it (CausalCUSUM is no longer constructed anywhere).",
+            a_dir,
+        )
+        comparison["experiments"]["A_cusum"] = {
+            "status": "unreproducible",
+            "reason": (
+                "models/hybrid_xgb_cusum predates the refactor to CausalEWMAMonitor; "
+                "no code in src/ constructs CausalCUSUM, so this bundle cannot be rebuilt."
+            ),
+        }
 
     # ── Experiment B: EWMA-only + XGBoost ─────────────────────────────────────
     logger.info("=== Experiment B: Training & Evaluating EWMA-only + XGBoost ===")

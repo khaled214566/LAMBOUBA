@@ -36,7 +36,82 @@ class SpatialFeederEventScheduler:
         self.grid_events: List[Tuple[int, int, str, str, str]] = []
         self.meter_events: Dict[str, List[Tuple[int, int, str]]] = {}
 
-    def schedule_grid_wide_events(self, feeders: List[str], phases: List[str]):
+    # Episodes produced by one scheduled event, by scope. A FEEDER-scope event
+    # labels every meter on that feeder, so it yields one episode per meter.
+    GRID_EVENT_SPECS = {
+        "frequency_deviation": ("GRID", (10, 35)),
+        "power_cut": ("FEEDER", (15, 60)),
+        "undervoltage": ("FEEDER", (15, 45)),
+        "overvoltage": ("FEEDER", (15, 45)),
+    }
+
+    def schedule_grid_wide_events(
+        self,
+        feeders: List[str],
+        phases: List[str],
+        episode_quotas: Optional[Dict[str, int]] = None,
+        meters_per_feeder: Optional[int] = None,
+        n_meters: Optional[int] = None,
+    ):
+        """
+        Schedules feeder/phase/grid-scope events.
+
+        With ``episode_quotas`` omitted this reproduces the original fixed
+        schedule (4 frequency deviations, one power cut per feeder, ~60% chance
+        per phase, 2 sags/swells per feeder) exactly, for backwards
+        compatibility.
+
+        The fixed schedule does not scale with the meter count: doubling the
+        meters yields the same handful of grid events, which is why grid classes
+        end up absent from entire evaluation splits. Passing ``episode_quotas``
+        (label -> target number of labelled meter-episodes) instead derives the
+        number of events needed from the scope size and schedules them so that
+        no two grid events overlap in time, guaranteeing none masks another in
+        :meth:`get_active_label`.
+        """
+        if episode_quotas is None:
+            self._schedule_grid_wide_events_legacy(feeders, phases)
+            return
+
+        if not meters_per_feeder or not n_meters:
+            raise ValueError(
+                "episode_quotas requires meters_per_feeder and n_meters to size each scope"
+            )
+
+        # Occupied [start, end) intervals; grid events are kept globally
+        # non-overlapping so a quota is always realised in full.
+        occupied: List[Tuple[int, int]] = []
+
+        def place(dur: int) -> Optional[int]:
+            for _ in range(400):
+                start = int(self.rng.integers(0, max(1, self.n_steps - dur)))
+                end = start + dur
+                if all(end <= s or start >= e for s, e in occupied):
+                    occupied.append((start, end))
+                    return start
+            return None
+
+        for label, quota in episode_quotas.items():
+            if quota <= 0:
+                continue
+            if label not in self.GRID_EVENT_SPECS:
+                raise ValueError(f"{label!r} is not a grid-scope event label")
+            scope, (dur_lo, dur_hi) = self.GRID_EVENT_SPECS[label]
+            per_event = n_meters if scope == "GRID" else meters_per_feeder
+            n_events = int(np.ceil(quota / max(per_event, 1)))
+
+            for i in range(n_events):
+                dur = int(self.rng.integers(dur_lo, dur_hi))
+                start = place(dur)
+                if start is None:
+                    # Simulation horizon is saturated; stop rather than silently
+                    # scheduling an overlapping event that would be masked.
+                    break
+                target = "ALL" if scope == "GRID" else feeders[i % len(feeders)]
+                self.grid_events.append((start, start + dur, label, scope, target))
+
+    def _schedule_grid_wide_events_legacy(self, feeders: List[str], phases: List[str]):
+        """Original fixed grid-event schedule, preserved verbatim."""
         # System-wide frequency deviations
         for _ in range(4):
             dur = int(self.rng.integers(10, 35))
@@ -63,7 +138,25 @@ class SpatialFeederEventScheduler:
                 lbl = self.rng.choice(["undervoltage", "overvoltage"])
                 self.grid_events.append((start, start + dur, lbl, "FEEDER", f))
 
-    def schedule_meter_local_events(self, meter_ids: List[str], target_anomaly_fraction: float = 0.18):
+    def schedule_meter_local_events(
+        self,
+        meter_ids: List[str],
+        target_anomaly_fraction: float = 0.18,
+        long_episode_fraction: float = 0.0,
+        long_episode_range: Tuple[int, int] = (60, 240),
+    ):
+        """
+        Schedules per-meter anomaly episodes.
+
+        ``long_episode_fraction`` is the probability that an episode is drawn
+        from ``long_episode_range`` instead of the default 5-50 minutes. The
+        default of 0.0 preserves the original behaviour exactly.
+
+        A longer tail matters for ramping phenomena: ``meter_drift`` grows as
+        ``1 + drift_rate * min(1, elapsed/30)``, so with a 24-minute median
+        episode most drift episodes are cut off before the ramp completes and
+        never become detectable.
+        """
         local_labels = [
             "tamper_magnetic", "tamper_top_cover", "tamper_terminal_cover",
             "tamper_io_swap", "tamper_phase_neutral_swap", "tamper_multiple",
@@ -80,7 +173,10 @@ class SpatialFeederEventScheduler:
         while filled < total_steps_target:
             m = self.rng.choice(meter_ids)
             label = self.rng.choice(local_labels)
-            dur = int(self.rng.integers(5, 50))
+            if long_episode_fraction > 0.0 and self.rng.random() < long_episode_fraction:
+                dur = int(self.rng.integers(long_episode_range[0], long_episode_range[1]))
+            else:
+                dur = int(self.rng.integers(5, 50))
             start = int(self.rng.integers(0, self.n_steps - dur))
             end = start + dur
 

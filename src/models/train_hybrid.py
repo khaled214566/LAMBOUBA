@@ -25,9 +25,21 @@ logger = logging.getLogger(__name__)
 UNIFIED_RESULTS_PATH = PROJECT_ROOT / "reports" / "ewma_hybrid_results.json"
 
 
-def run_training(output_dir: Path = MODELS_DIR / "hybrid_xgb_ewma") -> Dict[str, Any]:
+def run_training(
+    output_dir: Path = MODELS_DIR / "hybrid_xgb_ewma",
+    processed_dir: Path = None,
+    results_path: Path = UNIFIED_RESULTS_PATH,
+) -> Dict[str, Any]:
+    """
+    Trains and evaluates the hybrid detector.
+
+    ``processed_dir`` selects which partitioned dataset to train on; the default
+    keeps the original ``data/realistic/processed`` behaviour, so existing
+    callers and the committed reports are unaffected. ``results_path`` keeps a
+    run on a different dataset from overwriting the original unified report.
+    """
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-    loader = NeighborhoodDataLoader()
+    loader = NeighborhoodDataLoader(processed_dir=processed_dir)
 
     logger.info("Loading spatio-temporal Parquet splits...")
     df_train = loader.load_processed_split("train")
@@ -88,13 +100,13 @@ def run_training(output_dir: Path = MODELS_DIR / "hybrid_xgb_ewma") -> Dict[str,
         )
 
     out_path = detector.save(output_dir)
-    UNIFIED_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(UNIFIED_RESULTS_PATH, "w", encoding="utf-8") as f:
+    results_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(results_path, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     with open(out_path / "eval_report.json", "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
 
-    logger.info(f"Saved model bundle to {out_path} and unified results to {UNIFIED_RESULTS_PATH}")
+    logger.info(f"Saved model bundle to {out_path} and unified results to {results_path}")
     return report
 
 

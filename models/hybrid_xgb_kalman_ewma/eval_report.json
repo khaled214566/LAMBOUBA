@@ -7,31 +7,31 @@
     "h": 0.9608,
     "z_clip": 4.0
   },
-  "temperature": 0.915,
+  "temperature": 0.93,
   "splits": {
     "val": {
       "split": "val",
       "rows": 57600,
       "present_classes_25": 23,
       "tier1_accuracy": 0.9874,
-      "tier1_macro_f1": 0.9775,
+      "tier1_macro_f1": 0.9784,
       "tier2_accuracy": 0.9848,
-      "tier2_macro_f1_present": 0.9533,
-      "normal_false_alarm_rate": 0.0026,
+      "tier2_macro_f1_present": 0.953,
+      "normal_false_alarm_rate": 0.0024,
       "key_class_recalls": {
-        "meter_drift": 0.4444,
+        "meter_drift": 0.4397,
         "constant_bias": 0.8782,
         "energy_power_mismatch": 0.9164,
-        "tamper_magnetic": 0.9763,
+        "tamper_magnetic": 0.9781,
         "overvoltage": "ABSENT_IN_SPLIT",
         "undervoltage": "ABSENT_IN_SPLIT",
         "power_cut": 1.0
       },
-      "standalone_cusum": {
+      "standalone_monitor": {
         "drift_bias_recall": 0.7421,
         "normal_false_alarm_rate": 0.4639
       },
-      "ece_tier1": 0.00614,
+      "ece_tier1": 0.00583,
       "monitoring_episodes": {
         "row_drift_recall": 0.7421,
         "row_drift_precision_vs_normal": 0.0572,
@@ -63,34 +63,34 @@
         }
       },
       "timing": {
-        "monitor_ms_per_1k": 27.154,
-        "xgb_ms_per_1k": 45.791,
-        "total_inference_s": 4.202
+        "monitor_ms_per_1k": 10.666,
+        "xgb_ms_per_1k": 13.899,
+        "total_inference_s": 1.415
       }
     },
     "test_temporal": {
       "split": "test_temporal",
       "rows": 57600,
       "present_classes_25": 23,
-      "tier1_accuracy": 0.9853,
-      "tier1_macro_f1": 0.9734,
-      "tier2_accuracy": 0.9825,
-      "tier2_macro_f1_present": 0.9567,
-      "normal_false_alarm_rate": 0.0021,
+      "tier1_accuracy": 0.9855,
+      "tier1_macro_f1": 0.975,
+      "tier2_accuracy": 0.9827,
+      "tier2_macro_f1_present": 0.9582,
+      "normal_false_alarm_rate": 0.0022,
       "key_class_recalls": {
-        "meter_drift": 0.5316,
-        "constant_bias": 0.8676,
-        "energy_power_mismatch": 0.9102,
-        "tamper_magnetic": 0.9845,
+        "meter_drift": 0.5427,
+        "constant_bias": 0.8588,
+        "energy_power_mismatch": 0.9085,
+        "tamper_magnetic": 0.9889,
         "overvoltage": "ABSENT_IN_SPLIT",
-        "undervoltage": 0.8688,
+        "undervoltage": 0.9412,
         "power_cut": "ABSENT_IN_SPLIT"
       },
-      "standalone_cusum": {
+      "standalone_monitor": {
         "drift_bias_recall": 0.7484,
         "normal_false_alarm_rate": 0.4756
       },
-      "ece_tier1": 0.00402,
+      "ece_tier1": 0.00368,
       "monitoring_episodes": {
         "row_drift_recall": 0.7484,
         "row_drift_precision_vs_normal": 0.0596,
@@ -122,34 +122,34 @@
         }
       },
       "timing": {
-        "monitor_ms_per_1k": 17.462,
-        "xgb_ms_per_1k": 49.963,
-        "total_inference_s": 3.884
+        "monitor_ms_per_1k": 21.766,
+        "xgb_ms_per_1k": 14.265,
+        "total_inference_s": 2.075
       }
     },
     "test_spatial": {
       "split": "test_spatial",
       "rows": 100800,
       "present_classes_25": 25,
-      "tier1_accuracy": 0.9846,
-      "tier1_macro_f1": 0.9715,
-      "tier2_accuracy": 0.9826,
+      "tier1_accuracy": 0.9845,
+      "tier1_macro_f1": 0.9718,
+      "tier2_accuracy": 0.9825,
       "tier2_macro_f1_present": 0.9541,
-      "normal_false_alarm_rate": 0.0021,
+      "normal_false_alarm_rate": 0.0023,
       "key_class_recalls": {
-        "meter_drift": 0.4359,
-        "constant_bias": 0.7965,
-        "energy_power_mismatch": 0.8738,
-        "tamper_magnetic": 0.983,
+        "meter_drift": 0.4396,
+        "constant_bias": 0.7883,
+        "energy_power_mismatch": 0.8702,
+        "tamper_magnetic": 0.9841,
         "overvoltage": 1.0,
-        "undervoltage": 0.9821,
+        "undervoltage": 0.9888,
         "power_cut": 1.0
       },
-      "standalone_cusum": {
+      "standalone_monitor": {
         "drift_bias_recall": 0.8022,
         "normal_false_alarm_rate": 0.524
       },
-      "ece_tier1": 0.00293,
+      "ece_tier1": 0.00307,
       "monitoring_episodes": {
         "row_drift_recall": 0.8022,
         "row_drift_precision_vs_normal": 0.0489,
@@ -181,9 +181,9 @@
         }
       },
       "timing": {
-        "monitor_ms_per_1k": 21.106,
-        "xgb_ms_per_1k": 60.501,
-        "total_inference_s": 8.226
+        "monitor_ms_per_1k": 23.194,
+        "xgb_ms_per_1k": 17.679,
+        "total_inference_s": 4.12
       }
     }
   }

@@ -1,0 +1,1324 @@
+{
+  "generated_at": "2026-12-05T15:32:58.443993+00:00",
+  "confirmation_rule": {
+    "k": 2,
+    "n": 5
+  },
+  "note": "Episode = maximal run of consecutive rows sharing one meter_id and one ground-truth label_25. An episode counts as detected when k correct predictions fall within any trailing window of n rows.",
+  "experiments": {
+    "B_ewma": {
+      "label": "XGBoost + EWMA",
+      "model_dir": "hybrid_xgb_ewma",
+      "splits": {
+        "val": {
+          "row_level": {
+            "split": "val",
+            "rows": 57600,
+            "present_classes_25": 23,
+            "tier1_accuracy": 0.9878,
+            "tier1_macro_f1": 0.9795,
+            "tier2_accuracy": 0.985,
+            "tier2_macro_f1_present": 0.9549,
+            "normal_false_alarm_rate": 0.0035,
+            "key_class_recalls": {
+              "meter_drift": 0.4988,
+              "constant_bias": 0.8648,
+              "energy_power_mismatch": 0.9262,
+              "tamper_magnetic": 0.98,
+              "overvoltage": "ABSENT_IN_SPLIT",
+              "undervoltage": "ABSENT_IN_SPLIT",
+              "power_cut": 1.0
+            },
+            "standalone_monitor": {
+              "drift_bias_recall": 0.7022,
+              "normal_false_alarm_rate": 0.0053
+            }
+          },
+          "episode_level": {
+            "split": "val",
+            "confirmation_rule": {
+              "k": 2,
+              "n": 5
+            },
+            "rows": 57600,
+            "anomaly_episodes_total": 483,
+            "macro_episode_recall": 0.9786,
+            "macro_row_recall": 0.9381,
+            "false_alert_episodes": 21,
+            "false_alerts_per_meter_day": 0.6443,
+            "per_class": {
+              "constant_bias": {
+                "episodes_total": 28,
+                "episodes_detected": 26,
+                "episode_recall": 0.9286,
+                "episode_recall_tier1": 0.9286,
+                "row_recall": 0.8648,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "device_fault": {
+                "episodes_total": 15,
+                "episodes_detected": 15,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "dropout": {
+                "episodes_total": 30,
+                "episodes_detected": 30,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "energy_power_mismatch": {
+                "episodes_total": 20,
+                "episodes_detected": 19,
+                "episode_recall": 0.95,
+                "episode_recall_tier1": 0.95,
+                "row_recall": 0.9262,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "frequency_deviation": {
+                "episodes_total": 80,
+                "episodes_detected": 80,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "meter_drift": {
+                "episodes_total": 21,
+                "episodes_detected": 15,
+                "episode_recall": 0.7143,
+                "episode_recall_tier1": 0.7143,
+                "row_recall": 0.4988,
+                "median_delay_min": 11.0,
+                "p95_delay_min": 14.6
+              },
+              "missing_data": {
+                "episodes_total": 28,
+                "episodes_detected": 28,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_current_imbalance": {
+                "episodes_total": 21,
+                "episodes_detected": 21,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_disturbance": {
+                "episodes_total": 25,
+                "episodes_detected": 25,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9743,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.8
+              },
+              "overcurrent": {
+                "episodes_total": 24,
+                "episodes_detected": 24,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "poor_power_factor": {
+                "episodes_total": 18,
+                "episodes_detected": 18,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "power_cut": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "random_corruption": {
+                "episodes_total": 18,
+                "episodes_detected": 18,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_io_swap": {
+                "episodes_total": 24,
+                "episodes_detected": 24,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9964,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_magnetic": {
+                "episodes_total": 23,
+                "episodes_detected": 23,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.98,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.9
+              },
+              "tamper_multiple": {
+                "episodes_total": 17,
+                "episodes_detected": 17,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_phase_neutral_swap": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.993,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_terminal_cover": {
+                "episodes_total": 32,
+                "episodes_detected": 32,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.8168,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 3.0
+              },
+              "tamper_top_cover": {
+                "episodes_total": 20,
+                "episodes_detected": 20,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.7736,
+                "median_delay_min": 2.0,
+                "p95_delay_min": 3.05
+              }
+            }
+          }
+        },
+        "test_temporal": {
+          "row_level": {
+            "split": "test_temporal",
+            "rows": 57600,
+            "present_classes_25": 23,
+            "tier1_accuracy": 0.9862,
+            "tier1_macro_f1": 0.9774,
+            "tier2_accuracy": 0.9837,
+            "tier2_macro_f1_present": 0.9622,
+            "normal_false_alarm_rate": 0.0037,
+            "key_class_recalls": {
+              "meter_drift": 0.6313,
+              "constant_bias": 0.8735,
+              "energy_power_mismatch": 0.9208,
+              "tamper_magnetic": 0.9756,
+              "overvoltage": "ABSENT_IN_SPLIT",
+              "undervoltage": 0.991,
+              "power_cut": "ABSENT_IN_SPLIT"
+            },
+            "standalone_monitor": {
+              "drift_bias_recall": 0.6941,
+              "normal_false_alarm_rate": 0.0057
+            }
+          },
+          "episode_level": {
+            "split": "test_temporal",
+            "confirmation_rule": {
+              "k": 2,
+              "n": 5
+            },
+            "rows": 57600,
+            "anomaly_episodes_total": 428,
+            "macro_episode_recall": 0.9865,
+            "macro_row_recall": 0.947,
+            "false_alert_episodes": 18,
+            "false_alerts_per_meter_day": 0.5549,
+            "per_class": {
+              "constant_bias": {
+                "episodes_total": 23,
+                "episodes_detected": 22,
+                "episode_recall": 0.9565,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.8735,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "device_fault": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "dropout": {
+                "episodes_total": 25,
+                "episodes_detected": 25,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "energy_power_mismatch": {
+                "episodes_total": 25,
+                "episodes_detected": 24,
+                "episode_recall": 0.96,
+                "episode_recall_tier1": 0.96,
+                "row_recall": 0.9208,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "frequency_deviation": {
+                "episodes_total": 40,
+                "episodes_detected": 40,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "meter_drift": {
+                "episodes_total": 23,
+                "episodes_detected": 19,
+                "episode_recall": 0.8261,
+                "episode_recall_tier1": 0.8261,
+                "row_recall": 0.6313,
+                "median_delay_min": 9.0,
+                "p95_delay_min": 13.1
+              },
+              "missing_data": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_current_imbalance": {
+                "episodes_total": 22,
+                "episodes_detected": 22,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9984,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_disturbance": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9924,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.4
+              },
+              "overcurrent": {
+                "episodes_total": 16,
+                "episodes_detected": 16,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "poor_power_factor": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "random_corruption": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_io_swap": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_magnetic": {
+                "episodes_total": 21,
+                "episodes_detected": 21,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9756,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "tamper_multiple": {
+                "episodes_total": 23,
+                "episodes_detected": 23,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9948,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_phase_neutral_swap": {
+                "episodes_total": 21,
+                "episodes_detected": 21,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_terminal_cover": {
+                "episodes_total": 31,
+                "episodes_detected": 31,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.8329,
+                "median_delay_min": 2.0,
+                "p95_delay_min": 4.5
+              },
+              "tamper_top_cover": {
+                "episodes_total": 28,
+                "episodes_detected": 28,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.7832,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.65
+              },
+              "undervoltage": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.991,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              }
+            }
+          }
+        },
+        "test_spatial": {
+          "row_level": {
+            "split": "test_spatial",
+            "rows": 100800,
+            "present_classes_25": 25,
+            "tier1_accuracy": 0.9853,
+            "tier1_macro_f1": 0.9738,
+            "tier2_accuracy": 0.9833,
+            "tier2_macro_f1_present": 0.9579,
+            "normal_false_alarm_rate": 0.0032,
+            "key_class_recalls": {
+              "meter_drift": 0.5311,
+              "constant_bias": 0.8175,
+              "energy_power_mismatch": 0.8714,
+              "tamper_magnetic": 0.9851,
+              "overvoltage": 1.0,
+              "undervoltage": 1.0,
+              "power_cut": 1.0
+            },
+            "standalone_monitor": {
+              "drift_bias_recall": 0.6207,
+              "normal_false_alarm_rate": 0.006
+            }
+          },
+          "episode_level": {
+            "split": "test_spatial",
+            "confirmation_rule": {
+              "k": 2,
+              "n": 5
+            },
+            "rows": 100800,
+            "anomaly_episodes_total": 744,
+            "macro_episode_recall": 0.9623,
+            "macro_row_recall": 0.9365,
+            "false_alert_episodes": 30,
+            "false_alerts_per_meter_day": 0.5271,
+            "per_class": {
+              "constant_bias": {
+                "episodes_total": 41,
+                "episodes_detected": 34,
+                "episode_recall": 0.8293,
+                "episode_recall_tier1": 0.8293,
+                "row_recall": 0.8175,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 3.35
+              },
+              "device_fault": {
+                "episodes_total": 51,
+                "episodes_detected": 49,
+                "episode_recall": 0.9608,
+                "episode_recall_tier1": 0.9608,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "dropout": {
+                "episodes_total": 37,
+                "episodes_detected": 37,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "energy_power_mismatch": {
+                "episodes_total": 31,
+                "episodes_detected": 28,
+                "episode_recall": 0.9032,
+                "episode_recall_tier1": 0.9032,
+                "row_recall": 0.8714,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.65
+              },
+              "frequency_deviation": {
+                "episodes_total": 40,
+                "episodes_detected": 40,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "meter_drift": {
+                "episodes_total": 35,
+                "episodes_detected": 24,
+                "episode_recall": 0.6857,
+                "episode_recall_tier1": 0.6857,
+                "row_recall": 0.5311,
+                "median_delay_min": 9.0,
+                "p95_delay_min": 17.7
+              },
+              "missing_data": {
+                "episodes_total": 34,
+                "episodes_detected": 34,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_current_imbalance": {
+                "episodes_total": 40,
+                "episodes_detected": 40,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9977,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_disturbance": {
+                "episodes_total": 39,
+                "episodes_detected": 39,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9759,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "overcurrent": {
+                "episodes_total": 33,
+                "episodes_detected": 33,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "overvoltage": {
+                "episodes_total": 4,
+                "episodes_detected": 4,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "poor_power_factor": {
+                "episodes_total": 38,
+                "episodes_detected": 38,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "power_cut": {
+                "episodes_total": 10,
+                "episodes_detected": 10,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "random_corruption": {
+                "episodes_total": 41,
+                "episodes_detected": 41,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_io_swap": {
+                "episodes_total": 38,
+                "episodes_detected": 38,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9989,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_magnetic": {
+                "episodes_total": 39,
+                "episodes_detected": 39,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9851,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "tamper_multiple": {
+                "episodes_total": 47,
+                "episodes_detected": 47,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9955,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_phase_neutral_swap": {
+                "episodes_total": 48,
+                "episodes_detected": 48,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9925,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.65
+              },
+              "tamper_terminal_cover": {
+                "episodes_total": 41,
+                "episodes_detected": 38,
+                "episode_recall": 0.9268,
+                "episode_recall_tier1": 0.9268,
+                "row_recall": 0.7711,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 4.0
+              },
+              "tamper_top_cover": {
+                "episodes_total": 41,
+                "episodes_detected": 37,
+                "episode_recall": 0.9024,
+                "episode_recall_tier1": 0.9024,
+                "row_recall": 0.7297,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 4.0
+              },
+              "undervoltage": {
+                "episodes_total": 16,
+                "episodes_detected": 16,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              }
+            }
+          }
+        }
+      }
+    },
+    "C_kalman_ewma": {
+      "label": "XGBoost + Kalman-EWMA",
+      "model_dir": "hybrid_xgb_kalman_ewma",
+      "splits": {
+        "val": {
+          "row_level": {
+            "split": "val",
+            "rows": 57600,
+            "present_classes_25": 23,
+            "tier1_accuracy": 0.9874,
+            "tier1_macro_f1": 0.9784,
+            "tier2_accuracy": 0.9848,
+            "tier2_macro_f1_present": 0.953,
+            "normal_false_alarm_rate": 0.0024,
+            "key_class_recalls": {
+              "meter_drift": 0.4397,
+              "constant_bias": 0.8782,
+              "energy_power_mismatch": 0.9164,
+              "tamper_magnetic": 0.9781,
+              "overvoltage": "ABSENT_IN_SPLIT",
+              "undervoltage": "ABSENT_IN_SPLIT",
+              "power_cut": 1.0
+            },
+            "standalone_monitor": {
+              "drift_bias_recall": 0.7421,
+              "normal_false_alarm_rate": 0.4639
+            }
+          },
+          "episode_level": {
+            "split": "val",
+            "confirmation_rule": {
+              "k": 2,
+              "n": 5
+            },
+            "rows": 57600,
+            "anomaly_episodes_total": 483,
+            "macro_episode_recall": 0.9719,
+            "macro_row_recall": 0.9316,
+            "false_alert_episodes": 6,
+            "false_alerts_per_meter_day": 0.1841,
+            "per_class": {
+              "constant_bias": {
+                "episodes_total": 28,
+                "episodes_detected": 26,
+                "episode_recall": 0.9286,
+                "episode_recall_tier1": 0.9286,
+                "row_recall": 0.8782,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "device_fault": {
+                "episodes_total": 15,
+                "episodes_detected": 15,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "dropout": {
+                "episodes_total": 30,
+                "episodes_detected": 30,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "energy_power_mismatch": {
+                "episodes_total": 20,
+                "episodes_detected": 19,
+                "episode_recall": 0.95,
+                "episode_recall_tier1": 0.95,
+                "row_recall": 0.9164,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "frequency_deviation": {
+                "episodes_total": 80,
+                "episodes_detected": 80,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9967,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "meter_drift": {
+                "episodes_total": 21,
+                "episodes_detected": 13,
+                "episode_recall": 0.619,
+                "episode_recall_tier1": 0.619,
+                "row_recall": 0.4397,
+                "median_delay_min": 11.0,
+                "p95_delay_min": 16.2
+              },
+              "missing_data": {
+                "episodes_total": 28,
+                "episodes_detected": 28,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_current_imbalance": {
+                "episodes_total": 21,
+                "episodes_detected": 21,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_disturbance": {
+                "episodes_total": 25,
+                "episodes_detected": 25,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9651,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "overcurrent": {
+                "episodes_total": 24,
+                "episodes_detected": 24,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "poor_power_factor": {
+                "episodes_total": 18,
+                "episodes_detected": 18,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "power_cut": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "random_corruption": {
+                "episodes_total": 18,
+                "episodes_detected": 18,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_io_swap": {
+                "episodes_total": 24,
+                "episodes_detected": 24,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9964,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_magnetic": {
+                "episodes_total": 23,
+                "episodes_detected": 23,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9781,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_multiple": {
+                "episodes_total": 17,
+                "episodes_detected": 17,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_phase_neutral_swap": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9913,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_terminal_cover": {
+                "episodes_total": 32,
+                "episodes_detected": 31,
+                "episode_recall": 0.9688,
+                "episode_recall_tier1": 0.9688,
+                "row_recall": 0.7973,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 7.0
+              },
+              "tamper_top_cover": {
+                "episodes_total": 20,
+                "episodes_detected": 20,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.7421,
+                "median_delay_min": 2.0,
+                "p95_delay_min": 3.4
+              }
+            }
+          }
+        },
+        "test_temporal": {
+          "row_level": {
+            "split": "test_temporal",
+            "rows": 57600,
+            "present_classes_25": 23,
+            "tier1_accuracy": 0.9855,
+            "tier1_macro_f1": 0.975,
+            "tier2_accuracy": 0.9827,
+            "tier2_macro_f1_present": 0.9582,
+            "normal_false_alarm_rate": 0.0022,
+            "key_class_recalls": {
+              "meter_drift": 0.5427,
+              "constant_bias": 0.8588,
+              "energy_power_mismatch": 0.9085,
+              "tamper_magnetic": 0.9889,
+              "overvoltage": "ABSENT_IN_SPLIT",
+              "undervoltage": 0.9412,
+              "power_cut": "ABSENT_IN_SPLIT"
+            },
+            "standalone_monitor": {
+              "drift_bias_recall": 0.7484,
+              "normal_false_alarm_rate": 0.4756
+            }
+          },
+          "episode_level": {
+            "split": "test_temporal",
+            "confirmation_rule": {
+              "k": 2,
+              "n": 5
+            },
+            "rows": 57600,
+            "anomaly_episodes_total": 428,
+            "macro_episode_recall": 0.9842,
+            "macro_row_recall": 0.9353,
+            "false_alert_episodes": 4,
+            "false_alerts_per_meter_day": 0.1233,
+            "per_class": {
+              "constant_bias": {
+                "episodes_total": 23,
+                "episodes_detected": 21,
+                "episode_recall": 0.913,
+                "episode_recall_tier1": 0.913,
+                "row_recall": 0.8588,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "device_fault": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "dropout": {
+                "episodes_total": 25,
+                "episodes_detected": 25,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "energy_power_mismatch": {
+                "episodes_total": 25,
+                "episodes_detected": 24,
+                "episode_recall": 0.96,
+                "episode_recall_tier1": 0.96,
+                "row_recall": 0.9085,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.85
+              },
+              "frequency_deviation": {
+                "episodes_total": 40,
+                "episodes_detected": 40,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "meter_drift": {
+                "episodes_total": 23,
+                "episodes_detected": 19,
+                "episode_recall": 0.8261,
+                "episode_recall_tier1": 0.8261,
+                "row_recall": 0.5427,
+                "median_delay_min": 10.0,
+                "p95_delay_min": 16.2
+              },
+              "missing_data": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_current_imbalance": {
+                "episodes_total": 22,
+                "episodes_detected": 22,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9984,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_disturbance": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9849,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.4
+              },
+              "overcurrent": {
+                "episodes_total": 16,
+                "episodes_detected": 16,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "poor_power_factor": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "random_corruption": {
+                "episodes_total": 26,
+                "episodes_detected": 26,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_io_swap": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_magnetic": {
+                "episodes_total": 21,
+                "episodes_detected": 21,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9889,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_multiple": {
+                "episodes_total": 23,
+                "episodes_detected": 23,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9965,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_phase_neutral_swap": {
+                "episodes_total": 21,
+                "episodes_detected": 21,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9957,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_terminal_cover": {
+                "episodes_total": 31,
+                "episodes_detected": 31,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.8329,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 3.5
+              },
+              "tamper_top_cover": {
+                "episodes_total": 28,
+                "episodes_detected": 28,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.7223,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 8.2
+              },
+              "undervoltage": {
+                "episodes_total": 13,
+                "episodes_detected": 13,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9412,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              }
+            }
+          }
+        },
+        "test_spatial": {
+          "row_level": {
+            "split": "test_spatial",
+            "rows": 100800,
+            "present_classes_25": 25,
+            "tier1_accuracy": 0.9845,
+            "tier1_macro_f1": 0.9718,
+            "tier2_accuracy": 0.9825,
+            "tier2_macro_f1_present": 0.9541,
+            "normal_false_alarm_rate": 0.0023,
+            "key_class_recalls": {
+              "meter_drift": 0.4396,
+              "constant_bias": 0.7883,
+              "energy_power_mismatch": 0.8702,
+              "tamper_magnetic": 0.9841,
+              "overvoltage": 1.0,
+              "undervoltage": 0.9888,
+              "power_cut": 1.0
+            },
+            "standalone_monitor": {
+              "drift_bias_recall": 0.8022,
+              "normal_false_alarm_rate": 0.524
+            }
+          },
+          "episode_level": {
+            "split": "test_spatial",
+            "confirmation_rule": {
+              "k": 2,
+              "n": 5
+            },
+            "rows": 100800,
+            "anomaly_episodes_total": 744,
+            "macro_episode_recall": 0.9567,
+            "macro_row_recall": 0.9278,
+            "false_alert_episodes": 22,
+            "false_alerts_per_meter_day": 0.3866,
+            "per_class": {
+              "constant_bias": {
+                "episodes_total": 41,
+                "episodes_detected": 34,
+                "episode_recall": 0.8293,
+                "episode_recall_tier1": 0.8293,
+                "row_recall": 0.7883,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 4.35
+              },
+              "device_fault": {
+                "episodes_total": 51,
+                "episodes_detected": 49,
+                "episode_recall": 0.9608,
+                "episode_recall_tier1": 0.9608,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "dropout": {
+                "episodes_total": 37,
+                "episodes_detected": 37,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "energy_power_mismatch": {
+                "episodes_total": 31,
+                "episodes_detected": 28,
+                "episode_recall": 0.9032,
+                "episode_recall_tier1": 0.9032,
+                "row_recall": 0.8702,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.65
+              },
+              "frequency_deviation": {
+                "episodes_total": 40,
+                "episodes_detected": 40,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "meter_drift": {
+                "episodes_total": 35,
+                "episodes_detected": 19,
+                "episode_recall": 0.5429,
+                "episode_recall_tier1": 0.5429,
+                "row_recall": 0.4396,
+                "median_delay_min": 11.0,
+                "p95_delay_min": 19.4
+              },
+              "missing_data": {
+                "episodes_total": 34,
+                "episodes_detected": 34,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_current_imbalance": {
+                "episodes_total": 40,
+                "episodes_detected": 40,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9977,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "neutral_disturbance": {
+                "episodes_total": 39,
+                "episodes_detected": 39,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9701,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 2.0
+              },
+              "overcurrent": {
+                "episodes_total": 33,
+                "episodes_detected": 33,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "overvoltage": {
+                "episodes_total": 4,
+                "episodes_detected": 4,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "poor_power_factor": {
+                "episodes_total": 38,
+                "episodes_detected": 38,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "power_cut": {
+                "episodes_total": 10,
+                "episodes_detected": 10,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "random_corruption": {
+                "episodes_total": 41,
+                "episodes_detected": 41,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 1.0,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_io_swap": {
+                "episodes_total": 38,
+                "episodes_detected": 38,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9989,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_magnetic": {
+                "episodes_total": 39,
+                "episodes_detected": 39,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9841,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_multiple": {
+                "episodes_total": 47,
+                "episodes_detected": 47,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9963,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_phase_neutral_swap": {
+                "episodes_total": 48,
+                "episodes_detected": 48,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.995,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              },
+              "tamper_terminal_cover": {
+                "episodes_total": 41,
+                "episodes_detected": 38,
+                "episode_recall": 0.9268,
+                "episode_recall_tier1": 0.9268,
+                "row_recall": 0.7438,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 4.45
+              },
+              "tamper_top_cover": {
+                "episodes_total": 41,
+                "episodes_detected": 38,
+                "episode_recall": 0.9268,
+                "episode_recall_tier1": 0.9268,
+                "row_recall": 0.7111,
+                "median_delay_min": 1.5,
+                "p95_delay_min": 4.15
+              },
+              "undervoltage": {
+                "episodes_total": 16,
+                "episodes_detected": 16,
+                "episode_recall": 1.0,
+                "episode_recall_tier1": 1.0,
+                "row_recall": 0.9888,
+                "median_delay_min": 1.0,
+                "p95_delay_min": 1.0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

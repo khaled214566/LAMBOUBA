@@ -1,13 +1,13 @@
 {
-  "git_commit": "b04abceae69f5f125f420ee2d5e6af0d6ba7c281",
-  "evaluated_at": "2026-12-05T13:23:25.486708+00:00",
+  "git_commit": "b69c34a46ebe1e1527253721dda85d76e8b7abf5",
+  "evaluated_at": "2026-12-05T15:20:24.248395+00:00",
   "random_state": 42,
   "weight_alpha": 0.5,
   "xgboost_params": {
     "n_estimators": 300,
     "max_depth": 6,
     "learning_rate": 0.08,
-    "best_iteration": 260
+    "best_iteration": 266
   },
   "monitor_params": {
     "q_level_ratio": 0.0001,

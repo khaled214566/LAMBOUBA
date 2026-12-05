@@ -1,0 +1,37 @@
+{
+  "generator_version": "v3_forensic_overhaul",
+  "generated_at": "2026-12-05T16:01:29.951890+00:00",
+  "master_seed": 42,
+  "n_meters": 200,
+  "n_days": 14,
+  "n_feeders": 12,
+  "anomaly_fraction": 0.18,
+  "grid_event_episode_quotas": {
+    "overvoltage": 400,
+    "undervoltage": 400,
+    "power_cut": 400,
+    "frequency_deviation": 400
+  },
+  "long_episode_fraction": 0.25,
+  "interval_minutes": 1,
+  "total_rows": 4032000,
+  "output_file": "neighborhood_dataset_v4.parquet",
+  "voltage_mean_V": 222.394,
+  "voltage_median_V": 222.5,
+  "quality_flags_distribution": {
+    "0": 3818233,
+    "2": 110457,
+    "34": 42746,
+    "1": 38511,
+    "32": 22053
+  },
+  "spec_compliance": {
+    "strict_register_monotonicity": true,
+    "zero_blackout_accumulation": true,
+    "dual_impedance_radial_trunk_feeder": true,
+    "en50160_nominal_voltage_compliance": true,
+    "physical_anomaly_metrology_distortions": true,
+    "aligned_impedance_quality_validator": true,
+    "realistic_telecommunication_latency": true
+  }
+}
