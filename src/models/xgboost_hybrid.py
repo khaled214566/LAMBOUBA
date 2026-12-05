@@ -1,8 +1,8 @@
 """
-EnergyMind Tunisia — Hybrid XGBoost + Causal CUSUM Detector
-===========================================================
-Owns CausalCUSUM and XGBClassifier to jointly classify instantaneous faults
-and cumulative drift/bias anomalies with consistent hierarchical predictions.
+EnergyMind Tunisia — Hybrid XGBoost + Causal EWMA Detector
+==========================================================
+Owns CausalEWMAMonitor and XGBClassifier to jointly classify instantaneous faults
+and persistent drift/bias anomalies with consistent hierarchical predictions.
 """
 
 import json
@@ -17,7 +17,7 @@ from sklearn.utils.class_weight import compute_sample_weight
 import xgboost as xgb
 
 from src.data.config import TIER1_TARGET_MAP
-from src.models.cusum import CausalCUSUM
+from src.models.ewma_monitor import CausalEWMAMonitor
 
 NON_FEATURE_COLS = {
     "record_id",
@@ -31,6 +31,7 @@ NON_FEATURE_COLS = {
     "label_25",
     "label_tier1",
     "cusum_any_alert",
+    "ewma_any_alert",
 }
 
 CATEGORICAL_COLS = [
@@ -49,17 +50,16 @@ class HybridXGBoostDetector:
 
     def __init__(
         self,
-        cusum_k: float = 0.75,
-        cusum_h: float = 8.0,
-        cusum_gamma: float = 0.90,
-        cusum_s_max: float = 50.0,
+        ewma_lam: float = 0.30,
+        ewma_h: float = 2.5205,
+        ewma_z_clip: float = 4.0,
         weight_alpha: float = 0.5,
         n_estimators: int = 300,
         max_depth: int = 6,
         learning_rate: float = 0.08,
         random_state: int = 42,
     ):
-        self.cusum = CausalCUSUM(k=cusum_k, h=cusum_h, gamma=cusum_gamma, s_max=cusum_s_max)
+        self.ewma = CausalEWMAMonitor(lam=ewma_lam, h=ewma_h, z_clip=ewma_z_clip, use_pre_normalized=False)
         self.weight_alpha = float(weight_alpha)
         self.n_estimators = n_estimators
         self.max_depth = max_depth
@@ -130,17 +130,19 @@ class HybridXGBoostDetector:
         df_train: pd.DataFrame,
         df_val: Optional[pd.DataFrame] = None,
         early_stopping_rounds: int = 30,
-        tune_cusum_h: bool = True,
+        tune_ewma: bool = True,
     ) -> "HybridXGBoostDetector":
         """
-        Fits CausalCUSUM on df_train, tunes CUSUM threshold on df_val (if provided),
+        Fits CausalEWMAMonitor on df_train, tunes EWMA (lam, h) on df_val (if provided),
         and trains 25-class XGBClassifier with tempered balanced sample weights.
         """
-        # 1. Fit and transform CausalCUSUM strictly on train
-        self.cusum.fit(df_train)
-        train_cusum = self.cusum.transform(df_train)
+        # 1. Fit CausalEWMAMonitor strictly on train
+        self.ewma.fit(df_train)
+        if df_val is not None and tune_ewma:
+            self.ewma.tune_parameters(df_val, max_normal_far=0.02)
 
-        X_train = self._prepare_features(train_cusum, fit_schema=True)
+        train_ewma = self.ewma.transform(df_train)
+        X_train = self._prepare_features(train_ewma, fit_schema=True)
         y_train_raw = df_train["label_25"].astype(str).to_numpy()
         y_train = self.label_encoder.fit_transform(y_train_raw)
         n_classes = len(self.label_encoder.classes_)
@@ -151,10 +153,8 @@ class HybridXGBoostDetector:
 
         eval_set = None
         if df_val is not None:
-            if tune_cusum_h:
-                self.cusum.tune_threshold(df_val)
-            val_cusum = self.cusum.transform(df_val)
-            X_val = self._prepare_features(val_cusum, fit_schema=False)
+            val_ewma = self.ewma.transform(df_val)
+            X_val = self._prepare_features(val_ewma, fit_schema=False)
             y_val = self.label_encoder.transform(df_val["label_25"].astype(str).to_numpy())
             eval_set = [(X_val, y_val)]
 
@@ -197,8 +197,8 @@ class HybridXGBoostDetector:
         if self.model is None:
             raise RuntimeError("HybridXGBoostDetector must be fitted before calling predict_proba().")
 
-        df_cusum = self.cusum.transform(df)
-        X = self._prepare_features(df_cusum, fit_schema=False)
+        df_ewma = self.ewma.transform(df)
+        X = self._prepare_features(df_ewma, fit_schema=False)
         probs_25 = self._apply_temperature(self.model.predict_proba(X), self.temperature_)
 
         classes_25 = self.label_encoder.classes_
@@ -211,14 +211,14 @@ class HybridXGBoostDetector:
                 tier1_probs[:, tier1_idx_map[t1_name]] += probs_25[:, j]
 
         tier1_df = pd.DataFrame(tier1_probs, columns=self.tier1_classes_, index=df.index)
-        return probs_25, tier1_df, df_cusum["cusum_any_alert"].to_numpy()
+        return probs_25, tier1_df, df_ewma["ewma_any_alert"].to_numpy()
 
     def predict(self, df: pd.DataFrame) -> pd.DataFrame:
         """
         Returns unified DataFrame with consistent pred_label_tier1, pred_label_25,
-        confidence, and standalone cusum_any_alert.
+        confidence, and standalone ewma_any_alert.
         """
-        probs_25, tier1_df, cusum_alert = self.predict_proba(df)
+        probs_25, tier1_df, ewma_alert = self.predict_proba(df)
         classes_25 = self.label_encoder.classes_
 
         # 1. Select winning Tier-1 class from summed probabilities
@@ -247,13 +247,13 @@ class HybridXGBoostDetector:
                 "pred_label_25": pred_25,
                 "tier1_confidence": tier1_conf,
                 "label_25_confidence": conf_25,
-                "cusum_any_alert": cusum_alert,
+                "ewma_any_alert": ewma_alert,
             },
             index=df.index,
         )
 
     def save(self, dir_path: Path) -> Path:
-        """Saves XGBoost model and CausalCUSUM/encoder metadata to dir_path."""
+        """Saves XGBoost model and CausalEWMAMonitor/encoder metadata to dir_path."""
         if self.model is None:
             raise RuntimeError("Cannot save an unfitted HybridXGBoostDetector.")
         out_dir = Path(dir_path)
@@ -261,7 +261,7 @@ class HybridXGBoostDetector:
 
         self.model.save_model(out_dir / "xgb_model.json")
         state = {
-            "cusum": self.cusum,
+            "ewma": self.ewma,
             "weight_alpha": self.weight_alpha,
             "feature_cols_": self.feature_cols_,
             "categorical_vocab_": self.categorical_vocab_,
@@ -277,14 +277,14 @@ class HybridXGBoostDetector:
         """Loads a saved HybridXGBoostDetector bundle from dir_path."""
         in_dir = Path(dir_path)
         state = joblib.load(in_dir / "detector_state.joblib")
+        ewma_obj = state.get("ewma") or state.get("monitor")
         obj = cls(
-            cusum_k=state["cusum"].k,
-            cusum_h=state["cusum"].h,
-            cusum_gamma=state["cusum"].gamma,
-            cusum_s_max=state["cusum"].s_max,
+            ewma_lam=ewma_obj.lam,
+            ewma_h=ewma_obj.h,
+            ewma_z_clip=ewma_obj.z_clip,
             weight_alpha=state["weight_alpha"],
         )
-        obj.cusum = state["cusum"]
+        obj.ewma = ewma_obj
         obj.feature_cols_ = state["feature_cols_"]
         obj.categorical_vocab_ = state["categorical_vocab_"]
         obj.label_encoder = state["label_encoder"]
