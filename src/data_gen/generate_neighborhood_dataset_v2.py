@@ -13,12 +13,27 @@ Resolves all 5 critical findings from DATA_ENGINEERING_EVALUATION_REPORT.md:
      - poor_power_factor: PF collapses to 0.45-0.60, activating power_factor_variation_detected.
   4. Decoupled auto_diagnostic: realistic stochastic internal watchdog states.
   5. Realistic G3-PLC/Cellular/W-Mbus latency dynamics.
+
+Scale and shape are command-line arguments; the defaults reproduce the original
+504,000-row v3 dataset byte-for-byte. Run ``--help`` for the options.
+
+Why the knobs exist
+-------------------
+The dataset's effective sample size is its *episode* count, not its row count:
+rows inside one 25-minute fault are near-duplicates. The original run holds
+504,000 rows but only 3,833 anomaly episodes (~200 per class), and grid-scope
+events do not scale with the meter count at all — so ``overvoltage`` has 17
+episodes in total and is absent from two of the three evaluation splits.
+``--grid-quota`` sizes grid events by target episode count instead.
 """
 
+import argparse
 import json
 import math
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Dict, List, Optional
+
 import numpy as np
 import pandas as pd
 
@@ -45,9 +60,8 @@ from module3_spatial_sensor_engine import (
 MASTER_SEED = 42
 N_METERS = 50
 N_DAYS = 7
-N_STEPS = N_DAYS * STEPS_PER_DAY  # 10,080 steps per meter = 504,000 total rows
+N_FEEDERS = 3
 
-FEEDERS = ["feeder_01", "feeder_02", "feeder_03"]
 PHASES = ["L1", "L2", "L3"]
 COMM_CHANNELS = ["G3-PLC", "Cellular-4G", "W-Mbus"]
 
@@ -57,11 +71,27 @@ HH_TYPES = [
     ("high_usage_home", 1.05, 0.15, 12.0),
 ]
 
-def build_meters(rng: np.random.Generator) -> list[MeterTopology]:
+# Column dtypes applied identically to every flushed chunk so that a chunked
+# write produces one consistent schema.
+BOOL_COLS = [
+    "magnetic_field_detected", "top_cover_opened", "terminal_cover_opened",
+    "io_swap", "phase_neutral_swap", "mains_power_cut", "neutral_disturbance",
+    "power_factor_variation_detected",
+]
+INT_COLS = ["voltage_interruptions", "voltage_restorations", "quality_flags"]
+
+START_TIME = datetime(2026, 11, 13, 0, 0, 0, tzinfo=timezone.utc)
+
+
+def build_feeders(n_feeders: int) -> List[str]:
+    return [f"feeder_{i + 1:02d}" for i in range(n_feeders)]
+
+
+def build_meters(rng: np.random.Generator, n_meters: int, feeders: List[str]) -> List[MeterTopology]:
     meters = []
-    for i in range(N_METERS):
+    for i in range(n_meters):
         hh = HH_TYPES[i % len(HH_TYPES)]
-        feeder = FEEDERS[i % len(FEEDERS)]
+        feeder = feeders[i % len(feeders)]
         phase = PHASES[i % len(PHASES)]
         dist = float(rng.integers(60, 800))
         has_solar = (i % 7 == 0)
@@ -85,6 +115,7 @@ def build_meters(rng: np.random.Generator) -> list[MeterTopology]:
         ))
     return meters
 
+
 def tariff_for_hour(h: int) -> str:
     if h < 7:
         return "T1"
@@ -93,16 +124,80 @@ def tariff_for_hour(h: int) -> str:
     else:
         return "T3"
 
-def generate_v3_dataset(output_dir: Path):
+
+def _cast_dtypes(df: pd.DataFrame) -> pd.DataFrame:
+    for c in BOOL_COLS:
+        df[c] = df[c].astype("int8")
+    for c in INT_COLS:
+        df[c] = df[c].astype("int16")
+    return df
+
+
+class _ChunkWriter:
+    """
+    Appends day-sized chunks to CSV or Parquet.
+
+    The original generator accumulated every row in one Python list before
+    building a DataFrame. That is fine at 504k rows but costs roughly 10 GB of
+    interpreter objects at 8M, so chunks are flushed as they are produced.
+    """
+
+    def __init__(self, path: Path, fmt: str):
+        self.path = path
+        self.fmt = fmt
+        self._writer = None
+        self._header_written = False
+        self.rows_written = 0
+
+    def write(self, df: pd.DataFrame) -> None:
+        df = _cast_dtypes(df)
+        if self.fmt == "csv":
+            df.to_csv(
+                self.path,
+                index=False,
+                mode="w" if not self._header_written else "a",
+                header=not self._header_written,
+            )
+            self._header_written = True
+        else:
+            import pyarrow as pa
+            import pyarrow.parquet as pq
+
+            table = pa.Table.from_pandas(df, preserve_index=False)
+            if self._writer is None:
+                self._writer = pq.ParquetWriter(self.path, table.schema, compression="snappy")
+            self._writer.write_table(table)
+        self.rows_written += len(df)
+
+    def close(self) -> None:
+        if self._writer is not None:
+            self._writer.close()
+
+
+def generate_v3_dataset(
+    output_dir: Path,
+    n_meters: int = N_METERS,
+    n_days: int = N_DAYS,
+    n_feeders: int = N_FEEDERS,
+    seed: int = MASTER_SEED,
+    anomaly_fraction: float = 0.18,
+    grid_quota: Optional[Dict[str, int]] = None,
+    long_episode_fraction: float = 0.0,
+    fmt: str = "csv",
+    out_name: Optional[str] = None,
+) -> Path:
+    n_steps = n_days * STEPS_PER_DAY
+    feeders = build_feeders(n_feeders)
+
     print("=" * 65)
     print("ENERGYMIND TUNISIA — DATASET GENERATOR V3 (FORENSIC OVERHAUL)")
     print("=" * 65)
-    rng = np.random.default_rng(MASTER_SEED)
+    rng = np.random.default_rng(seed)
 
-    meters = build_meters(rng)
-    substation = SubstationBus(seed=MASTER_SEED)
-    demand_engine = HouseholdDemandEngine(seed=MASTER_SEED)
-    power_flow = RadialFeederPowerFlow(meters)
+    meters = build_meters(rng, n_meters, feeders)
+    substation = SubstationBus(seed=seed, feeders=feeders)
+    demand_engine = HouseholdDemandEngine(seed=seed)
+    power_flow = RadialFeederPowerFlow(meters, seed=seed)
 
     initial_states = {}
     for m in meters:
@@ -125,25 +220,45 @@ def generate_v3_dataset(output_dir: Path):
             voltage_restorations=int(rng.integers(0, 3)),
         )
 
-    integrator = StatefulRegisterIntegrator(initial_states)
-    sensor_model = AntiTheftSensorModel(seed=MASTER_SEED)
+    integrator = StatefulRegisterIntegrator(initial_states, seed=seed)
+    sensor_model = AntiTheftSensorModel(seed=seed)
     bitmask_engine = QualityBitmaskEngine()
 
-    scheduler = SpatialFeederEventScheduler(n_steps=N_STEPS, seed=MASTER_SEED)
-    scheduler.schedule_grid_wide_events(FEEDERS, PHASES)
-    scheduler.schedule_meter_local_events([m.meter_id for m in meters], target_anomaly_fraction=0.18)
+    scheduler = SpatialFeederEventScheduler(n_steps=n_steps, seed=seed)
+    scheduler.schedule_grid_wide_events(
+        feeders,
+        PHASES,
+        episode_quotas=grid_quota,
+        meters_per_feeder=max(1, n_meters // max(1, n_feeders)),
+        n_meters=n_meters,
+    )
+    scheduler.schedule_meter_local_events(
+        [m.meter_id for m in meters],
+        target_anomaly_fraction=anomaly_fraction,
+        long_episode_fraction=long_episode_fraction,
+    )
 
-    t_start = datetime(2026, 11, 13, 0, 0, 0, tzinfo=timezone.utc)
-    print(f"Simulation Period: {t_start} to {t_start + timedelta(minutes=N_STEPS)}")
-    print(f"Simulating 504,000 steps across 50 meters...")
+    t_start = START_TIME
+    total_rows = n_steps * n_meters
+    print(f"Simulation Period: {t_start} to {t_start + timedelta(minutes=n_steps)}")
+    print(f"Simulating {total_rows:,} steps across {n_meters} meters on {n_feeders} feeders...")
+    if grid_quota:
+        print(f"Grid-event episode quotas: {grid_quota}")
 
-    rows = []
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    ext = "csv" if fmt == "csv" else "parquet"
+    out_path = output_dir / (out_name or f"neighborhood_dataset.{ext}")
+    writer = _ChunkWriter(out_path, fmt)
+
+    rows: List[dict] = []
     record_id = 1
+    voltage_sum = 0.0
+    voltage_count = 0
+    voltage_sample: List[float] = []
+    quality_counts: Dict[int, int] = {}
 
-    for step in range(N_STEPS):
-        if step > 0 and step % 1440 == 0:
-            print(f"  Day {step // 1440}/{N_DAYS} completed ({len(rows):,} records)...")
-
+    for step in range(n_steps):
         cur_time = t_start + timedelta(minutes=step)
         minute_of_day = step % STEPS_PER_DAY
         hour = minute_of_day // 60
@@ -255,40 +370,43 @@ def generate_v3_dataset(output_dir: Path):
             rows.append(row)
             record_id += 1
 
-    print(f"\nSimulation complete. Total rows: {len(rows):,}")
-    df = pd.DataFrame(rows)
+            if v_val is not None and not (isinstance(v_val, float) and math.isnan(v_val)):
+                voltage_sum += float(v_val)
+                voltage_count += 1
+                if len(voltage_sample) < 200_000:
+                    voltage_sample.append(float(v_val))
+            quality_counts[int(q_flag)] = quality_counts.get(int(q_flag), 0) + 1
 
-    bool_cols = [
-        "magnetic_field_detected", "top_cover_opened", "terminal_cover_opened",
-        "io_swap", "phase_neutral_swap", "mains_power_cut", "neutral_disturbance",
-        "power_factor_variation_detected"
-    ]
-    for c in bool_cols:
-        df[c] = df[c].astype("int8")
+        # Flush one simulated day at a time.
+        if (step + 1) % STEPS_PER_DAY == 0:
+            writer.write(pd.DataFrame(rows))
+            rows = []
+            print(f"  Day {(step + 1) // STEPS_PER_DAY}/{n_days} written "
+                  f"({writer.rows_written:,} records)...")
 
-    int_cols = ["voltage_interruptions", "voltage_restorations", "quality_flags"]
-    for c in int_cols:
-        df[c] = df[c].astype("int16")
+    if rows:
+        writer.write(pd.DataFrame(rows))
+    writer.close()
 
-    # Save to neighborhood_dataset.csv
-    out_csv = output_dir / "neighborhood_dataset.csv"
-    print(f"Writing to {out_csv}...")
-    df.to_csv(out_csv, index=False)
-    print(f"Successfully saved {out_csv} ({out_csv.stat().st_size / 1e6:.1f} MB)")
+    print(f"\nSimulation complete. Total rows: {writer.rows_written:,}")
+    print(f"Saved {out_path} ({out_path.stat().st_size / 1e6:.1f} MB)")
 
-    # Save metadata
     meta = {
         "generator_version": "v3_forensic_overhaul",
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "master_seed": MASTER_SEED,
-        "n_meters": N_METERS,
-        "n_days": N_DAYS,
+        "master_seed": seed,
+        "n_meters": n_meters,
+        "n_days": n_days,
+        "n_feeders": n_feeders,
+        "anomaly_fraction": anomaly_fraction,
+        "grid_event_episode_quotas": grid_quota,
+        "long_episode_fraction": long_episode_fraction,
         "interval_minutes": 1,
-        "total_rows": len(df),
-        "columns": list(df.columns),
-        "voltage_mean_V": float(df["voltage_V"].mean()),
-        "voltage_median_V": float(df["voltage_V"].median()),
-        "quality_flags_distribution": df["quality_flags"].value_counts().to_dict(),
+        "total_rows": writer.rows_written,
+        "output_file": out_path.name,
+        "voltage_mean_V": round(voltage_sum / max(voltage_count, 1), 4),
+        "voltage_median_V": round(float(np.median(voltage_sample)), 4) if voltage_sample else None,
+        "quality_flags_distribution": quality_counts,
         "spec_compliance": {
             "strict_register_monotonicity": True,
             "zero_blackout_accumulation": True,
@@ -297,11 +415,64 @@ def generate_v3_dataset(output_dir: Path):
             "physical_anomaly_metrology_distortions": True,
             "aligned_impedance_quality_validator": True,
             "realistic_telecommunication_latency": True,
-        }
+        },
     }
-    with open(output_dir / "neighborhood_dataset_meta.json", "w", encoding="utf-8") as f:
+    meta_path = output_dir / f"{out_path.stem}_meta.json"
+    with open(meta_path, "w", encoding="utf-8") as f:
         json.dump(meta, f, indent=2)
-    print(f"Saved metadata to {output_dir / 'neighborhood_dataset_meta.json'}")
+    print(f"Saved metadata to {meta_path}")
+    return out_path
+
+
+def _parse_quota(values: Optional[List[str]]) -> Optional[Dict[str, int]]:
+    if not values:
+        return None
+    quota: Dict[str, int] = {}
+    for item in values:
+        if "=" not in item:
+            raise argparse.ArgumentTypeError(
+                f"--grid-quota expects label=count, got {item!r}"
+            )
+        label, count = item.split("=", 1)
+        quota[label.strip()] = int(count)
+    return quota
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(
+        description="Generate an EnergyMind MS212 neighborhood telemetry dataset.",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    p.add_argument("--output-dir", type=Path, required=True,
+                   help="directory to write the dataset and its metadata into")
+    p.add_argument("--out-name", type=str, default=None,
+                   help="output filename (default neighborhood_dataset.<ext>)")
+    p.add_argument("--meters", type=int, default=N_METERS)
+    p.add_argument("--days", type=int, default=N_DAYS)
+    p.add_argument("--feeders", type=int, default=N_FEEDERS)
+    p.add_argument("--seed", type=int, default=MASTER_SEED)
+    p.add_argument("--anomaly-fraction", type=float, default=0.18)
+    p.add_argument("--format", choices=["csv", "parquet"], default="csv")
+    p.add_argument("--long-episode-fraction", type=float, default=0.0,
+                   help="probability an anomaly episode lasts 60-240 min instead of 5-50")
+    p.add_argument("--grid-quota", nargs="*", default=None, metavar="LABEL=N",
+                   help="target episode counts for grid events, e.g. overvoltage=400 "
+                        "undervoltage=400 power_cut=400 frequency_deviation=400")
+    args = p.parse_args()
+
+    generate_v3_dataset(
+        output_dir=args.output_dir,
+        n_meters=args.meters,
+        n_days=args.days,
+        n_feeders=args.feeders,
+        seed=args.seed,
+        anomaly_fraction=args.anomaly_fraction,
+        grid_quota=_parse_quota(args.grid_quota),
+        long_episode_fraction=args.long_episode_fraction,
+        fmt=args.format,
+        out_name=args.out_name,
+    )
+
 
 if __name__ == "__main__":
-    generate_v3_dataset(Path(r"c:\Users\khaled\Desktop\TSYP 2"))
+    main()

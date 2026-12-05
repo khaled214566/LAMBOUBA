@@ -1,0 +1,783 @@
+{
+  "ewma_params": {
+    "channels": [
+      "residual_voltage_V",
+      "residual_power_kW",
+      "neutral_imbalance_ratio"
+    ],
+    "alert_channels": [
+      "residual_power_kW",
+      "neutral_imbalance_ratio"
+    ],
+    "lam": 0.3,
+    "h": 2.5205,
+    "z_clip": 4.0
+  },
+  "temperature": 0.735,
+  "feature_count": 50,
+  "splits": {
+    "val": {
+      "split": "val",
+      "rows": 472320,
+      "present_classes_25": 25,
+      "tier1_accuracy": 0.9899,
+      "tier1_macro_f1": 0.9823,
+      "tier2_accuracy": 0.9878,
+      "tier2_macro_f1_present": 0.9718,
+      "normal_false_alarm_rate": 0.0024,
+      "key_class_recalls": {
+        "meter_drift": 0.7158,
+        "constant_bias": 0.917,
+        "energy_power_mismatch": 0.8738,
+        "tamper_magnetic": 0.9964,
+        "overvoltage": 1.0,
+        "undervoltage": 1.0,
+        "power_cut": 1.0
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.7531,
+        "normal_false_alarm_rate": 0.0034
+      },
+      "ece_tier1": 0.00249,
+      "monitoring_episodes": {
+        "row_drift_recall": 0.7531,
+        "row_drift_precision_vs_normal": 0.8966,
+        "row_normal_far": 0.0034,
+        "false_alerts_per_meter_day": 0.3171,
+        "median_recovery_min": 1.0,
+        "episodes": {
+          "constant_bias": {
+            "episodes_detected": 107,
+            "episodes_total": 110,
+            "episode_recall": 0.9727,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 3.0
+          },
+          "energy_power_mismatch": {
+            "episodes_detected": 98,
+            "episodes_total": 103,
+            "episode_recall": 0.9515,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 3.0
+          },
+          "meter_drift": {
+            "episodes_detected": 59,
+            "episodes_total": 99,
+            "episode_recall": 0.596,
+            "median_delay_min": 17.0,
+            "p95_delay_min": 35.1
+          }
+        }
+      },
+      "per_class_25": [
+        {
+          "scenario": "constant_bias",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "val_recall_pct": 91.7,
+          "val_precision_pct": 94.25,
+          "val_f1_pct": 92.96,
+          "val_support": 5168
+        },
+        {
+          "scenario": "device_fault",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 4787
+        },
+        {
+          "scenario": "dropout",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 2633
+        },
+        {
+          "scenario": "energy_power_mismatch",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "val_recall_pct": 87.38,
+          "val_precision_pct": 98.22,
+          "val_f1_pct": 92.48,
+          "val_support": 5228
+        },
+        {
+          "scenario": "frequency_deviation",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "val_recall_pct": 99.86,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 99.93,
+          "val_support": 3608
+        },
+        {
+          "scenario": "meter_drift",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "val_recall_pct": 71.58,
+          "val_precision_pct": 85.05,
+          "val_f1_pct": 77.74,
+          "val_support": 4307
+        },
+        {
+          "scenario": "missing_data",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 4038
+        },
+        {
+          "scenario": "neutral_current_imbalance",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "val_recall_pct": 99.98,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 99.99,
+          "val_support": 4961
+        },
+        {
+          "scenario": "neutral_disturbance",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "val_recall_pct": 98.81,
+          "val_precision_pct": 99.5,
+          "val_f1_pct": 99.15,
+          "val_support": 4614
+        },
+        {
+          "scenario": "normal",
+          "tier1_group": "NORMAL",
+          "val_recall_pct": 99.71,
+          "val_precision_pct": 99.22,
+          "val_f1_pct": 99.46,
+          "val_support": 333121
+        },
+        {
+          "scenario": "normal_capacitive_q4",
+          "tier1_group": "NORMAL",
+          "val_recall_pct": 98.61,
+          "val_precision_pct": 99.31,
+          "val_f1_pct": 98.96,
+          "val_support": 21301
+        },
+        {
+          "scenario": "normal_export_q2",
+          "tier1_group": "NORMAL",
+          "val_recall_pct": 99.84,
+          "val_precision_pct": 94.02,
+          "val_f1_pct": 96.84,
+          "val_support": 20770
+        },
+        {
+          "scenario": "normal_export_q3",
+          "tier1_group": "NORMAL",
+          "val_recall_pct": 97.56,
+          "val_precision_pct": 94.75,
+          "val_f1_pct": 96.13,
+          "val_support": 5199
+        },
+        {
+          "scenario": "overcurrent",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 5851
+        },
+        {
+          "scenario": "overvoltage",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 99.97,
+          "val_f1_pct": 99.98,
+          "val_support": 2935
+        },
+        {
+          "scenario": "poor_power_factor",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 5126
+        },
+        {
+          "scenario": "power_cut",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 910
+        },
+        {
+          "scenario": "random_corruption",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 4514
+        },
+        {
+          "scenario": "tamper_io_swap",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "val_recall_pct": 99.92,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 99.96,
+          "val_support": 3647
+        },
+        {
+          "scenario": "tamper_magnetic",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "val_recall_pct": 99.64,
+          "val_precision_pct": 99.14,
+          "val_f1_pct": 99.39,
+          "val_support": 5303
+        },
+        {
+          "scenario": "tamper_multiple",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "val_recall_pct": 99.9,
+          "val_precision_pct": 99.9,
+          "val_f1_pct": 99.9,
+          "val_support": 6156
+        },
+        {
+          "scenario": "tamper_phase_neutral_swap",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "val_recall_pct": 99.87,
+          "val_precision_pct": 99.32,
+          "val_f1_pct": 99.6,
+          "val_support": 5546
+        },
+        {
+          "scenario": "tamper_terminal_cover",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "val_recall_pct": 84.02,
+          "val_precision_pct": 95.84,
+          "val_f1_pct": 89.54,
+          "val_support": 4855
+        },
+        {
+          "scenario": "tamper_top_cover",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "val_recall_pct": 80.01,
+          "val_precision_pct": 96.22,
+          "val_f1_pct": 87.37,
+          "val_support": 5668
+        },
+        {
+          "scenario": "undervoltage",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "val_recall_pct": 100.0,
+          "val_precision_pct": 100.0,
+          "val_f1_pct": 100.0,
+          "val_support": 2074
+        }
+      ],
+      "total_inference_s": 4.87
+    },
+    "test_temporal": {
+      "split": "test_temporal",
+      "rows": 472320,
+      "present_classes_25": 24,
+      "tier1_accuracy": 0.9898,
+      "tier1_macro_f1": 0.9836,
+      "tier2_accuracy": 0.9873,
+      "tier2_macro_f1_present": 0.967,
+      "normal_false_alarm_rate": 0.0024,
+      "key_class_recalls": {
+        "meter_drift": 0.6278,
+        "constant_bias": 0.9201,
+        "energy_power_mismatch": 0.9775,
+        "tamper_magnetic": 0.9905,
+        "overvoltage": 1.0,
+        "undervoltage": 1.0,
+        "power_cut": 1.0
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.7724,
+        "normal_false_alarm_rate": 0.0034
+      },
+      "ece_tier1": 0.00274,
+      "monitoring_episodes": {
+        "row_drift_recall": 0.7724,
+        "row_drift_precision_vs_normal": 0.9071,
+        "row_normal_far": 0.0034,
+        "false_alerts_per_meter_day": 0.3232,
+        "median_recovery_min": 1.0,
+        "episodes": {
+          "constant_bias": {
+            "episodes_detected": 99,
+            "episodes_total": 105,
+            "episode_recall": 0.9429,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 4.0
+          },
+          "energy_power_mismatch": {
+            "episodes_detected": 94,
+            "episodes_total": 98,
+            "episode_recall": 0.9592,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 2.0
+          },
+          "meter_drift": {
+            "episodes_detected": 58,
+            "episodes_total": 100,
+            "episode_recall": 0.58,
+            "median_delay_min": 15.5,
+            "p95_delay_min": 36.15
+          }
+        }
+      },
+      "per_class_25": [
+        {
+          "scenario": "constant_bias",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_temporal_recall_pct": 92.01,
+          "test_temporal_precision_pct": 93.06,
+          "test_temporal_f1_pct": 92.54,
+          "test_temporal_support": 6649
+        },
+        {
+          "scenario": "device_fault",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 4852
+        },
+        {
+          "scenario": "dropout",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 5221
+        },
+        {
+          "scenario": "energy_power_mismatch",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_temporal_recall_pct": 97.75,
+          "test_temporal_precision_pct": 99.4,
+          "test_temporal_f1_pct": 98.57,
+          "test_temporal_support": 5100
+        },
+        {
+          "scenario": "meter_drift",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_temporal_recall_pct": 62.78,
+          "test_temporal_precision_pct": 82.66,
+          "test_temporal_f1_pct": 71.36,
+          "test_temporal_support": 4799
+        },
+        {
+          "scenario": "missing_data",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 4682
+        },
+        {
+          "scenario": "neutral_current_imbalance",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_temporal_recall_pct": 99.96,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 99.98,
+          "test_temporal_support": 4831
+        },
+        {
+          "scenario": "neutral_disturbance",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_temporal_recall_pct": 98.51,
+          "test_temporal_precision_pct": 99.38,
+          "test_temporal_f1_pct": 98.94,
+          "test_temporal_support": 3747
+        },
+        {
+          "scenario": "normal",
+          "tier1_group": "NORMAL",
+          "test_temporal_recall_pct": 99.7,
+          "test_temporal_precision_pct": 99.29,
+          "test_temporal_f1_pct": 99.5,
+          "test_temporal_support": 336098
+        },
+        {
+          "scenario": "normal_capacitive_q4",
+          "tier1_group": "NORMAL",
+          "test_temporal_recall_pct": 98.53,
+          "test_temporal_precision_pct": 99.29,
+          "test_temporal_f1_pct": 98.91,
+          "test_temporal_support": 21439
+        },
+        {
+          "scenario": "normal_export_q2",
+          "tier1_group": "NORMAL",
+          "test_temporal_recall_pct": 99.81,
+          "test_temporal_precision_pct": 93.15,
+          "test_temporal_f1_pct": 96.37,
+          "test_temporal_support": 20874
+        },
+        {
+          "scenario": "normal_export_q3",
+          "tier1_group": "NORMAL",
+          "test_temporal_recall_pct": 97.66,
+          "test_temporal_precision_pct": 93.99,
+          "test_temporal_f1_pct": 95.79,
+          "test_temporal_support": 5090
+        },
+        {
+          "scenario": "overcurrent",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 4655
+        },
+        {
+          "scenario": "overvoltage",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 1643
+        },
+        {
+          "scenario": "poor_power_factor",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 5267
+        },
+        {
+          "scenario": "power_cut",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 882
+        },
+        {
+          "scenario": "random_corruption",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 6067
+        },
+        {
+          "scenario": "tamper_io_swap",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_temporal_recall_pct": 99.92,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 99.96,
+          "test_temporal_support": 4950
+        },
+        {
+          "scenario": "tamper_magnetic",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_temporal_recall_pct": 99.05,
+          "test_temporal_precision_pct": 99.36,
+          "test_temporal_f1_pct": 99.21,
+          "test_temporal_support": 5359
+        },
+        {
+          "scenario": "tamper_multiple",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_temporal_recall_pct": 99.93,
+          "test_temporal_precision_pct": 99.87,
+          "test_temporal_f1_pct": 99.9,
+          "test_temporal_support": 5360
+        },
+        {
+          "scenario": "tamper_phase_neutral_swap",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_temporal_recall_pct": 99.94,
+          "test_temporal_precision_pct": 99.46,
+          "test_temporal_f1_pct": 99.7,
+          "test_temporal_support": 4996
+        },
+        {
+          "scenario": "tamper_terminal_cover",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_temporal_recall_pct": 83.89,
+          "test_temporal_precision_pct": 94.79,
+          "test_temporal_f1_pct": 89.01,
+          "test_temporal_support": 4010
+        },
+        {
+          "scenario": "tamper_top_cover",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_temporal_recall_pct": 71.12,
+          "test_temporal_precision_pct": 94.1,
+          "test_temporal_f1_pct": 81.01,
+          "test_temporal_support": 4571
+        },
+        {
+          "scenario": "undervoltage",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "test_temporal_recall_pct": 100.0,
+          "test_temporal_precision_pct": 100.0,
+          "test_temporal_f1_pct": 100.0,
+          "test_temporal_support": 1178
+        }
+      ],
+      "total_inference_s": 4.811
+    },
+    "test_spatial": {
+      "split": "test_spatial",
+      "rows": 725760,
+      "present_classes_25": 25,
+      "tier1_accuracy": 0.9916,
+      "tier1_macro_f1": 0.9867,
+      "tier2_accuracy": 0.9902,
+      "tier2_macro_f1_present": 0.9756,
+      "normal_false_alarm_rate": 0.0024,
+      "key_class_recalls": {
+        "meter_drift": 0.807,
+        "constant_bias": 0.9006,
+        "energy_power_mismatch": 0.9907,
+        "tamper_magnetic": 0.9995,
+        "overvoltage": 1.0,
+        "undervoltage": 1.0,
+        "power_cut": 1.0
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.7721,
+        "normal_false_alarm_rate": 0.0032
+      },
+      "ece_tier1": 0.00343,
+      "monitoring_episodes": {
+        "row_drift_recall": 0.7721,
+        "row_drift_precision_vs_normal": 0.8987,
+        "row_normal_far": 0.0032,
+        "false_alerts_per_meter_day": 0.129,
+        "median_recovery_min": 1.0,
+        "episodes": {
+          "constant_bias": {
+            "episodes_detected": 132,
+            "episodes_total": 139,
+            "episode_recall": 0.9496,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 3.0
+          },
+          "energy_power_mismatch": {
+            "episodes_detected": 164,
+            "episodes_total": 164,
+            "episode_recall": 1.0,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 2.0
+          },
+          "meter_drift": {
+            "episodes_detected": 86,
+            "episodes_total": 139,
+            "episode_recall": 0.6187,
+            "median_delay_min": 19.0,
+            "p95_delay_min": 31.75
+          }
+        }
+      },
+      "per_class_25": [
+        {
+          "scenario": "constant_bias",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_spatial_recall_pct": 90.06,
+          "test_spatial_precision_pct": 93.82,
+          "test_spatial_f1_pct": 91.9,
+          "test_spatial_support": 5763
+        },
+        {
+          "scenario": "device_fault",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 7511
+        },
+        {
+          "scenario": "dropout",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 8157
+        },
+        {
+          "scenario": "energy_power_mismatch",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_spatial_recall_pct": 99.07,
+          "test_spatial_precision_pct": 99.65,
+          "test_spatial_f1_pct": 99.36,
+          "test_spatial_support": 7782
+        },
+        {
+          "scenario": "frequency_deviation",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "test_spatial_recall_pct": 99.95,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 99.98,
+          "test_spatial_support": 2016
+        },
+        {
+          "scenario": "meter_drift",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_spatial_recall_pct": 80.7,
+          "test_spatial_precision_pct": 87.87,
+          "test_spatial_f1_pct": 84.13,
+          "test_spatial_support": 8286
+        },
+        {
+          "scenario": "missing_data",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 6769
+        },
+        {
+          "scenario": "neutral_current_imbalance",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_spatial_recall_pct": 99.94,
+          "test_spatial_precision_pct": 99.99,
+          "test_spatial_f1_pct": 99.96,
+          "test_spatial_support": 8091
+        },
+        {
+          "scenario": "neutral_disturbance",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_spatial_recall_pct": 99.15,
+          "test_spatial_precision_pct": 99.8,
+          "test_spatial_f1_pct": 99.48,
+          "test_spatial_support": 8031
+        },
+        {
+          "scenario": "normal",
+          "tier1_group": "NORMAL",
+          "test_spatial_recall_pct": 99.74,
+          "test_spatial_precision_pct": 99.28,
+          "test_spatial_f1_pct": 99.51,
+          "test_spatial_support": 539159
+        },
+        {
+          "scenario": "normal_capacitive_q4",
+          "tier1_group": "NORMAL",
+          "test_spatial_recall_pct": 99.04,
+          "test_spatial_precision_pct": 99.34,
+          "test_spatial_f1_pct": 99.19,
+          "test_spatial_support": 34273
+        },
+        {
+          "scenario": "normal_export_q2",
+          "tier1_group": "NORMAL",
+          "test_spatial_recall_pct": 99.75,
+          "test_spatial_precision_pct": 92.24,
+          "test_spatial_f1_pct": 95.85,
+          "test_spatial_support": 9272
+        },
+        {
+          "scenario": "normal_export_q3",
+          "tier1_group": "NORMAL",
+          "test_spatial_recall_pct": 97.94,
+          "test_spatial_precision_pct": 92.89,
+          "test_spatial_f1_pct": 95.35,
+          "test_spatial_support": 2335
+        },
+        {
+          "scenario": "overcurrent",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 99.94,
+          "test_spatial_f1_pct": 99.97,
+          "test_spatial_support": 6856
+        },
+        {
+          "scenario": "overvoltage",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 2157
+        },
+        {
+          "scenario": "poor_power_factor",
+          "tier1_group": "EQUIPMENT_FAULT",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 8163
+        },
+        {
+          "scenario": "power_cut",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 2709
+        },
+        {
+          "scenario": "random_corruption",
+          "tier1_group": "DATA_QUALITY_ISSUE",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 6797
+        },
+        {
+          "scenario": "tamper_io_swap",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_spatial_recall_pct": 99.92,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 99.96,
+          "test_spatial_support": 8402
+        },
+        {
+          "scenario": "tamper_magnetic",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_spatial_recall_pct": 99.95,
+          "test_spatial_precision_pct": 99.43,
+          "test_spatial_f1_pct": 99.69,
+          "test_spatial_support": 8438
+        },
+        {
+          "scenario": "tamper_multiple",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_spatial_recall_pct": 99.96,
+          "test_spatial_precision_pct": 99.97,
+          "test_spatial_f1_pct": 99.96,
+          "test_spatial_support": 8890
+        },
+        {
+          "scenario": "tamper_phase_neutral_swap",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_spatial_recall_pct": 99.88,
+          "test_spatial_precision_pct": 99.32,
+          "test_spatial_f1_pct": 99.6,
+          "test_spatial_support": 7501
+        },
+        {
+          "scenario": "tamper_terminal_cover",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_spatial_recall_pct": 85.39,
+          "test_spatial_precision_pct": 96.46,
+          "test_spatial_f1_pct": 90.59,
+          "test_spatial_support": 9551
+        },
+        {
+          "scenario": "tamper_top_cover",
+          "tier1_group": "FALSIFICATION_ATTACK",
+          "test_spatial_recall_pct": 76.72,
+          "test_spatial_precision_pct": 94.13,
+          "test_spatial_f1_pct": 84.54,
+          "test_spatial_support": 6586
+        },
+        {
+          "scenario": "undervoltage",
+          "tier1_group": "GENUINE_GRID_EVENT",
+          "test_spatial_recall_pct": 100.0,
+          "test_spatial_precision_pct": 100.0,
+          "test_spatial_f1_pct": 100.0,
+          "test_spatial_support": 2265
+        }
+      ],
+      "total_inference_s": 7.054
+    }
+  }
+}

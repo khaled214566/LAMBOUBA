@@ -1,0 +1,187 @@
+{
+  "monitor_params": {
+    "lam": 0.3,
+    "h": 2.5205,
+    "z_clip": 4.0
+  },
+  "temperature": 0.875,
+  "splits": {
+    "val": {
+      "split": "val",
+      "rows": 57600,
+      "present_classes_25": 23,
+      "tier1_accuracy": 0.9878,
+      "tier1_macro_f1": 0.9795,
+      "tier2_accuracy": 0.985,
+      "tier2_macro_f1_present": 0.9549,
+      "normal_false_alarm_rate": 0.0035,
+      "key_class_recalls": {
+        "meter_drift": 0.4988,
+        "constant_bias": 0.8648,
+        "energy_power_mismatch": 0.9262,
+        "tamper_magnetic": 0.98,
+        "overvoltage": "ABSENT_IN_SPLIT",
+        "undervoltage": "ABSENT_IN_SPLIT",
+        "power_cut": 1.0
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.7022,
+        "normal_false_alarm_rate": 0.0053
+      },
+      "ece_tier1": 0.00615,
+      "monitoring_episodes": {
+        "row_drift_recall": 0.7022,
+        "row_drift_precision_vs_normal": 0.8328,
+        "row_normal_far": 0.0053,
+        "false_alerts_per_meter_day": 0.225,
+        "median_recovery_min": 1.0,
+        "episodes": {
+          "constant_bias": {
+            "episodes_detected": 26,
+            "episodes_total": 28,
+            "episode_recall": 0.9286,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 2.0
+          },
+          "energy_power_mismatch": {
+            "episodes_detected": 19,
+            "episodes_total": 20,
+            "episode_recall": 0.95,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 2.0
+          },
+          "meter_drift": {
+            "episodes_detected": 6,
+            "episodes_total": 21,
+            "episode_recall": 0.2857,
+            "median_delay_min": 14.5,
+            "p95_delay_min": 21.75
+          }
+        }
+      },
+      "timing": {
+        "monitor_ms_per_1k": 2.611,
+        "xgb_ms_per_1k": 16.864,
+        "total_inference_s": 1.122
+      }
+    },
+    "test_temporal": {
+      "split": "test_temporal",
+      "rows": 57600,
+      "present_classes_25": 23,
+      "tier1_accuracy": 0.9862,
+      "tier1_macro_f1": 0.9774,
+      "tier2_accuracy": 0.9837,
+      "tier2_macro_f1_present": 0.9622,
+      "normal_false_alarm_rate": 0.0037,
+      "key_class_recalls": {
+        "meter_drift": 0.6313,
+        "constant_bias": 0.8735,
+        "energy_power_mismatch": 0.9208,
+        "tamper_magnetic": 0.9756,
+        "overvoltage": "ABSENT_IN_SPLIT",
+        "undervoltage": 0.991,
+        "power_cut": "ABSENT_IN_SPLIT"
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.6941,
+        "normal_false_alarm_rate": 0.0057
+      },
+      "ece_tier1": 0.00425,
+      "monitoring_episodes": {
+        "row_drift_recall": 0.6941,
+        "row_drift_precision_vs_normal": 0.8312,
+        "row_normal_far": 0.0057,
+        "false_alerts_per_meter_day": 0.2,
+        "median_recovery_min": 1.0,
+        "episodes": {
+          "constant_bias": {
+            "episodes_detected": 21,
+            "episodes_total": 23,
+            "episode_recall": 0.913,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 3.0
+          },
+          "energy_power_mismatch": {
+            "episodes_detected": 24,
+            "episodes_total": 25,
+            "episode_recall": 0.96,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 2.0
+          },
+          "meter_drift": {
+            "episodes_detected": 17,
+            "episodes_total": 23,
+            "episode_recall": 0.7391,
+            "median_delay_min": 15.0,
+            "p95_delay_min": 26.0
+          }
+        }
+      },
+      "timing": {
+        "monitor_ms_per_1k": 2.469,
+        "xgb_ms_per_1k": 18.607,
+        "total_inference_s": 1.214
+      }
+    },
+    "test_spatial": {
+      "split": "test_spatial",
+      "rows": 100800,
+      "present_classes_25": 25,
+      "tier1_accuracy": 0.9853,
+      "tier1_macro_f1": 0.9738,
+      "tier2_accuracy": 0.9833,
+      "tier2_macro_f1_present": 0.9579,
+      "normal_false_alarm_rate": 0.0032,
+      "key_class_recalls": {
+        "meter_drift": 0.5311,
+        "constant_bias": 0.8175,
+        "energy_power_mismatch": 0.8714,
+        "tamper_magnetic": 0.9851,
+        "overvoltage": 1.0,
+        "undervoltage": 1.0,
+        "power_cut": 1.0
+      },
+      "standalone_monitor": {
+        "drift_bias_recall": 0.6207,
+        "normal_false_alarm_rate": 0.006
+      },
+      "ece_tier1": 0.00231,
+      "monitoring_episodes": {
+        "row_drift_recall": 0.6207,
+        "row_drift_precision_vs_normal": 0.7762,
+        "row_normal_far": 0.006,
+        "false_alerts_per_meter_day": 0.4714,
+        "median_recovery_min": 1.0,
+        "episodes": {
+          "constant_bias": {
+            "episodes_detected": 35,
+            "episodes_total": 41,
+            "episode_recall": 0.8537,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 4.3
+          },
+          "energy_power_mismatch": {
+            "episodes_detected": 28,
+            "episodes_total": 31,
+            "episode_recall": 0.9032,
+            "median_delay_min": 2.0,
+            "p95_delay_min": 2.0
+          },
+          "meter_drift": {
+            "episodes_detected": 13,
+            "episodes_total": 35,
+            "episode_recall": 0.3714,
+            "median_delay_min": 17.0,
+            "p95_delay_min": 24.4
+          }
+        }
+      },
+      "timing": {
+        "monitor_ms_per_1k": 2.898,
+        "xgb_ms_per_1k": 14.659,
+        "total_inference_s": 1.77
+      }
+    }
+  }
+}

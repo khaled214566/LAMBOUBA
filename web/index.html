@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnergyMind — STEG Grid Operations · Sfax</title>
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ══ Top bar ═══════════════════════════════════════════════════════════ -->
+  <header id="topbar">
+
+    <div class="brand">
+      <svg class="brand-glyph" viewBox="0 0 28 28" aria-hidden="true">
+        <!-- Substation bus feeding three radial branches: the project in one mark. -->
+        <circle cx="14" cy="14" r="3.1" class="bg-core"/>
+        <path d="M14 10.9V3M14 17.1l6.4 6.4M14 17.1L7.6 23.5" class="bg-feeder"/>
+        <circle cx="14" cy="3" r="1.9" class="bg-node"/>
+        <circle cx="20.4" cy="23.5" r="1.9" class="bg-node"/>
+        <circle cx="7.6" cy="23.5" r="1.9" class="bg-node"/>
+      </svg>
+      <span class="brand-text">
+        <b>EnergyMind</b>
+        <small>STEG&nbsp;· MS212 Grid Operations</small>
+      </span>
+    </div>
+
+    <nav class="scope" aria-label="Current scope">
+      <span class="scope-crumb" id="scope-root">Sfax</span>
+      <span class="scope-sep">›</span>
+      <span class="scope-crumb scope-current" id="scope-value">Whole network</span>
+    </nav>
+
+    <div class="kpis" id="kpis" role="group" aria-label="Network status">
+      <div class="kpi kpi-total">
+        <span class="kpi-value" id="kpi-meters">—</span>
+        <span class="kpi-label">meters</span>
+      </div>
+      <div class="kpi-divider"></div>
+      <button class="kpi kpi-sev" data-sev="critical" title="Falsification attack — filter the map">
+        <span class="kpi-dot"></span>
+        <span class="kpi-value" id="kpi-critical">—</span>
+        <span class="kpi-label">critical</span>
+      </button>
+      <button class="kpi kpi-sev" data-sev="warning" title="Grid event or equipment fault — filter the map">
+        <span class="kpi-dot"></span>
+        <span class="kpi-value" id="kpi-warning">—</span>
+        <span class="kpi-label">warning</span>
+      </button>
+      <button class="kpi kpi-sev" data-sev="unknown" title="Data-quality issue — filter the map">
+        <span class="kpi-dot"></span>
+        <span class="kpi-value" id="kpi-unknown">—</span>
+        <span class="kpi-label">degraded</span>
+      </button>
+      <button class="kpi kpi-sev" data-sev="healthy" title="Predicted normal — filter the map">
+        <span class="kpi-dot"></span>
+        <span class="kpi-value" id="kpi-healthy">—</span>
+        <span class="kpi-label">nominal</span>
+      </button>
+    </div>
+
+    <div class="topbar-right">
+      <div class="replay" id="replay-badge" tabindex="0">
+        <span class="replay-pip"></span>
+        <span class="replay-text">
+          <b id="replay-mode">REPLAY</b>
+          <small id="replay-detail">loading…</small>
+        </span>
+      </div>
+      <div class="viewswitch" role="group" aria-label="Camera">
+        <button class="vs-btn" id="btn-globe">Globe</button>
+        <button class="vs-btn is-active" id="btn-city">City</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══ Left panel ════════════════════════════════════════════════════════ -->
+  <aside id="left" class="panel">
+    <button class="panel-toggle" id="left-toggle" title="Collapse panel" aria-label="Collapse panel">‹</button>
+
+    <div class="panel-scroll">
+
+      <div class="searchbox">
+        <svg class="search-icon" viewBox="0 0 16 16" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.6"/><path d="M10.5 10.5L14 14"/>
+        </svg>
+        <input type="search" id="search" placeholder="Meter, quarter or feeder…" autocomplete="off"
+               aria-label="Search the network">
+      </div>
+      <ul id="search-results" class="results" role="listbox"></ul>
+
+      <section class="pane" data-pane="hoods">
+        <h2><button class="pane-head" data-target="hood-list">
+          <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4"/></svg>
+          Neighborhoods <span class="pane-count" id="hood-count"></span>
+        </button></h2>
+        <ul id="hood-list" class="entity-list"></ul>
+      </section>
+
+      <section class="pane" data-pane="feeders">
+        <h2><button class="pane-head" data-target="feeder-list">
+          <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4"/></svg>
+          LV feeders <span class="pane-count" id="feeder-count"></span>
+        </button></h2>
+        <ul id="feeder-list" class="entity-list"></ul>
+      </section>
+
+      <section class="pane" data-pane="alarms">
+        <h2><button class="pane-head" data-target="alarm-list">
+          <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4"/></svg>
+          Active episodes <span class="pane-count" id="alarm-count"></span>
+        </button></h2>
+        <ul id="alarm-list" class="entity-list alarm-list"></ul>
+      </section>
+
+      <section class="pane" data-pane="layers">
+        <h2><button class="pane-head" data-target="layer-list">
+          <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4"/></svg>
+          Map layers
+        </button></h2>
+        <ul id="layer-list" class="toggle-list"></ul>
+      </section>
+
+      <section class="pane" data-pane="tiers">
+        <h2><button class="pane-head" data-target="tier-filter">
+          <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4"/></svg>
+          Classification filter
+        </button></h2>
+        <ul id="tier-filter" class="toggle-list"></ul>
+      </section>
+
+    </div>
+  </aside>
+
+  <!-- ══ Map workspace ═════════════════════════════════════════════════════ -->
+  <main id="workspace">
+    <div id="map"></div>
+
+    <div id="map-loading" class="map-loading">
+      <div class="loader-grid"><i></i><i></i><i></i></div>
+      <p id="loading-text">Loading geometry…</p>
+    </div>
+
+    <div id="globe-hint" class="globe-hint">
+      <span class="gh-eyebrow">Deployment</span>
+      <h3 id="gh-city">Sfax, Tunisia</h3>
+      <p id="gh-sub">—</p>
+      <button class="btn btn-primary" id="btn-enter">Enter city view</button>
+    </div>
+
+    <!-- Compact, collapsed by default so it never covers the city. -->
+    <div id="legend" class="legend collapsed">
+      <button class="legend-head" id="legend-toggle" aria-expanded="false">
+        <span class="lg-swatches" aria-hidden="true">
+          <i class="sw sw-healthy"></i><i class="sw sw-warning"></i>
+          <i class="sw sw-critical"></i><i class="sw sw-unknown"></i>
+        </span>
+        <span>Legend</span>
+        <svg class="chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l4 4-4 4"/></svg>
+      </button>
+      <div class="legend-body" id="legend-body">
+        <h4>Meter status <small>detector Tier-1 output</small></h4>
+        <ul class="legend-items">
+          <li><i class="sw sw-healthy"></i><b>Nominal</b><span>predicted NORMAL</span></li>
+          <li><i class="sw sw-warning"></i><b>Warning</b><span>grid event · equipment fault</span></li>
+          <li><i class="sw sw-critical"></i><b>Critical</b><span>falsification attack</span></li>
+          <li><i class="sw sw-unknown"></i><b>Degraded</b><span>data-quality issue</span></li>
+        </ul>
+        <h4>Symbols</h4>
+        <ul class="legend-items legend-shapes">
+          <li><i class="gl gl-meter"></i><b>Meter</b><span>MS212 endpoint</span></li>
+          <li><i class="gl gl-meter-unseen"></i><b>Unseen meter</b><span>excluded from training</span></li>
+          <li><i class="gl gl-feeder"></i><b>Feeder trunk</b><span>derived route</span></li>
+          <li><i class="gl gl-substation"></i><b>Substation</b><span>derived anchor</span></li>
+          <li><i class="gl gl-hood"></i><b>Quarter</b><span>derived extent</span></li>
+        </ul>
+        <p class="legend-note">
+          Status is carried by colour <em>and</em> by outline, symbol and text, so colour is
+          never the only cue. Dashed outlines mark derived geometry.
+        </p>
+      </div>
+    </div>
+
+    <button class="prov-chip" id="prov-chip" aria-expanded="false">
+      <svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6"/><path d="M7 6.2v4M7 3.9v.9"/></svg>
+      Data provenance
+    </button>
+    <div class="prov-pop" id="prov-pop" hidden>
+      <h4>What is real, what is derived</h4>
+      <dl>
+        <dt class="prov-real">Real — OpenStreetMap</dt>
+        <dd>Building footprints, street centrelines, quarter names.</dd>
+        <dt class="prov-part">Partly real</dt>
+        <dd>Building heights: from OSM tags where tagged, otherwise estimated from footprint.</dd>
+        <dt class="prov-derived">Derived — electrical topology</dt>
+        <dd>Substation, feeder trunks, meter positions, quarter boundaries. Not surveyed locations.</dd>
+        <dt class="prov-model">Model output</dt>
+        <dd>Classifications and confidences are a trained detector's own output on held-out telemetry.</dd>
+      </dl>
+    </div>
+  </main>
+
+  <!-- ══ Right inspector ═══════════════════════════════════════════════════ -->
+  <aside id="right" class="panel">
+    <button class="panel-toggle" id="right-toggle" title="Collapse panel" aria-label="Collapse panel">›</button>
+    <div id="inspector">
+      <div class="inspector-empty">
+        <svg viewBox="0 0 48 48" aria-hidden="true" class="ie-glyph">
+          <circle cx="24" cy="24" r="4"/>
+          <path d="M24 20V6M24 28l11 11M24 28L13 39"/>
+          <circle cx="24" cy="6" r="2.6"/><circle cx="35" cy="39" r="2.6"/><circle cx="13" cy="39" r="2.6"/>
+        </svg>
+        <h2>Inspector</h2>
+        <p>Select a quarter, building, feeder or meter to inspect it.</p>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══ Timeline ══════════════════════════════════════════════════════════ -->
+  <footer id="bottom">
+    <div class="tl-controls">
+      <button class="tl-play" id="btn-play" title="Play the operational day" aria-label="Play">
+        <svg class="ic-play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5l7 4.5-7 4.5z"/></svg>
+        <svg class="ic-pause" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.5h2.2v9H3zM6.8 1.5H9v9H6.8z"/></svg>
+      </button>
+      <div class="tl-clock">
+        <b id="tl-time">--:--</b>
+        <small id="tl-date">—</small>
+      </div>
+      <button class="btn btn-ghost btn-sm" id="btn-whole-day" title="Show the worst status each meter reached today">
+        Worst today
+      </button>
+    </div>
+
+    <div class="timeline-body">
+      <canvas id="tl-canvas" height="54"></canvas>
+      <input type="range" id="tl-range" min="0" max="0" value="0" step="1" aria-label="Time of day">
+      <div class="tl-axis" id="tl-axis" aria-hidden="true"></div>
+    </div>
+
+    <div class="tl-meta">
+      <span class="tl-legend"><i class="sw sw-critical"></i>falsification</span>
+      <span class="tl-legend"><i class="sw sw-warning"></i>grid / equipment</span>
+      <span class="tl-legend"><i class="sw sw-unknown"></i>data quality</span>
+      <span class="attribution">
+        ©&nbsp;<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+        contributors · ODbL
+      </span>
+    </div>
+  </footer>
+
+</div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

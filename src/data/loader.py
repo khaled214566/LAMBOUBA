@@ -31,18 +31,34 @@ class NeighborhoodDataLoader:
     avoiding the memory overhead of loading all 33 columns simultaneously.
     """
 
-    def __init__(self, structured_dir: Optional[Path] = None):
+    def __init__(
+        self,
+        structured_dir: Optional[Path] = None,
+        processed_dir: Optional[Path] = None,
+    ):
         """
-        Initializes loader with the directory containing the structured CSV files.
+        Initializes loader with the directory containing the structured CSV files,
+        and optionally a different directory of processed split Parquet files.
+
+        The structured directory is only required by the domain loaders. A caller
+        that just wants ``load_processed_split`` — training and evaluation do —
+        may point at a processed directory that has no structured CSVs beside it,
+        so the existence check is deferred to the methods that actually read them.
         """
         self.structured_dir = (
             Path(structured_dir) if structured_dir is not None else STRUCTURED_DATA_DIR
         )
+        self.processed_dir = (
+            Path(processed_dir) if processed_dir is not None else PROCESSED_DATA_DIR
+        )
+        self._registry_cache: Optional[pd.DataFrame] = None
+
+    def _require_structured_dir(self) -> Path:
         if not self.structured_dir.exists():
             raise FileNotFoundError(
                 f"Structured data directory does not exist: {self.structured_dir}"
             )
-        self._registry_cache: Optional[pd.DataFrame] = None
+        return self.structured_dir
 
     def load_meter_registry(self, force_reload: bool = False) -> pd.DataFrame:
         """
@@ -55,7 +71,7 @@ class NeighborhoodDataLoader:
             50-row dataframe containing meter_id, feeder_id, phase, distance, household_type.
         """
         if self._registry_cache is None or force_reload:
-            path = self.structured_dir / DOMAIN_CATALOG["meter_registry"]["filename"]
+            path = self._require_structured_dir() / DOMAIN_CATALOG["meter_registry"]["filename"]
             self._registry_cache = pd.read_csv(path, low_memory=False)
         return self._registry_cache.copy()
 
@@ -109,7 +125,7 @@ class NeighborhoodDataLoader:
             )
 
         meta = DOMAIN_CATALOG[domain_name]
-        file_path = self.structured_dir / meta["filename"]
+        file_path = self._require_structured_dir() / meta["filename"]
         if not file_path.exists():
             raise FileNotFoundError(f"Domain file not found: {file_path}")
 
@@ -388,7 +404,7 @@ class NeighborhoodDataLoader:
         """
         Loads precomputed ML-ready feature matrix from data/realistic/processed/{split_name}.parquet.
         """
-        parquet_file = PROCESSED_DATA_DIR / f"{split_name}.parquet"
+        parquet_file = self.processed_dir / f"{split_name}.parquet"
         if not parquet_file.exists():
             raise FileNotFoundError(
                 f"Processed split file not found at {parquet_file}. Run DatasetPartitioner first."

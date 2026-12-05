@@ -1,0 +1,1 @@
+{"type":"FeatureCollection","features":[{"type":"Feature","geometry":{"type":"Point","coordinates":[10.7604,34.7394]},"properties":{"name":"MV/LV Distribution Substation","asset_type":"substation","geometry_provenance":"synthetic_from_topology","note":"Anchor for the synthetic feeder layout; not a surveyed STEG asset."}}]}
