@@ -411,3 +411,14 @@ def test_v4_registry_without_substation_id_unchanged():
     assert before_m == after_m and before_r == after_r
     assert "substation_id" not in before_m["features"][0]["properties"]
     assert P.substation_feature() == P.substation_features(None)
+
+
+def test_nan_dcu_becomes_null():
+    rows = _two_substation_registry()
+    rows[0]["dcu_id"] = float("nan")
+    rows[1]["dcu_id"] = "DCU-01"
+    out = P.place_meters(rows, [], [], anchors=SUBSTATION_ANCHORS)
+    import json as _json
+    _json.dumps(out, allow_nan=False)
+    by_id = {f["properties"]["meter_id"]: f["properties"] for f in out["features"]}
+    assert by_id[rows[0]["meter_id"]]["dcu_id"] is None and by_id[rows[1]["meter_id"]]["dcu_id"] == "DCU-01"

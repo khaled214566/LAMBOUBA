@@ -50,6 +50,10 @@ class OutOfFamily(ValueError):
     """The detector's class has no root-cause candidates (HTTP 422)."""
 
 
+class UnknownMeter(LookupError):
+    """The meter is not in the v5 store (HTTP 404)."""
+
+
 class ReportBackend:
     """Lazily loads the deployed escalation service and the map's telemetry."""
 
@@ -113,7 +117,7 @@ class ReportBackend:
                 return self._cache[key]
         rep = self.report_dict(meter, time, lang)
         if root_cause:
-            rep.setdefault("technician", {})["root_cause"] = dict(root_cause)
+            rep.setdefault("technician", {})["root_cause"] = _no_nan(dict(root_cause))
         with self._lock:
             if fmt == "json":
                 out = ("application/json; charset=utf-8", json.dumps(rep, indent=2, default=str))
@@ -123,6 +127,24 @@ class ReportBackend:
                 out = ("text/html; charset=utf-8", render_report_html(rep))
             self._cache[key] = out
             return out
+
+
+def _no_nan(x: Any) -> Any:
+    if isinstance(x, float) and x != x or x in (float("inf"), float("-inf")):
+        return None
+    if isinstance(x, dict):
+        return {k: _no_nan(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_no_nan(v) for v in x]
+    return x
+
+
+def default_dataset(manifest_path: Path = PROJECT_ROOT / "data" / "geo" / "manifest.json") -> str:
+    """The dataset the built map shows, so reports match the episodes on screen (v5 if unknown)."""
+    try:
+        return json.loads(Path(manifest_path).read_text(encoding="utf-8"))["dataset"]["name"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return "v5"
 
 
 def _compact_report(rep: Dict[str, Any]) -> Dict[str, Any]:
@@ -152,6 +174,7 @@ class RootCauseBackend:
         self.cache = InvestigationCache() if cache == "auto" else cache
         self._lock = threading.Lock()
         self._verdicts: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
+        self._key_locks: Dict[Tuple[str, str, str], threading.Lock] = {}
 
     @property
     def store(self):
@@ -165,7 +188,7 @@ class RootCauseBackend:
         from src.rootcause.store import DEFAULT_ROOT
 
         return (self.reports.dataset == "v5" and self.reports.available()
-                and (self._store is not None or (DEFAULT_ROOT / "telemetry").exists()))
+                and (self._store is not None or (DEFAULT_ROOT / "telemetry.parquet").exists()))
 
     def cached(self, meter: str, time: str, lang: str) -> Optional[Dict[str, Any]]:
         return self._verdicts.get((meter, time, lang))
@@ -178,7 +201,7 @@ class RootCauseBackend:
         if hit is not None:
             return hit
         if not self.store.has_meter(meter):
-            raise KeyError(f"Unknown meter {meter!r}.")
+            raise UnknownMeter(f"Unknown meter {meter!r}.")
         rep = self.reports.report_dict(meter, time, lang)
         label = rep["section_1_verdict"]["final_label_25"]
         if label not in LABEL_FAMILY:
@@ -188,8 +211,14 @@ class RootCauseBackend:
         ctx = CaseContext(meter=meter, anchor=anchor, predicted_label=label, report=_compact_report(rep),
                           lang=lang, episode_key=f"{meter}@{anchor.isoformat()}")
         with self._lock:
+            key_lock = self._key_locks.setdefault((meter, time, lang), threading.Lock())
+        with key_lock:  # one investigation per episode at a time; other episodes are not blocked
+            hit = self.cached(meter, time, lang)
+            if hit is not None:
+                return hit
             v = investigate(ctx, self.store, self.client, cache=self.cache).to_dict()
-        self._verdicts[(meter, time, lang)] = v
+            if v.get("source") != "rule_fallback":  # a failure is never remembered
+                self._verdicts[(meter, time, lang)] = v
         return v
 
 
@@ -248,15 +277,15 @@ class Handler(SimpleHTTPRequestHandler):
         except OutOfFamily as exc:
             self._send(HTTPStatus.UNPROCESSABLE_ENTITY, "text/plain; charset=utf-8", str(exc))
             return
-        except KeyError as exc:
-            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", str(exc).strip("'\""))
+        except UnknownMeter as exc:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", str(exc))
             return
         except Exception as exc:  # noqa: BLE001 - report the failure to the operator
             logger.exception("root-cause investigation failed")
             self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "text/plain; charset=utf-8",
                        f"Root-cause investigation failed: {type(exc).__name__}")
             return
-        self._send(HTTPStatus.OK, "application/json; charset=utf-8", json.dumps(verdict, default=str))
+        self._send(HTTPStatus.OK, "application/json; charset=utf-8", json.dumps(_no_nan(verdict), default=str))
 
     def _report(self, qs: Dict[str, Any]) -> None:
         b = self.backend
@@ -294,13 +323,15 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dataset", default="v5", help="dataset whose operational day the map shows (default v5)")
+    p.add_argument("--dataset", default=None,
+                   help="dataset whose operational day the map shows (default: the one data/geo was built from)")
     p.add_argument("--port", type=int, default=8777)
     p.add_argument("--host", default="127.0.0.1")
     args = p.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
-    Handler.backend = ReportBackend(args.dataset)
+    dataset = args.dataset or default_dataset()
+    Handler.backend = ReportBackend(dataset)
     Handler.rc_backend = RootCauseBackend(Handler.backend)
     handler = partial(Handler, directory=str(PROJECT_ROOT))
     srv = ThreadingHTTPServer((args.host, args.port), handler)

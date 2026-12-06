@@ -23,7 +23,7 @@ class StubRC:
 
     def investigate(self, meter, time, lang):
         if meter == "NOPE":
-            raise KeyError("Unknown meter 'NOPE'")
+            raise serve.UnknownMeter("Unknown meter NOPE")
         if meter == "SWAP":
             raise OutOfFamily(OUT_OF_SCOPE)
         return dict(VERDICT, lang=lang)
@@ -90,3 +90,18 @@ def test_no_root_cause_backend_is_503(base_url, monkeypatch):
 def test_out_of_scope_text_matches_spec():
     assert serve.OUT_OF_SCOPE == ("Root-cause investigation covers device_fault, meter drift/bias, "
                                   "over/undervoltage, power_cut, dropout/missing_data and tamper_magnetic.")
+
+
+def test_plain_key_error_is_500_not_404(base_url, monkeypatch):
+    class Boom(StubRC):
+        def investigate(self, meter, time, lang):
+            raise KeyError("function")
+
+    monkeypatch.setattr(Handler, "rc_backend", Boom())
+    assert _get(base_url + "/api/root_cause?meter=M&time=2026-11-26T10:00:00Z")[0] == 500
+
+
+def test_default_dataset_follows_the_map(tmp_path):
+    (tmp_path / "manifest.json").write_text('{"dataset": {"name": "v4"}}', encoding="utf-8")
+    assert serve.default_dataset(tmp_path / "manifest.json") == "v4"
+    assert serve.default_dataset(tmp_path / "missing.json") == "v5"

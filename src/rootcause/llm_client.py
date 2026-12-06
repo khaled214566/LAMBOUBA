@@ -78,15 +78,23 @@ class GroqClient:
         for attempt in range(self.max_retries + 1):
             try:
                 resp = requests.post(GROQ_URL, headers=headers, json=body, timeout=self.timeout)
-            except (requests.Timeout, requests.ConnectionError) as exc:
+            except requests.RequestException as exc:
                 last = f"network error: {type(exc).__name__}"
                 logger.warning("Groq %s (attempt %d)", last, attempt + 1)
                 continue
             if resp.status_code == 200:
-                data = resp.json()
+                try:
+                    data = resp.json()
+                except ValueError:
+                    last = "non-JSON response body"
+                    logger.warning("Groq returned a non-JSON body (attempt %d)", attempt + 1)
+                    continue
                 self.last_usage = data.get("usage", {}) or {}
                 try:
-                    return data["choices"][0]["message"]
+                    msg = data["choices"][0]["message"]
+                    if not isinstance(msg, dict):
+                        raise TypeError
+                    return msg
                 except (KeyError, IndexError, TypeError):
                     raise LLMUnavailable("Groq returned a malformed response") from None
             if resp.status_code == 429:

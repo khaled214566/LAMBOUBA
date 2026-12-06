@@ -62,7 +62,7 @@ def test_budget_enforced(fixture_case, store):
     client = Greedy([final_json(fixture_case.true_cause_id)])
     v = investigate(fixture_case.ctx, store, client, budget=8)
     assert len(v.tool_trail) == 8 and v.source == "llm"
-    assert client.calls[-1]["tool_choice"] == "none" and client.calls[-1]["json_mode"]
+    assert client.calls[-1]["tool_choice"] == "none" and not client.calls[-1]["json_mode"]
 
 
 def test_bad_tool_args_count_and_continue(fixture_case, store):

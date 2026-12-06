@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import math
 from typing import Any, Callable, Dict, List, Optional
 
 import numpy as np
@@ -278,7 +279,8 @@ class InvestigationTools:
         age = (self.anchor.tz_localize(None) - pd.Timestamp(a["install_date"])).days / 365.25
         return {"meter": meter, "model": a["model"], "batch": a["batch_id"], "firmware": a["firmware"],
                 "install_date": a["install_date"], "age_years": round(age, 1), "location": a["location"],
-                "comm": reg["comm_channel"], "dcu": reg["dcu_id"], "segment": reg["segment_id"],
+                "comm": reg["comm_channel"], "dcu": reg["dcu_id"] if isinstance(reg["dcu_id"], str) else None,
+                "segment": reg["segment_id"],
                 "feeder": reg["feeder_id"], "substation": reg["substation_id"],
                 "distance_m": _r(reg["distance_from_transformer_m"], 0)}
 
@@ -381,9 +383,22 @@ class InvestigationTools:
                 out = {"error": f"bad arguments for {name}: {exc}"}
             except KeyError as exc:
                 out = {"error": f"not found: {exc}"}
-        out = json.loads(json.dumps(out, default=str))
+            except Exception as exc:  # noqa: BLE001 - a tool must never break the investigation
+                out = {"error": f"bad arguments for {name}: {type(exc).__name__}"}
+        out = _no_nan(json.loads(json.dumps(out, default=str)))
         self.trail.append({"tool": name, "args": args, "output": out})
         return out
+
+
+def _no_nan(x: Any) -> Any:
+    """NaN / inf are not JSON; the browser's parser rejects them. Replace them with null."""
+    if isinstance(x, float) and not math.isfinite(x):
+        return None
+    if isinstance(x, dict):
+        return {k: _no_nan(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [_no_nan(v) for v in x]
+    return x
 
 
 def _schema(name: str, description: str, props: Dict[str, Any], required: List[str]) -> Dict[str, Any]:

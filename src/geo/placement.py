@@ -334,7 +334,9 @@ def place_meters(
 
         extra = {}
         if sid:
-            extra = {"substation_id": sid, "segment_id": row.get("segment_id"), "dcu_id": row.get("dcu_id")}
+            dcu = row.get("dcu_id")
+            extra = {"substation_id": sid, "segment_id": row.get("segment_id"),
+                     "dcu_id": dcu if isinstance(dcu, str) else None}
         features.append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lon, lat]},

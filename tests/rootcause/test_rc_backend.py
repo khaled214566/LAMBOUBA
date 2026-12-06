@@ -1,7 +1,7 @@
 """RootCauseBackend against the small v5 store, with a fake report backend (no detector)."""
 import pytest
 
-from src.geo.serve import OUT_OF_SCOPE, OutOfFamily, RootCauseBackend
+from src.geo.serve import OUT_OF_SCOPE, OutOfFamily, RootCauseBackend, UnknownMeter
 
 
 class FakeReports:
@@ -29,7 +29,7 @@ def test_out_of_family_label_is_422_error(store, any_meter):
 
 def test_unknown_meter_is_key_error(store):
     rc = RootCauseBackend(FakeReports("device_fault"), store=store, client=None, cache=None)
-    with pytest.raises(KeyError):
+    with pytest.raises(UnknownMeter):
         rc.investigate("MS212-TN-9999", "2026-11-14T10:00:00Z", "en")
 
 

@@ -136,8 +136,13 @@ def _fallback(ctx: CaseContext, store: V5Store, problems: List[str], note: str, 
     return v
 
 
+class _Deadline(Exception):
+    pass
+
+
 def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
-                cache: Optional[InvestigationCache] = None, budget: int = 8) -> Verdict:
+                cache: Optional[InvestigationCache] = None, budget: int = 8,
+                deadline_s: float = 90.0) -> Verdict:
     if ctx.predicted_label not in LABEL_FAMILY:
         raise ValueError(OUT_OF_SCOPE)
     t0 = time.perf_counter()
@@ -160,11 +165,23 @@ def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
     def outputs() -> List[str]:
         return [json.dumps(t["output"], default=str) for t in tools.trail]
 
+    def chat(**kw: Any) -> dict:
+        if time.perf_counter() - t0 > deadline_s:
+            raise _Deadline()
+        msg = client.chat(messages, **kw)
+        if not isinstance(msg, dict):
+            raise LLMUnavailable("the LLM returned no message")
+        return msg
+
+    # JSON mode is not combined with tools (providers may reject the pair); the parser
+    # below accepts a JSON object wrapped in prose or a code fence.
+    final_kw = {"tools": TOOL_SCHEMAS, "tool_choice": "none"}
+
     try:
         answer: Optional[dict] = None
         executed = 0
         while executed < budget:
-            msg = client.chat(messages, tools=TOOL_SCHEMAS, tool_choice="auto")
+            msg = chat(tools=TOOL_SCHEMAS, tool_choice="auto")
             calls = msg.get("tool_calls") or []
             messages.append(_clean_assistant(msg))
             if not calls:
@@ -180,7 +197,7 @@ def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
                                  "content": json.dumps(out, default=str)})
         if answer is None:
             messages.append({"role": "user", "content": "The tool budget is used up. Answer now with the JSON object."})
-            answer = client.chat(messages, tools=TOOL_SCHEMAS, tool_choice="none", json_mode=True)
+            answer = chat(**final_kw)
             messages.append(_clean_assistant(answer))
 
         raw = _parse_json(answer.get("content"))
@@ -190,7 +207,7 @@ def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
             retried = True
             messages.append({"role": "user", "content": "Your answer has problems:\n- " + "\n- ".join(problems)
                              + "\nFix them and answer again with the JSON object only."})
-            answer = client.chat(messages, tools=TOOL_SCHEMAS, tool_choice="none", json_mode=True)
+            answer = chat(**final_kw)
             messages.append(_clean_assistant(answer))
             raw = _parse_json(answer.get("content"))
             problems = ["the answer is not a JSON object"] if raw is None else check_verdict(raw, cand_ids, outputs())
@@ -199,6 +216,12 @@ def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
     except LLMUnavailable as exc:
         logger.warning("LLM unavailable, using rule baseline: %s", exc)
         return _fallback(ctx, store, [str(exc)], "LLM unavailable", t0)
+    except _Deadline:
+        logger.warning("LLM investigation exceeded %.0f s, using rule baseline", deadline_s)
+        return _fallback(ctx, store, [f"no answer within {deadline_s:.0f} s"], "LLM unavailable (deadline exceeded)", t0)
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        logger.warning("Malformed LLM reply, using rule baseline: %s", type(exc).__name__)
+        return _fallback(ctx, store, [f"malformed LLM reply ({type(exc).__name__})"], "LLM unavailable", t0)
 
     v = Verdict(
         cause=raw["cause"], runner_up=raw.get("runner_up") or None, confidence=round(float(raw["confidence"]), 2),
