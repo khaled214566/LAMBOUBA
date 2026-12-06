@@ -21,8 +21,8 @@ import pandas as pd
 
 from src.rootcause.store import V5Store, finite
 
-OVER_V = 253.0
-UNDER_V = 207.0
+OVER_V = 255.0
+UNDER_V = 204.5
 POWERED_V = 50.0
 
 
@@ -304,7 +304,12 @@ class InvestigationTools:
                 events.append({"meter": p, "feeder": reg.at[p, "feeder_id"], "error_minutes": s["error_minutes"],
                                "dead_minutes": int(max(0, dead)), "magnetic_flag_minutes": s["magnetic_flag_minutes"]})
         events.sort(key=lambda e: (-(e["dead_minutes"] + e["error_minutes"] + e["magnetic_flag_minutes"]), e["meter"]))
+        # Consumption of each peer over the last 3 hours against its own same-hours history.
+        shifts = [self._summary(p, 180).get("kwh_vs_own_history_pct") for p in peers]
+        shifts = [x for x in shifts if x is not None]
         return {"attribute": attribute, "value": value, "window_hours": hours, "n_peers": len(peers),
+                "n_peers_kwh_shift_3h": sum(abs(x) >= 20 for x in shifts),
+                "peers_kwh_shift_3h_median_pct": _r(np.median(shifts), 0) if shifts else None,
                 "n_peer_feeders": len({reg.at[p, "feeder_id"] for p in peers}),
                 "n_peers_with_events": len(events),
                 "n_feeders_with_events": len({e["feeder"] for e in events}), "peers_with_events": events[:6]}
