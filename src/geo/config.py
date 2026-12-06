@@ -49,6 +49,15 @@ CITY_CENTER_LON: Final[float] = 10.7604024
 SUBSTATION_LAT: Final[float] = 34.7394
 SUBSTATION_LON: Final[float] = 10.7604
 
+# v5 has two MV/LV substations. S1 is the original anchor; S2 sits about
+# 700 m east-north-east of it (bearing 67.5 deg), inside the OSM extract, so
+# its six feeders fan over a neighbouring block. A modelling choice, not a
+# surveyed STEG asset.
+SUBSTATION_ANCHORS: Final[Dict[str, Tuple[float, float]]] = {
+    "S1": (SUBSTATION_LON, SUBSTATION_LAT),
+    "S2": (10.76747, 34.74182),
+}
+
 # Extract window for OSM geometry (south, west, north, east). Roughly 2 x 2 km,
 # comfortably covering the 800 m maximum trunk distance in the dataset.
 OSM_BBOX: Final[Tuple[float, float, float, float]] = (34.7304, 10.7484, 34.7484, 10.7724)

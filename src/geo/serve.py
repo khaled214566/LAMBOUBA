@@ -17,7 +17,7 @@ console itself starts instantly.
 
 Usage::
 
-    python -m src.geo.serve                # v4, port 8777
+    python -m src.geo.serve                # v5, port 8777
     python -m src.geo.serve --dataset v3 --port 8000
 """
 
@@ -266,7 +266,8 @@ class Handler(SimpleHTTPRequestHandler):
         fmt = (qs.get("format") or ["html"])[0]
         if b is None or not b.available():
             self._send(HTTPStatus.SERVICE_UNAVAILABLE, "text/plain; charset=utf-8",
-                       "No deployed escalator. Run: python -m src.models.build_report_bundle --dataset v4")
+                       "No deployed escalator. Run: python -m src.models.build_report_bundle --dataset "
+                       + (b.dataset if b else "v5"))
             return
         if not meter or not time or lang not in LANGS or fmt not in FORMATS:
             self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8",
@@ -293,7 +294,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dataset", default="v4", help="dataset whose operational day the map shows (default v4)")
+    p.add_argument("--dataset", default="v5", help="dataset whose operational day the map shows (default v5)")
     p.add_argument("--port", type=int, default=8777)
     p.add_argument("--host", default="127.0.0.1")
     args = p.parse_args()

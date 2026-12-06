@@ -355,3 +355,59 @@ def test_quarters_with_no_meters_are_not_emitted_as_coverage():
     meters = {"type": "FeatureCollection", "features": []}
     fc = P.neighborhood_polygons(meters, qs, [])
     assert all(f["properties"]["meter_count"] > 0 for f in fc["features"])
+
+
+# ── v5: two substations ─────────────────────────────────────────────────────
+from src.geo.config import OSM_BBOX, SUBSTATION_ANCHORS  # noqa: E402
+
+
+def _two_substation_registry():
+    rows = []
+    for s, sid in enumerate(("S1", "S2")):
+        for f in range(6):
+            fid = f"feeder_{s * 6 + f + 1:02d}"
+            for i in range(2):
+                rows.append({"meter_id": f"MS212-TN-{len(rows):04d}", "feeder_id": fid, "substation_id": sid,
+                             "phase": "L1", "distance_from_transformer_m": 150.0 * (i + 1),
+                             "household_type": "small_flat", "comm_channel": "G3-PLC"})
+    return rows
+
+
+def test_s2_anchor_is_inside_the_bbox_and_about_700m_away():
+    (lon1, lat1), (lon2, lat2) = SUBSTATION_ANCHORS["S1"], SUBSTATION_ANCHORS["S2"]
+    south, west, north, east = OSM_BBOX
+    assert south < lat2 < north and west < lon2 < east
+    assert 600 < P.distance_m(lon1, lat1, lon2, lat2) < 800 and lon2 > lon1 and lat2 > lat1
+
+
+def test_feeder_routes_start_at_own_substation():
+    meters = P.place_meters(_two_substation_registry(), [], [], anchors=SUBSTATION_ANCHORS)
+    routes = P.feeder_routes(meters, anchors=SUBSTATION_ANCHORS)
+    assert len(routes["features"]) == 12
+    for f in routes["features"]:
+        sid = f["properties"]["substation_id"]
+        start = f["geometry"]["coordinates"][0]
+        assert P.distance_m(*start, *SUBSTATION_ANCHORS[sid]) < 1.0
+    # Bearings spread over each substation's own six feeders.
+    s2 = sorted(f["properties"]["bearing_deg"] for f in routes["features"] if f["properties"]["substation_id"] == "S2")
+    assert s2 == [0.0, 60.0, 120.0, 180.0, 240.0, 300.0]
+    # Meters sit at their distance from their own substation.
+    for m in meters["features"]:
+        p = m["properties"]
+        d = P.distance_m(*m["geometry"]["coordinates"], *SUBSTATION_ANCHORS[p["substation_id"]])
+        assert d == pytest.approx(p["distance_from_transformer_m"], abs=2.0)
+    subs = P.substation_features(SUBSTATION_ANCHORS)
+    assert {f["properties"]["substation_id"] for f in subs["features"]} == {"S1", "S2"}
+
+
+def test_v4_registry_without_substation_id_unchanged():
+    rows = [{"meter_id": f"MS212-TN-{i:04d}", "feeder_id": f"feeder_{i % 12 + 1:02d}", "phase": "L2",
+             "distance_from_transformer_m": 100.0 + 7 * i, "household_type": "villa", "comm_channel": "G3-PLC"}
+            for i in range(36)]
+    before_m = P.place_meters(rows, [], [])
+    before_r = P.feeder_routes(before_m)
+    after_m = P.place_meters(rows, [], [], anchors=SUBSTATION_ANCHORS)
+    after_r = P.feeder_routes(after_m, anchors=SUBSTATION_ANCHORS)
+    assert before_m == after_m and before_r == after_r
+    assert "substation_id" not in before_m["features"][0]["properties"]
+    assert P.substation_feature() == P.substation_features(None)
