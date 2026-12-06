@@ -244,6 +244,18 @@ python -m src.models.train_v4
 python -m src.models.evaluate_episodes --processed-dir data/v4/processed --model-dir hybrid_xgb_ewma_v4 --report reports/episode_level_comparison_v4.json
 ```
 
+### Fit the report escalator and render sample field reports
+
+```powershell
+python -m src.models.build_report_bundle --dataset v4
+```
+
+Fits the white-box verification tree and the similar-case index on the v4
+train/val episodes, checks the escalated detector on `test_spatial`, saves
+`deployed_escalator.joblib`, `case_index.joblib` and `deployed_manifest.json`
+next to the v4 detector, and writes one sample report per verdict (EN / FR /
+AR) to `reports/technician_reports_v4/`.
+
 ### Build the map
 
 ```powershell
@@ -257,7 +269,16 @@ public API's usage policy.
 
 ### Open the console
 
-Serve the **repository root** — not `web/` — so the page can reach `data/geo/`:
+Serve the **repository root**, not `web/`, so the page can reach `data/geo/`.
+To get a **Field report** button (EN / FR / AR) on every episode, use the
+bundled server. It builds each technician report on click from the deployed
+escalator, with no language model involved:
+
+```powershell
+python -m src.geo.serve
+```
+
+A plain static server also works, without the report buttons:
 
 ```powershell
 python -m http.server 8777

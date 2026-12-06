@@ -38,6 +38,43 @@ const PROVENANCE_WORDS = {
     "Extent derived from OSM place points — not an administrative boundary",
 };
 
+/** True when the page is served by `python -m src.geo.serve` with a deployed
+ * escalator, so field reports can be generated on click. With a plain static
+ * server the API is absent and no report button is shown. */
+let REPORTS_ON = false;
+
+export async function probeReports() {
+  try {
+    const res = await fetch("/api/health", { cache: "no-store" });
+    if (!res.ok) return false;
+    const h = await res.json();
+    REPORTS_ON = Boolean(h.reports);
+  } catch {
+    REPORTS_ON = false;
+  }
+  return REPORTS_ON;
+}
+
+/** The minute the report explains: when the episode was confirmed, else its end. */
+function reportTime(ep) {
+  if (ep.detected && ep.detection_delay_min != null) {
+    return new Date(Date.parse(ep.start) + ep.detection_delay_min * 60000).toISOString();
+  }
+  return ep.end;
+}
+
+function reportLinks(ep) {
+  if (!REPORTS_ON || !ep.meter_id) return "";
+  const q = (lang) =>
+    `/api/report?meter=${encodeURIComponent(ep.meter_id)}&time=${encodeURIComponent(reportTime(ep))}&lang=${lang}`;
+  return (
+    `<div class="ep-report">Field report: ` +
+    `<a href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
+    `<a href="${q("fr")}" target="_blank" rel="noopener">FR</a>` +
+    `<a href="${q("ar")}" target="_blank" rel="noopener">AR</a></div>`
+  );
+}
+
 /** Playback: one timeline bucket every 900 ms. */
 const PLAY_INTERVAL_MS = 900;
 
@@ -825,6 +862,7 @@ function epHTML(ep) {
     (ep.detected
       ? `<div class="ep-meta">Confirmed after ${ep.detection_delay_min} min</div>`
       : `<div class="ep-meta ep-missed">Not confirmed by the k-of-n rule</div>`) +
+    reportLinks(ep) +
     `</div>`
   );
 }

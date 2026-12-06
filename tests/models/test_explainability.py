@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from src.data.config import MODELS_DIR
 from src.data.loader import NeighborhoodDataLoader
 from src.models.escalation_service import EscalationService
 from src.models.explainability import (
@@ -15,7 +16,7 @@ from src.models.explainability import (
 
 
 def test_treeshap_additivity_domain_and_contrastive_on_real_val():
-    svc = EscalationService.load_deployed()
+    svc = EscalationService.load_deployed(MODELS_DIR / "hybrid_xgb_ewma")  # v3 data below
     det = svc.detector.base_detector
     df_val = NeighborhoodDataLoader().load_processed_split("val").iloc[:50].copy()
     df_ewma = det.ewma.transform(df_val)
@@ -38,7 +39,7 @@ def test_treeshap_additivity_domain_and_contrastive_on_real_val():
 
 
 def test_decision_tree_telescopic_path_additivity():
-    svc = EscalationService.load_deployed()
+    svc = EscalationService.load_deployed(MODELS_DIR / "hybrid_xgb_ewma")  # v3 data below
     tree_esc = svc.detector.escalator
     feat_row = pd.Series({name: 0.0 for name in tree_esc.feature_names_})
     feat_row["ewma_pwr_score"] = 3.5
@@ -55,7 +56,7 @@ def test_decision_tree_telescopic_path_additivity():
 
 
 def test_deployed_service_end_to_end_and_latency():
-    svc = EscalationService.load_deployed()
+    svc = EscalationService.load_deployed(MODELS_DIR / "hybrid_xgb_ewma")  # v3 data below
     assert svc.detector.escalator.name == "option_2_decision_tree"
 
     df_ts = NeighborhoodDataLoader().load_processed_split("test_spatial").iloc[:2000].copy()
@@ -75,5 +76,6 @@ def test_deployed_service_end_to_end_and_latency():
 
         md = svc.generate_report(summaries[0]["episode_id"], output_format="markdown")
         html_out = svc.generate_report(summaries[0]["episode_id"], output_format="html")
-        assert "Physical Domain Contributions" in md
-        assert "Decision Tree Probability Shifts" in html_out
+        assert "TreeSHAP by domain" in md
+        assert "Key readings: measured vs. expected" in md
+        assert "Decision-tree path" in html_out

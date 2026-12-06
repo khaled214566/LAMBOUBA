@@ -15,7 +15,7 @@ import { Store } from "./data/store.js";
 import { createMap, flyToCity, flyToGlobe, fitFeature } from "./map/style.js";
 import { addLayers, applySeverity, refreshData } from "./map/layers.js";
 import { Selection } from "./map/interactions.js";
-import { Shell } from "./ui/panels.js";
+import { Shell, probeReports } from "./ui/panels.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -84,6 +84,7 @@ async function boot() {
         refreshData(map, store);
       },
     });
+    await probeReports();
     shell.init();
 
     addMarkers(map, store, (quarterId, feature) => {

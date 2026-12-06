@@ -641,6 +641,10 @@ input:checked + .tgl::after { transform: translateX(11px); background: var(--vol
 .ep-meta { font-size: 10.5px; color: var(--ink-4); margin-top: 3px; font-family: var(--mono); }
 .ep-meta b { color: var(--warning); font-weight: 600; }
 .ep-missed { color: var(--critical); }
+.ep-report { margin-top: 6px; font-size: 10.5px; color: var(--ink-3); display: flex; gap: 8px; align-items: center; }
+.ep-report a { color: var(--volt); text-decoration: none; font-family: var(--mono); font-weight: 600;
+               padding: 1px 6px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.ep-report a:hover { background: var(--bg-3); }
 .conf-bar { height: 2px; background: var(--bg-3); border-radius: 2px; margin-top: 6px; overflow: hidden; }
 .conf-fill { display: block; height: 100%; background: var(--volt); border-radius: 2px; }
 

@@ -124,6 +124,11 @@ class AnchorExplanation:
     contrastive_drivers: List[Dict[str, Any]] = field(default_factory=list)
     tree_path_attributions: List[Dict[str, Any]] = field(default_factory=list)
     additivity_error: float = 0.0
+    #: Features pushing toward / away from the target class. ``share`` is the
+    #: feature's |phi| over the sum of |phi| across all features, so shares of
+    #: for + against over every feature add up to exactly 1.
+    evidence_for: List[Dict[str, Any]] = field(default_factory=list)
+    evidence_against: List[Dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -197,6 +202,30 @@ class ExactTreeSHAPExplainer:
                     }
                 )
 
+            # 1b. Evidence for / against with shares of total |phi|
+            total_abs = float(np.sum(np.abs(phi))) or 1.0
+
+            def _ev(j_int: int) -> Dict[str, Any]:
+                fname = feat_names[j_int]
+                raw_val = X_anc.iloc[row_i, j_int]
+                val_repr: Any = (
+                    str(raw_val)
+                    if isinstance(raw_val, (str, pd.Categorical))
+                    else (None if pd.isna(raw_val) else round(float(raw_val), 4))
+                )
+                return {
+                    "feature": fname,
+                    "domain": get_feature_domain(fname),
+                    "value": val_repr,
+                    "shap_contribution": round(float(phi[j_int]), 4),
+                    "share": round(abs(float(phi[j_int])) / total_abs, 4),
+                }
+
+            pos_order = [int(j) for j in np.argsort(phi)[::-1] if phi[int(j)] > 0][:top_k + 1]
+            neg_order = [int(j) for j in np.argsort(phi) if phi[int(j)] < 0][:top_k + 1]
+            ev_for = [_ev(j) for j in pos_order]
+            ev_against = [_ev(j) for j in neg_order]
+
             # 2. Domain-grouped SHAP (exact sum by Shapley additivity)
             dom_totals: Dict[str, float] = {}
             for j_int, fname in enumerate(feat_names):
@@ -235,6 +264,8 @@ class ExactTreeSHAPExplainer:
                     contrastive_target=contrastive_lbl,
                     contrastive_drivers=contrastive_drivers,
                     additivity_error=round(max_err, 8),
+                    evidence_for=ev_for,
+                    evidence_against=ev_against,
                 )
             )
 

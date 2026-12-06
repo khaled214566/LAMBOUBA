@@ -125,6 +125,17 @@ class WhiteBoxDecision:
     contrastive_drivers: List[Dict[str, Any]] = field(default_factory=list)
     tree_path_attributions: List[Dict[str, Any]] = field(default_factory=list)
     additivity_error: float = 0.0
+    evidence_for: List[Dict[str, Any]] = field(default_factory=list)
+    evidence_against: List[Dict[str, Any]] = field(default_factory=list)
+    #: Machine-readable version of ``classification_trace`` so reports can
+    #: phrase each step in plain language without parsing strings. Each item:
+    #: {"feature", "value", "op" ("<=", ">", "==", "near", "points"),
+    #:  "threshold", "role" ("rule" | "split" | "driver" | "match")}
+    conditions: List[Dict[str, Any]] = field(default_factory=list)
+    #: The boundaries that would flip the decision, same shape as ``conditions``.
+    counterfactual_conditions: List[Dict[str, Any]] = field(default_factory=list)
+    #: Short identifier of the rule or leaf that decided (e.g. "rule_2b").
+    rule_id: Optional[str] = None
 
 
 @dataclass
@@ -438,6 +449,7 @@ class WhiteBoxEscalatedDetector:
         feat_rows: List[pd.Series] = []
         y_rows: List[str] = []
         bp_rows: List[pd.Series] = []
+        meta_rows: List[Dict[str, str]] = []
 
         meter_ids = df_s["meter_id"].astype(str).to_numpy()
         timestamps = pd.to_datetime(df_s["event_timestamp"], utc=True) if "event_timestamp" in df_s.columns else None
@@ -480,12 +492,15 @@ class WhiteBoxEscalatedDetector:
             )
             y_rows.append(str(df_s.iloc[i]["label_25"]))
             bp_rows.append(bp_s.iloc[i])
+            meta_rows.append({"meter_id": meter_ids[i], "timestamp": str(cur_ts)})
 
             if max_episodes is not None and len(feat_rows) >= max_episodes:
                 break
 
         X_ep = pd.DataFrame(feat_rows) if feat_rows else pd.DataFrame(columns=list(WINDOW_FEATURE_NAMES))
         bp_ep = pd.DataFrame(bp_rows).reset_index(drop=True) if bp_rows else pd.DataFrame()
+        #: Meter and anchor time of each row of the last table built, for citing cases.
+        self.last_episode_meta_ = pd.DataFrame(meta_rows, columns=["meter_id", "timestamp"])
         return X_ep, np.array(y_rows, dtype=object), bp_ep
 
     def predict_with_escalation(
@@ -618,6 +633,7 @@ class WhiteBoxEscalatedDetector:
                     "summary": summaries[-1],
                     "decision": decision,
                     "feat_row": feat_row,
+                    "ewma_h": float(getattr(self.base_detector.ewma, "h", float("nan"))),
                     "window_df": df_s.iloc[win_start : i + 1].copy(),
                     "triggers": list(triggers_s[i]),
                     "baseline": {
@@ -659,6 +675,8 @@ class WhiteBoxEscalatedDetector:
                 dec.contrastive_target = exp.contrastive_target
                 dec.contrastive_drivers = exp.contrastive_drivers
                 dec.additivity_error = exp.additivity_error
+                dec.evidence_for = exp.evidence_for
+                dec.evidence_against = exp.evidence_against
                 if exp.top_shap_features:
                     episode_details[ep_id]["summary"].top_driver = exp.top_shap_features[0]["feature"]
 

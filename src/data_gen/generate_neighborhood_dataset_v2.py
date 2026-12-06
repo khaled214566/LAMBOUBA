@@ -37,7 +37,16 @@ from typing import Dict, List, Optional
 import numpy as np
 import pandas as pd
 
-from module1_grid_physics import (
+# Sibling modules live next to this file. Put this directory on sys.path so the
+# generator runs both as `python -m src.data_gen.generate_neighborhood_dataset_v2`
+# from the repo root and as a plain script from inside src/data_gen.
+import sys
+
+_DATA_GEN_DIR = str(Path(__file__).resolve().parent)
+if _DATA_GEN_DIR not in sys.path:
+    sys.path.insert(0, _DATA_GEN_DIR)
+
+from module1_grid_physics import (  # noqa: E402
     MeterTopology,
     SubstationBus,
     HouseholdDemandEngine,
@@ -46,11 +55,11 @@ from module1_grid_physics import (
     V_NOMINAL,
     F_NOMINAL,
 )
-from module2_stateful_integrator import (
+from module2_stateful_integrator import (  # noqa: E402
     MeterState,
     StatefulRegisterIntegrator,
 )
-from module3_spatial_sensor_engine import (
+from module3_spatial_sensor_engine import (  # noqa: E402
     SpatialFeederEventScheduler,
     AntiTheftSensorModel,
     QualityBitmaskEngine,
@@ -248,6 +257,8 @@ def generate_v3_dataset(
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     ext = "csv" if fmt == "csv" else "parquet"
+    if out_name and not Path(out_name).suffix:
+        out_name = f"{out_name}.{ext}"  # --out-name without extension gets the format's one
     out_path = output_dir / (out_name or f"neighborhood_dataset.{ext}")
     writer = _ChunkWriter(out_path, fmt)
 

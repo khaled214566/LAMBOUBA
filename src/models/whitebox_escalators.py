@@ -39,6 +39,17 @@ def _tier1_of(label_25: str) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 # Option 1: Physics & EWMA Control-Limit Rule Engine
 # ─────────────────────────────────────────────────────────────────────────────
+def _cond(feature: str, feat_row: pd.Series, op: str, threshold: float, role: str = "rule") -> Dict[str, Any]:
+    """Structured form of one rule condition, read by the technician report."""
+    return {
+        "feature": feature,
+        "value": round(float(feat_row.get(feature, float("nan"))), 4),
+        "op": op,
+        "threshold": round(float(threshold), 4),
+        "role": role,
+    }
+
+
 class PhysicsEwmaRuleEngine:
     """
     Ordered, deterministic IF-THEN rule engine grounded in MS212 physical specs
@@ -183,6 +194,12 @@ class PhysicsEwmaRuleEngine:
                 thresholds_used=self.thresholds_,
                 counterfactual="If top_cover_opened remained 0 across the 15-min window, B_ewma NORMAL would stand.",
                 top_shap_features=top_shap,
+                rule_id="rule_1a",
+                conditions=[
+                    _cond("flag_top_cover_any_15m", feat_row, "==", 1.0),
+                    _cond("b_is_normal", feat_row, "==", 1.0),
+                ],
+                counterfactual_conditions=[_cond("flag_top_cover_any_15m", feat_row, "<=", 0.0)],
             )
 
         if feat_row["flag_term_cover_any_15m"] > 0 and base_label_tier1 == "NORMAL":
@@ -197,6 +214,12 @@ class PhysicsEwmaRuleEngine:
                 thresholds_used=self.thresholds_,
                 counterfactual="If terminal_cover_opened remained 0 across the 15-min window, B_ewma NORMAL would stand.",
                 top_shap_features=top_shap,
+                rule_id="rule_1b",
+                conditions=[
+                    _cond("flag_term_cover_any_15m", feat_row, "==", 1.0),
+                    _cond("b_is_normal", feat_row, "==", 1.0),
+                ],
+                counterfactual_conditions=[_cond("flag_term_cover_any_15m", feat_row, "<=", 0.0)],
             )
 
         # Rule 2: EWMA-vs-XGBoost disagreement -> separate meter_drift (ramping) vs constant_bias (flat)
@@ -224,6 +247,16 @@ class PhysicsEwmaRuleEngine:
                         f"or ewma_pwr_slope_15m <= {self.drift_slope_thr_:.4f}."
                     ),
                     top_shap_features=top_shap,
+                    rule_id="rule_2a",
+                    conditions=[
+                        _cond("b_is_normal", feat_row, "==", 1.0),
+                        _cond("ewma_pwr_score", feat_row, ">", self.ewma_h_),
+                        _cond("ewma_pwr_slope_15m", feat_row, ">", self.drift_slope_thr_),
+                    ],
+                    counterfactual_conditions=[
+                        _cond("ewma_pwr_score", feat_row, "<=", self.ewma_h_),
+                        _cond("ewma_pwr_slope_15m", feat_row, "<=", self.drift_slope_thr_),
+                    ],
                 )
             if res_dir > self.bias_abs_thr_:
                 trace.append(
@@ -240,6 +273,17 @@ class PhysicsEwmaRuleEngine:
                     thresholds_used=self.thresholds_,
                     counterfactual=f"Would stay NORMAL if |res_pwr_mean_15m| <= {self.bias_abs_thr_:.3f} kW.",
                     top_shap_features=top_shap,
+                    rule_id="rule_2b",
+                    conditions=[
+                        _cond("b_is_normal", feat_row, "==", 1.0),
+                        _cond("ewma_pwr_score", feat_row, ">", self.ewma_h_),
+                        _cond("ewma_pwr_slope_15m", feat_row, "<=", self.drift_slope_thr_),
+                        _cond("res_pwr_mean_15m", feat_row, "abs>", self.bias_abs_thr_),
+                    ],
+                    counterfactual_conditions=[
+                        _cond("res_pwr_mean_15m", feat_row, "abs<=", self.bias_abs_thr_),
+                        _cond("ewma_pwr_score", feat_row, "<=", self.ewma_h_),
+                    ],
                 )
 
         # Rule 3: MS212 physical voltage / frequency sanity check
@@ -258,6 +302,9 @@ class PhysicsEwmaRuleEngine:
                 thresholds_used=self.thresholds_,
                 counterfactual=f"Would remain NORMAL if voltage_V >= {self.config.ms212_voltage_min_v:.1f} V.",
                 top_shap_features=top_shap,
+                rule_id="rule_3",
+                conditions=[_cond("voltage_V_now", feat_row, "<", self.config.ms212_voltage_min_v)],
+                counterfactual_conditions=[_cond("voltage_V_now", feat_row, ">=", self.config.ms212_voltage_min_v)],
             )
 
         # Default: Confirm B_ewma prediction with transparent physical/EWMA audit
@@ -275,6 +322,13 @@ class PhysicsEwmaRuleEngine:
             thresholds_used=self.thresholds_,
             counterfactual=f"Would override to meter_drift if ewma_pwr_score > {self.ewma_h_:.3f} and slope > {self.drift_slope_thr_:.4f}.",
             top_shap_features=top_shap,
+            rule_id="rule_0",
+            conditions=[
+                _cond("ewma_pwr_score", feat_row, "<=" if ewma_sc <= self.ewma_h_ else ">", self.ewma_h_, role="check"),
+                _cond("voltage_V_now", feat_row, ">=" if v_now >= self.config.ms212_voltage_min_v else "<",
+                      self.config.ms212_voltage_min_v, role="check"),
+            ],
+            counterfactual_conditions=[_cond("ewma_pwr_score", feat_row, ">", self.ewma_h_)],
         )
 
 
@@ -387,12 +441,16 @@ class ShallowDecisionTreeEscalator:
         node_index = node_indicator.indices[node_indicator.indptr[0] : node_indicator.indptr[1]]
 
         trace: List[str] = []
+        conds: List[Dict[str, Any]] = []
         tightest_margin = float("inf")
         tightest_desc = "leaf purity"
+        tightest_cond: Optional[Dict[str, Any]] = None
+        leaf_id: Optional[int] = None
 
         for node_id in node_index:
             if tree_.feature[node_id] < 0:
                 n_samples = int(tree_.n_node_samples[node_id])
+                leaf_id = int(node_id)
                 trace.append(f"LEAF: predict '{pred_cls}' with purity={purity:.2f} (n={n_samples} training episodes).")
             else:
                 fname = self.feature_names_[int(tree_.feature[node_id])]
@@ -400,10 +458,13 @@ class ShallowDecisionTreeEscalator:
                 val = float(x[0, int(tree_.feature[node_id])])
                 sign = "<=" if val <= thr else ">"
                 trace.append(f"SPLIT: {fname} ({val:.4f}) {sign} {thr:.4f}")
+                conds.append({"feature": fname, "value": round(val, 4), "op": sign, "threshold": round(thr, 4), "role": "split"})
                 margin = abs(val - thr)
                 if margin < tightest_margin:
                     tightest_margin = margin
                     tightest_desc = f"{fname} crossing {thr:.4f} (current {val:.4f}, delta {margin:.4f})"
+                    tightest_cond = {"feature": fname, "value": round(val, 4), "op": ">" if sign == "<=" else "<=",
+                                     "threshold": round(thr, 4), "role": "flip"}
 
         if purity >= self.min_override_purity_ and pred_cls != base_label_25:
             mode = "override"
@@ -422,6 +483,9 @@ class ShallowDecisionTreeEscalator:
             thresholds_used=self.thresholds_,
             counterfactual=f"Tightest split boundary: {tightest_desc}.",
             top_shap_features=top_shap,
+            rule_id=f"leaf_{leaf_id}" if leaf_id is not None else None,
+            conditions=conds,
+            counterfactual_conditions=[tightest_cond] if tightest_cond else [],
         )
 
 
@@ -545,6 +609,11 @@ class CalibratedScorecardEscalator:
             final_25, final_t1, conf = base_label_25, base_label_tier1, base_25_conf
 
         top_feat = self.feature_names_[int(top_idx[0])]
+        sc_conds = [
+            {"feature": self.feature_names_[int(i)], "value": round(float(x_raw[0, int(i)]), 4), "op": "points",
+             "threshold": None, "points": round(float(contribs[int(i)]), 3), "role": "driver"}
+            for i in top_idx
+        ]
         return WhiteBoxDecision(
             label_25=final_25,
             label_tier1=final_t1,
@@ -555,6 +624,10 @@ class CalibratedScorecardEscalator:
             thresholds_used=self.thresholds_,
             counterfactual=f"Scorecard probability margin to cutoff: {prob - self.min_prob_cutoff_:+.3f} (top driver: {top_feat}).",
             top_shap_features=top_shap,
+            rule_id=f"scorecard_{pred_cls}",
+            conditions=sc_conds,
+            counterfactual_conditions=[{"feature": "scorecard_probability", "value": round(prob, 4), "op": "<",
+                                        "threshold": round(self.min_prob_cutoff_, 4), "role": "flip"}],
         )
 
 
@@ -666,10 +739,14 @@ class PrototypeCaseMatcherEscalator:
         trace = [
             f"PROTOTYPE MATCH: closest='{best_cls}' (dist={d1:.2f}) vs runner-up='{second_cls}' (dist={d2:.2f}, ratio={ratio:.2f} vs thr={self.min_margin_ratio_:.2f})."
         ]
+        proto_raw = self.scaler.inverse_transform(self.prototypes_[best_cls].reshape(1, -1))[0]
+        cm_conds: List[Dict[str, Any]] = []
         for idx in match_idx:
             trace.append(
                 f"  Matching channel {self.feature_names_[int(idx)]}: delta={deltas[int(idx)]:.2f} std"
             )
+            cm_conds.append({"feature": self.feature_names_[int(idx)], "value": round(float(x_raw[0, int(idx)]), 4),
+                             "op": "near", "threshold": round(float(proto_raw[int(idx)]), 4), "role": "match"})
 
         if ratio >= self.min_margin_ratio_ and best_cls != base_label_25:
             mode = "override"
@@ -689,4 +766,9 @@ class PrototypeCaseMatcherEscalator:
             thresholds_used=self.thresholds_,
             counterfactual=f"Would flip if d('{second_cls}')/d('{best_cls}') fell below {self.min_margin_ratio_:.2f} (current {ratio:.2f}).",
             top_shap_features=top_shap,
+            rule_id=f"prototype_{best_cls}",
+            conditions=cm_conds,
+            counterfactual_conditions=[{"feature": "prototype_margin_ratio", "value": round(ratio, 4), "op": "<",
+                                        "threshold": round(self.min_margin_ratio_, 4), "role": "flip",
+                                        "runner_up": second_cls}],
         )
