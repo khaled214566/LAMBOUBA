@@ -1,0 +1,786 @@
+{
+  "episode_id": "EP-MS212-TN-0015-01433",
+  "meter_id": "MS212-TN-0015",
+  "timestamp": "2026-11-14T14:18:00+00:00",
+  "technician": {
+    "lang": "en",
+    "verdict": {
+      "label_25": "overcurrent",
+      "name": "Overcurrent",
+      "tier1": "EQUIPMENT_FAULT",
+      "tier1_name": "Equipment fault",
+      "confidence": 0.6897,
+      "confidence_words": "Possible, verify on site"
+    },
+    "summary": "MS212-TN-0015: Overcurrent (Equipment fault), possible, verify on site (69 %). Visit: within 24 hours.",
+    "severity": {
+      "safety": "high",
+      "revenue": "none",
+      "customer": "medium",
+      "urgency": "within_24h",
+      "urgency_text": "Within 24 hours",
+      "revenue_estimate": null,
+      "theft_note": null,
+      "raised_because": [
+        "current reached 84 A, above the 60 A meter rating"
+      ]
+    },
+    "narrative": {
+      "cause": "Current above the meter's 60 A rating: overload or short circuit downstream.",
+      "signature": "Phase current 72\u201385 A.",
+      "evidence": "On this meter, metered power (15-min avg): 3.24 kW (expected 9.11 kW, implied by the neutral current); neutral vs. phase current: 45.0 A vs. 16.0 A (\u00d72.81) (expected about equal (\u00d70.8\u20131.25)).",
+      "impact": "Heating of the meter and cables, fire risk."
+    },
+    "decision": {
+      "decided_by": "AI model (XGBoost)",
+      "headline": "The AI model answered Overcurrent (69 %). The verification tree leaned elsewhere but was not sure enough to change it.",
+      "rule_line": "The verification tree checked 5 readings, in this order:",
+      "steps": [
+        "Supply voltage now was 216.9 V, at or below the limit of 248.4 V.",
+        "AI said cover tamper: No.",
+        "Line/load reversal (15 min): No.",
+        "AI said normal: No.",
+        "AI said metering error: No."
+      ],
+      "ai_first_answer": "overcurrent",
+      "ai_first_confidence": 0.6897
+    },
+    "key_readings": [
+      {
+        "key": "power_balance",
+        "reading": "Metered power (15-min avg)",
+        "measured": "3.24 kW",
+        "expected": "9.11 kW, implied by the neutral current",
+        "status": "abnormal",
+        "note": "gap -5.87 kW (-64 %)"
+      },
+      {
+        "key": "neutral_ratio",
+        "reading": "Neutral vs. phase current",
+        "measured": "45.0 A vs. 16.0 A (\u00d72.81)",
+        "expected": "about equal (\u00d70.8\u20131.25)",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "current_rating",
+        "reading": "Highest current in window",
+        "measured": "83.7 A",
+        "expected": "\u2264 60 A (MS212 5(60) A)",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "persistence",
+        "reading": "Power-gap persistence score",
+        "measured": "3.70 \u03c3",
+        "expected": "below 2.52 \u03c3 (alarm line)",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "diagnostic",
+        "reading": "Meter self-diagnostic",
+        "measured": "7 of 15 minutes not OK",
+        "expected": "all OK",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "voltage",
+        "reading": "Supply voltage",
+        "measured": "216.9 V",
+        "expected": "207\u2013253 V (\u2248228 V for this distance and load)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "frequency",
+        "reading": "Grid frequency",
+        "measured": "50.01 Hz",
+        "expected": "49.5\u201350.5 Hz",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "sensors",
+        "reading": "Meter tamper / event sensors",
+        "measured": "None found.",
+        "expected": "none active",
+        "status": "ok",
+        "note": ""
+      }
+    ],
+    "evidence": {
+      "for": [
+        {
+          "feature": "neutral_current_A",
+          "name": "Neutral current",
+          "value": "73.77 A",
+          "share": 0.5948
+        },
+        {
+          "feature": "residual_power_kW",
+          "name": "Power gap: metered vs. neutral-implied",
+          "value": "-11.79 kW",
+          "share": 0.2404
+        },
+        {
+          "feature": "neutral_imbalance_ratio",
+          "name": "Neutral / phase current ratio",
+          "value": "4.71 \u00d7",
+          "share": 0.0928
+        },
+        {
+          "feature": "residual_power_roll_mean_15m",
+          "name": "Power gap, 15-min average",
+          "value": "-5.87 kW",
+          "share": 0.0233
+        },
+        {
+          "feature": "auto_diagnostic",
+          "name": "Meter self-diagnostic",
+          "value": "WARNING",
+          "share": 0.0029
+        }
+      ],
+      "against": [
+        {
+          "feature": "derived_q2_kvar",
+          "name": "Reactive power Q2",
+          "value": "1.20 kvar",
+          "share": 0.0193
+        },
+        {
+          "feature": "neutral_imbalance_roll_mean_15m",
+          "name": "Neutral/phase ratio, 15-min average",
+          "value": "2.84 \u00d7",
+          "share": 0.0086
+        },
+        {
+          "feature": "derived_reactive_kvar",
+          "name": "Total reactive power",
+          "value": "1.20 kvar",
+          "share": 0.0054
+        },
+        {
+          "feature": "residual_power_kW_ewma_neg",
+          "name": "Downward power-gap trend",
+          "value": "3.70",
+          "share": 0.0036
+        },
+        {
+          "feature": "derived_export_kW",
+          "name": "Metered export",
+          "value": "3.18 kW",
+          "share": 0.0027
+        }
+      ],
+      "share_for": 0.9542,
+      "share_against": 0.0396,
+      "explains": "Overcurrent",
+      "overruled_note": ""
+    },
+    "why_not": {
+      "alternative": "normal",
+      "alternative_name": "Normal consumption",
+      "intro": "The closest alternative was Normal consumption. The readings that separated the two most:",
+      "lines": [
+        "Neutral current pointed to Overcurrent.",
+        "Power gap: metered vs. neutral-implied pointed to Overcurrent.",
+        "Metered export pointed to Overcurrent."
+      ]
+    },
+    "what_would_flip": [
+      "Without the signal 'AI said cover tamper', the verdict would not be Overcurrent."
+    ],
+    "data_checks": [],
+    "timeline": [
+      {
+        "time": "14:04",
+        "timestamp": "2026-11-14T14:04:00+00:00",
+        "voltage_V": 216.8,
+        "metered_kW": 2.58,
+        "implied_kW": 2.62,
+        "gap_kW": -0.04,
+        "neutral_A": 13.1,
+        "score": 0.99,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:05",
+        "timestamp": "2026-11-14T14:05:00+00:00",
+        "voltage_V": 216.9,
+        "metered_kW": 3.06,
+        "implied_kW": 3.027,
+        "gap_kW": 0.033,
+        "neutral_A": 14.99,
+        "score": 0.37,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:06",
+        "timestamp": "2026-11-14T14:06:00+00:00",
+        "voltage_V": 215.3,
+        "metered_kW": 3.48,
+        "implied_kW": 3.448,
+        "gap_kW": 0.032,
+        "neutral_A": 17.23,
+        "score": 0.61,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:07",
+        "timestamp": "2026-11-14T14:07:00+00:00",
+        "voltage_V": 215.3,
+        "metered_kW": 3.24,
+        "implied_kW": 3.218,
+        "gap_kW": 0.022,
+        "neutral_A": 15.94,
+        "score": 0.66,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:08",
+        "timestamp": "2026-11-14T14:08:00+00:00",
+        "voltage_V": 215.8,
+        "metered_kW": 3.42,
+        "implied_kW": 3.371,
+        "gap_kW": 0.049,
+        "neutral_A": 16.3,
+        "score": 1.01,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:09",
+        "timestamp": "2026-11-14T14:09:00+00:00",
+        "voltage_V": 215.8,
+        "metered_kW": 3.36,
+        "implied_kW": 3.374,
+        "gap_kW": -0.014,
+        "neutral_A": 16.51,
+        "score": 0.55,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:10",
+        "timestamp": "2026-11-14T14:10:00+00:00",
+        "voltage_V": 215.8,
+        "metered_kW": 3.54,
+        "implied_kW": 3.56,
+        "gap_kW": -0.02,
+        "neutral_A": 17.51,
+        "score": 0.34,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:11",
+        "timestamp": "2026-11-14T14:11:00+00:00",
+        "voltage_V": 215.5,
+        "metered_kW": 3.48,
+        "implied_kW": 3.491,
+        "gap_kW": -0.011,
+        "neutral_A": 17.23,
+        "score": 0.37,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "14:12",
+        "timestamp": "2026-11-14T14:12:00+00:00",
+        "voltage_V": 216.3,
+        "metered_kW": 3.18,
+        "implied_kW": 16.932,
+        "gap_kW": -13.752,
+        "neutral_A": 83.67,
+        "score": 1.46,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      },
+      {
+        "time": "14:13",
+        "timestamp": "2026-11-14T14:13:00+00:00",
+        "voltage_V": 216.3,
+        "metered_kW": 3.12,
+        "implied_kW": 15.103,
+        "gap_kW": -11.983,
+        "neutral_A": 74.34,
+        "score": 2.22,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      },
+      {
+        "time": "14:14",
+        "timestamp": "2026-11-14T14:14:00+00:00",
+        "voltage_V": 216.1,
+        "metered_kW": 2.82,
+        "implied_kW": 16.343,
+        "gap_kW": -13.523,
+        "neutral_A": 80.42,
+        "score": 2.75,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      },
+      {
+        "time": "14:15",
+        "timestamp": "2026-11-14T14:15:00+00:00",
+        "voltage_V": 216.1,
+        "metered_kW": 3.36,
+        "implied_kW": 15.963,
+        "gap_kW": -12.603,
+        "neutral_A": 77.59,
+        "score": 3.13,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      },
+      {
+        "time": "14:16",
+        "timestamp": "2026-11-14T14:16:00+00:00",
+        "voltage_V": 216.4,
+        "metered_kW": 3.42,
+        "implied_kW": 16.492,
+        "gap_kW": -13.072,
+        "neutral_A": 82.18,
+        "score": 3.39,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      },
+      {
+        "time": "14:17",
+        "timestamp": "2026-11-14T14:17:00+00:00",
+        "voltage_V": 216.4,
+        "metered_kW": 3.36,
+        "implied_kW": 14.787,
+        "gap_kW": -11.427,
+        "neutral_A": 73.87,
+        "score": 3.57,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      },
+      {
+        "time": "14:18",
+        "timestamp": "2026-11-14T14:18:00+00:00",
+        "voltage_V": 216.9,
+        "metered_kW": 3.18,
+        "implied_kW": 14.97,
+        "gap_kW": -11.79,
+        "neutral_A": 73.77,
+        "score": 3.7,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      }
+    ],
+    "similar_cases": {
+      "neighbors": [
+        {
+          "label_25": "normal",
+          "distance": 5.603,
+          "meter_id": "MS212-TN-0104",
+          "timestamp": "2026-11-21 11:31:00+00:00"
+        },
+        {
+          "label_25": "normal",
+          "distance": 7.445,
+          "meter_id": "MS212-TN-0187",
+          "timestamp": "2026-11-17 14:56:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 9.344,
+          "meter_id": "MS212-TN-0108",
+          "timestamp": "2026-11-15 23:05:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 9.928,
+          "meter_id": "MS212-TN-0038",
+          "timestamp": "2026-11-15 08:34:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 17.066,
+          "meter_id": "MS212-TN-0131",
+          "timestamp": "2026-11-13 16:33:00+00:00"
+        }
+      ],
+      "label_counts": {
+        "normal_capacitive_q4": 3,
+        "normal": 2
+      },
+      "k": 5,
+      "source": "v5 train split episodes (ground-truth labels)",
+      "agree": 0,
+      "counts_named": [
+        {
+          "label": "normal_capacitive_q4",
+          "name": "Normal capacitive load (Q4)",
+          "count": 3
+        },
+        {
+          "label": "normal",
+          "name": "Normal consumption",
+          "count": 2
+        }
+      ],
+      "headline": "0 of the 5 most similar past episodes were confirmed as Overcurrent."
+    },
+    "checklist": {
+      "tools": "Clamp meter, multimeter / voltage tester, MS212 optical probe + HHU, seal kit, camera",
+      "safety_note": "Hot terminals: use thermal camera if available. Live LV work: insulated gloves and tools, voltage tester checked before and after use, never open the main seal without a witness.",
+      "steps": [
+        {
+          "text": "Clamp the phase current.",
+          "expect": "\u2264 60 A"
+        },
+        {
+          "text": "Check terminal block for heat damage (discoloured plastic).",
+          "expect": ""
+        },
+        {
+          "text": "Check the customer breaker rating matches the contract.",
+          "expect": ""
+        }
+      ]
+    },
+    "ewma_h": 2.521
+  },
+  "section_1_verdict": {
+    "final_label_25": "overcurrent",
+    "final_label_tier1": "EQUIPMENT_FAULT",
+    "severity": "HIGH (Equipment Fault)",
+    "decision_mode": "abstain_keep_baseline",
+    "confidence": 0.6897,
+    "architecture_name": "option_2_decision_tree",
+    "baseline_b_ewma": {
+      "pred_label_25": "overcurrent",
+      "pred_label_tier1": "EQUIPMENT_FAULT",
+      "tier1_confidence": 0.99901907944691,
+      "label_25_confidence": 0.6896710991859436
+    },
+    "triggers": [
+      "low_confidence"
+    ]
+  },
+  "section_2_why_classified": {
+    "whitebox_trace": [
+      "SPLIT: voltage_V_now (216.9000) <= 248.4500",
+      "SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
+      "SPLIT: flag_io_swap_any_15m (0.0000) <= 0.5000",
+      "SPLIT: b_is_normal (0.0000) <= 0.5000",
+      "SPLIT: b_is_drift_bias (0.0000) <= 0.5000",
+      "LEAF: predict 'neutral_current_imbalance' with purity=0.26 (n=669 training episodes)."
+    ],
+    "rule_id": "leaf_5",
+    "conditions": [
+      {
+        "feature": "voltage_V_now",
+        "value": 216.9,
+        "op": "<=",
+        "threshold": 248.45,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_cover_tamper",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "flag_io_swap_any_15m",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_normal",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_drift_bias",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      }
+    ],
+    "tree_path_attributions": [],
+    "top_shap_features": [
+      {
+        "feature": "neutral_current_A",
+        "domain": "Neutral & Current",
+        "value": 73.77,
+        "shap_contribution": 6.6169
+      },
+      {
+        "feature": "residual_power_kW",
+        "domain": "Power & Load Residuals",
+        "value": -11.7903,
+        "shap_contribution": 2.6744
+      },
+      {
+        "feature": "neutral_imbalance_ratio",
+        "domain": "Neutral & Current",
+        "value": 4.7076,
+        "shap_contribution": 1.0319
+      },
+      {
+        "feature": "residual_power_roll_mean_15m",
+        "domain": "Power & Load Residuals",
+        "value": -5.8733,
+        "shap_contribution": 0.259
+      },
+      {
+        "feature": "derived_q2_kvar",
+        "domain": "Context & Telemetry",
+        "value": 1.2,
+        "shap_contribution": -0.2144
+      }
+    ],
+    "domain_shap_breakdown": [
+      {
+        "domain": "Neutral & Current",
+        "shap_sum": 7.5559
+      },
+      {
+        "domain": "Power & Load Residuals",
+        "shap_sum": 2.8487
+      },
+      {
+        "domain": "Context & Telemetry",
+        "shap_sum": -0.234
+      },
+      {
+        "domain": "EWMA Drift & Persistence",
+        "shap_sum": -0.041
+      },
+      {
+        "domain": "Hardware Tamper & Diagnostics",
+        "shap_sum": 0.0318
+      },
+      {
+        "domain": "Voltage & Frequency",
+        "shap_sum": 0.0015
+      }
+    ],
+    "contrastive_target": "normal",
+    "contrastive_drivers": [
+      {
+        "feature": "neutral_current_A",
+        "domain": "Neutral & Current",
+        "contrastive_shap": 6.6016
+      },
+      {
+        "feature": "residual_power_kW",
+        "domain": "Power & Load Residuals",
+        "contrastive_shap": 3.5357
+      },
+      {
+        "feature": "derived_export_kW",
+        "domain": "Power & Load Residuals",
+        "contrastive_shap": 3.4175
+      },
+      {
+        "feature": "neutral_imbalance_ratio",
+        "domain": "Neutral & Current",
+        "contrastive_shap": 1.2002
+      },
+      {
+        "feature": "neutral_imbalance_ratio_monitoring_score",
+        "domain": "EWMA Drift & Persistence",
+        "contrastive_shap": 0.8645
+      }
+    ],
+    "additivity_error": 1.24e-05
+  },
+  "section_3_why_thresholds": [
+    {
+      "name": "tree_max_depth",
+      "source_type": "hybrid_spec_and_val",
+      "formula": "max_depth=5, min_samples_leaf=20",
+      "value": 5.0,
+      "observed_far_on_val": null,
+      "justification": "Caps rule depth to <=5 splits so every classification is human-readable in seconds."
+    },
+    {
+      "name": "min_override_purity",
+      "source_type": "val_calibrated",
+      "formula": "min leaf purity on val s.t. NORMAL override FAR <= 0.005",
+      "value": 0.75,
+      "observed_far_on_val": 0.0297,
+      "justification": "Requires sufficient leaf class purity before overriding B_ewma."
+    }
+  ],
+  "section_4_causal_timeline_15m": [
+    {
+      "timestamp": "2026-11-14T14:04:00+00:00",
+      "voltage_V": 216.8,
+      "residual_power_kW": -0.0398,
+      "ewma_pwr_score": 0.987,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:05:00+00:00",
+      "voltage_V": 216.9,
+      "residual_power_kW": 0.0331,
+      "ewma_pwr_score": 0.367,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:06:00+00:00",
+      "voltage_V": 215.3,
+      "residual_power_kW": 0.0316,
+      "ewma_pwr_score": 0.607,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:07:00+00:00",
+      "voltage_V": 215.3,
+      "residual_power_kW": 0.0218,
+      "ewma_pwr_score": 0.665,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:08:00+00:00",
+      "voltage_V": 215.8,
+      "residual_power_kW": 0.0492,
+      "ewma_pwr_score": 1.013,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:09:00+00:00",
+      "voltage_V": 215.8,
+      "residual_power_kW": -0.014,
+      "ewma_pwr_score": 0.549,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:10:00+00:00",
+      "voltage_V": 215.8,
+      "residual_power_kW": -0.0199,
+      "ewma_pwr_score": 0.339,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:11:00+00:00",
+      "voltage_V": 215.5,
+      "residual_power_kW": -0.0113,
+      "ewma_pwr_score": 0.367,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:12:00+00:00",
+      "voltage_V": 216.3,
+      "residual_power_kW": -13.7524,
+      "ewma_pwr_score": 1.457,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:13:00+00:00",
+      "voltage_V": 216.3,
+      "residual_power_kW": -11.9831,
+      "ewma_pwr_score": 2.22,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:14:00+00:00",
+      "voltage_V": 216.1,
+      "residual_power_kW": -13.5226,
+      "ewma_pwr_score": 2.754,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:15:00+00:00",
+      "voltage_V": 216.1,
+      "residual_power_kW": -12.6029,
+      "ewma_pwr_score": 3.128,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:16:00+00:00",
+      "voltage_V": 216.4,
+      "residual_power_kW": -13.0718,
+      "ewma_pwr_score": 3.389,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:17:00+00:00",
+      "voltage_V": 216.4,
+      "residual_power_kW": -11.4269,
+      "ewma_pwr_score": 3.573,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-14T14:18:00+00:00",
+      "voltage_V": 216.9,
+      "residual_power_kW": -11.7903,
+      "ewma_pwr_score": 3.701,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    }
+  ],
+  "section_5_counterfactual_margin": "Tightest split boundary: b_is_cover_tamper crossing 0.5000 (current 0.0000, delta 0.5000).",
+  "section_6_field_checklist": [
+    "Clamp the phase current.",
+    "Check terminal block for heat damage (discoloured plastic).",
+    "Check the customer breaker rating matches the contract."
+  ],
+  "engine_note": "MS212-TN-0015 @ 2026-11-14T14:18:00+00:00: overcurrent (EQUIPMENT_FAULT) [abstain_keep_baseline, conf=0.69] \u2014 SPLIT: voltage_V_now (216.9000) <= 248.4500",
+  "executive_note": "MS212-TN-0015: Overcurrent (Equipment fault), possible, verify on site (69 %). Visit: within 24 hours.",
+  "llm_polished": false
+}

@@ -50,7 +50,7 @@ from src.geo.placement import (
     neighborhood_polygons,
     place_meters,
     quarters_from_osm,
-    substation_feature,
+    substation_features,
 )
 from src.geo.status import (
     OPERATIONAL_DATE,
@@ -82,6 +82,14 @@ DATASETS: Dict[str, Dict[str, Any]] = {
         "processed_dir": PROJECT_ROOT / "data" / "v4" / "processed",
         "operational_date": "2026-11-26",
         "detector": "hybrid_xgb_ewma_v4",
+    },
+    "v5": {
+        "label": "200 meters, 2 substations, 12 feeders, 14 days (hidden root causes)",
+        "registry": PROJECT_ROOT / "data" / "v5" / "telemetry.parquet",
+        "processed_dir": PROJECT_ROOT / "data" / "v5" / "processed",
+        "operational_date": "2026-11-26",
+        "detector": "hybrid_xgb_ewma_v5",
+        "two_substations": True,
     },
 }
 
@@ -120,6 +128,10 @@ def load_registry(parquet_path: Optional[Path] = None) -> List[Dict[str, Any]]:
             "meter_id", "feeder_id", "phase",
             "distance_from_transformer_m", "household_type", "comm_channel",
         ]
+        import pyarrow.parquet as pq
+
+        present = set(pq.ParquetFile(parquet_path).schema_arrow.names)
+        cols += [c for c in ("substation_id", "segment_id", "dcu_id") if c in present]
         reg = (
             pd.read_parquet(parquet_path, columns=cols)
             .drop_duplicates("meter_id")
@@ -246,10 +258,11 @@ def run_build(refresh_osm: bool = False, with_status: bool = True,
 
     # ── Projection of the real electrical topology ───────────────────────────
     registry = load_registry(spec["registry"])
-    meters = place_meters(registry, centroids, quarters)
-    feeders = feeder_routes(meters)
+    anchors = geo_config.SUBSTATION_ANCHORS if spec.get("two_substations") else None
+    meters = place_meters(registry, centroids, quarters, anchors=anchors)
+    feeders = feeder_routes(meters, anchors=anchors)
     hoods = neighborhood_polygons(meters, quarters, centroids)
-    substation = substation_feature()
+    substation = substation_features(anchors)
 
     snapped = sum(
         1 for f in meters["features"]
@@ -289,6 +302,7 @@ def run_build(refresh_osm: bool = False, with_status: bool = True,
             "utility": geo_config.UTILITY,
             "center": [geo_config.CITY_CENTER_LON, geo_config.CITY_CENTER_LAT],
             "substation": [geo_config.SUBSTATION_LON, geo_config.SUBSTATION_LAT],
+            "substations": {k: list(v) for k, v in (anchors or {}).items()} or None,
             "geocoded_via": "OpenStreetMap Nominatim (place=city)",
         },
         "crs": geo_config.CRS,
@@ -335,7 +349,7 @@ def run_build(refresh_osm: bool = False, with_status: bool = True,
             },
             "substation": {
                 "file": geo_config.SUBSTATION_PATH.name,
-                "features": 1,
+                "features": len(substation["features"]),
                 "geometry_provenance": geo_config.PROVENANCE_SYNTHETIC,
             },
             "status": {
@@ -366,8 +380,8 @@ def main() -> None:
     p.add_argument("--no-status", action="store_true", help="skip the detector pass")
     p.add_argument("--detector", default=None,
                    help="bundle under models/ (default: the dataset's own)")
-    p.add_argument("--dataset", default="v3", choices=sorted(DATASETS),
-                   help="which partitioned run to project (default v3)")
+    p.add_argument("--dataset", default="v5", choices=sorted(DATASETS),
+                   help="which partitioned run to project (default v5)")
     p.add_argument("--out-dir", type=Path, default=None,
                    help="write the bundle here instead of data/geo")
     p.add_argument("--k", type=int, default=2)

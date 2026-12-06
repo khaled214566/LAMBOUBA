@@ -286,6 +286,56 @@ python -m http.server 8777
 
 Then open <http://127.0.0.1:8777/web/>.
 
+### v5: hidden root causes and the root-cause investigator
+
+v5 builds the data from the cause up. 28 hidden root causes across six anomaly
+families drive the simulation, on 2 substations × 6 feeders with cable
+segments and DCUs. About 15 % of the events are traps. The answer key
+(`data/v5/answer_key/`) is never read by the tools or the investigator.
+
+```powershell
+python -m src.data_gen.v5.generate --output-dir data/v5
+```
+
+```powershell
+python -m src.data.partition_v5
+```
+
+```powershell
+python -m src.models.train_v5
+```
+
+```powershell
+python -m src.models.evaluate_episodes --processed-dir data/v5/processed --model-dir hybrid_xgb_ewma_v5 --report reports/episode_level_comparison_v5.json
+```
+
+```powershell
+python -m src.models.build_report_bundle --dataset v5
+```
+
+```powershell
+python -m src.rootcause.evaluate --build-eval-set
+```
+
+```powershell
+python -m src.geo.build --dataset v5
+```
+
+```powershell
+python -m src.geo.serve
+```
+
+`partition_v5` holds out whole cable segments (20 %) for the spatial test. In the
+console, every episode in one of the six families gets a **Generate root
+cause** button. The server calls Groq only on that click, and only when the
+`GROQ_API_KEY` environment variable is set. Without the key, the rule baseline
+answers and is labelled as such. Results are cached in `data/v5/llm_cache/`.
+To record the six showcase runs (capped; the key must be set):
+
+```powershell
+python -m src.rootcause.showcase
+```
+
 ### Tests
 
 ```powershell

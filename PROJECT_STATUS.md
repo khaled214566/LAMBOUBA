@@ -25,7 +25,7 @@ The current detector (`models/hybrid_xgb_ewma_v4/`) is scored on 36 meters it ne
 
 Four classes are below 99% F1. Section 5 explains why, and why the current dataset puts a hard limit on them.
 
-All 127 tests pass (`python -m pytest`, 55 s).
+All 250 tests pass (`python -m pytest`, 2 min 33 s).
 
 ---
 
@@ -33,6 +33,9 @@ All 127 tests pass (`python -m pytest`, 55 s).
 
 | Date / commit | Update |
 |---|---|
+| `feat/v5-root-cause` | **v5 dataset with hidden root causes**: 28 causes in 6 families drive the simulation on 2 substations × 6 feeders, with segments, DCUs, assets, customers, maintenance, DCU logs and weather. About 15 % of events are traps. The answer key is never read by the tools. |
+| `feat/v5-root-cause` | **Root-cause investigator**: a rule baseline and a Groq tool-using LLM that runs only on a click. It checks that every number it cites appears in a tool output, falls back to the rule baseline, and adds a "Likely root cause" section to the EN/FR/AR report and a console button. |
+| `feat/v5-root-cause` | **Cover-tamper flags latch** for the whole episode in v5: cover-tamper F1 rose from 0.87–0.90 to 0.979. |
 | `c6bed46` | **v4 dataset**: 4,032,000 rows (8× v3), 200 meters, 12 feeders, 14 days, about 15,500 anomaly episodes, all 25 classes. |
 | `c6bed46` | **Generator determinism fixed.** 30 `np.random.*` calls used the unseeded global state. All now use a seeded `Generator`, so seed 42 reproduces the dataset byte for byte. |
 | `c6bed46` | **Detector retrained on v4** (`models/hybrid_xgb_ewma_v4/`). Tier-2 macro-F1 on unseen meters rose from 0.9579 to **0.9756**. |
@@ -125,6 +128,52 @@ On the console's operational day (2026-11-26), **1,113 of 1,132** ground-truth e
 - Rescoring v4 on v3's mix of episode lengths puts about **60%** of the `meter_drift` gain on the easier episodes and **40%** on the model itself.
 - v4 still detects drift sooner than v3 at every point after an episode starts.
 
+### 3.4 v5: detector and root-cause baseline
+
+The v5 detector (`models/hybrid_xgb_ewma_v5/`) uses the v4 recipe on v5 data. Its spatial test holds out whole cable segments (44 meters), not single meters.
+
+| Split | Model | Tier-1 macro-F1 | Tier-2 macro-F1 | Normal false-alarm rate |
+|---|---|---|---|---|
+| `test_temporal` | v4 on v4 | 0.9836 | 0.9670 | 0.24% |
+| `test_temporal` | **v5 on v5** | **0.9866** | **0.9784** | 0.27% |
+| `test_spatial` | v4 on v4 | 0.9867 | 0.9756 | 0.24% |
+| `test_spatial` | **v5 on v5** | 0.9844 | **0.9784** | 0.38% |
+
+| Class (val F1) | v4 | v5 (latched flags) |
+|---|---|---|
+| `tamper_top_cover` | 87.4% | **97.9%** |
+| `tamper_terminal_cover` | 89.5% | **97.9%** |
+
+**Rule-baseline root-cause accuracy** on the fixed eval set: 200 cause events from the test splits, 30 of them traps, each investigated at one representative meter (`data/v5/root_cause_eval_set.json`, `reports/root_cause_eval_v5.html`):
+
+| Metric | Value |
+|---|---|
+| Top-1, true cause named | **66.5%** |
+| Top-2, true cause is the answer or the runner-up | 87.0% |
+| Chance (1 of k+1 candidates) | 17.9% |
+| Majority cause per family | 29.5% |
+| Traps (30) top-1 | 63.3% |
+| "Family looks wrong" raised when the family was right | 0.5% |
+
+| Family | n | Top-1 | Chance |
+|---|---|---|---|
+| F1 device fault | 52 | 61.5% | 16.7% |
+| F2 drift / bias | 48 | 60.4% | 16.7% |
+| F3 over/undervoltage | 13 | 84.6% | 16.7% |
+| F4 power cut | 15 | 100% | 16.7% |
+| F5 dropout / missing data | 31 | 80.6% | 20.0% |
+| F6 magnetic tamper | 41 | 51.2% | 20.0% |
+
+**The classifier never got the family wrong in the eval set.** The detector labelled all 4 eligible cross-family traps (a power cut whose comms also drop) as `power_cut`, which is correct. So the "classifier family wrong" group is empty, and mismatch detection is not measured by the eval.
+
+As a labelled **counterfactual** (not the eval metric), the rule baseline was told `dropout` on all 12 cross-family events:
+- It answered "family looks wrong" on 12 of 12, with F4 suggested each time.
+- On 40 genuine F5 events it raised no false alarm.
+
+Of the 731 eligible events, 102 got a detector prediction outside the six families (for example `normal`). Those cannot be investigated and are counted separately.
+
+**LLM showcase:** `python -m src.rootcause.showcase` records 6 real Groq investigations next to the rule baseline. It needs `GROQ_API_KEY` in the environment and has not been run yet. It is a demonstration only; six runs support no accuracy claim.
+
 ### 3.3 White-box escalation (v3 detector, unseen meters)
 
 | Option | Tier-2 macro-F1 | Targeted-class F1 | Normal false-alarm rate | Escalated rows | Overridden rows |
@@ -180,7 +229,7 @@ Changing the generator (step 2) changes the test, so report it openly as a new d
 
 | Priority | Objective |
 |---|---|
-| 1 | Make cover-tamper flags latch for the whole episode (v5 data) and re-score; target ≥ 99% on all 25 classes, per row or per episode. |
+| 1 | ~~Make cover-tamper flags latch (v5)~~ done: 97.9% F1. Next: run the 6-episode Groq showcase and compare it with the rule baseline. |
 | 2 | Report per-episode results for all 25 classes, not only drift, bias and mismatch. |
 | 3 | Rebuild the white-box escalation layer on the v4 detector. Deploy an escalator only if it beats the base detector on `val`, and enforce the ≤ 0.5% false-alarm budget in code. |
 | 4 | Improve `meter_drift`: longer-window trend features and a CUSUM drift channel next to EWMA. Measure detection delay. |

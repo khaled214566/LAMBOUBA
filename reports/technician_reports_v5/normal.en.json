@@ -1,0 +1,477 @@
+{
+  "episode_id": "EP-MS212-TN-0006-00001",
+  "meter_id": "MS212-TN-0006",
+  "timestamp": "2026-11-13T00:00:00+00:00",
+  "technician": {
+    "lang": "en",
+    "verdict": {
+      "label_25": "normal",
+      "name": "Normal consumption",
+      "tier1": "NORMAL",
+      "tier1_name": "Normal",
+      "confidence": 0.8044,
+      "confidence_words": "Likely"
+    },
+    "summary": "MS212-TN-0006: Normal consumption (Normal), likely (80 %). Visit: no visit needed.",
+    "severity": {
+      "safety": "none",
+      "revenue": "none",
+      "customer": "none",
+      "urgency": "none",
+      "urgency_text": "No visit needed",
+      "revenue_estimate": null,
+      "theft_note": null,
+      "raised_because": []
+    },
+    "narrative": {
+      "cause": "The meter and supply behave as expected.",
+      "signature": "Voltage in band, metered power consistent with the neutral current, no sensor alarms.",
+      "evidence": "However, within the last 15 minutes: metered power (15-min avg): 0.00 kW (expected 2.03 kW, implied by the neutral current).",
+      "impact": "None."
+    },
+    "decision": {
+      "decided_by": "AI model (XGBoost)",
+      "headline": "The AI model answered Normal consumption (80 %). The verification tree leaned elsewhere but was not sure enough to change it.",
+      "rule_line": "The verification tree checked 5 readings, in this order:",
+      "steps": [
+        "Supply voltage now was 207.4 V, at or below the limit of 248.4 V.",
+        "AI said cover tamper: No.",
+        "Line/load reversal (15 min): No.",
+        "AI said normal: Yes.",
+        "AI confidence in exact class was 80 %, at or below the limit of 99 %."
+      ],
+      "ai_first_answer": "normal",
+      "ai_first_confidence": 0.8044
+    },
+    "key_readings": [
+      {
+        "key": "power_balance",
+        "reading": "Metered power (15-min avg)",
+        "measured": "0.00 kW",
+        "expected": "2.03 kW, implied by the neutral current",
+        "status": "abnormal",
+        "note": "gap -2.03 kW (-100 %)"
+      },
+      {
+        "key": "voltage",
+        "reading": "Supply voltage",
+        "measured": "207.4 V",
+        "expected": "207\u2013253 V (\u2248230 V for this distance and load)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "neutral_ratio",
+        "reading": "Neutral vs. phase current",
+        "measured": "9.8 A vs. 0.0 A (\u00d797.70)",
+        "expected": "about equal (\u00d70.8\u20131.25)",
+        "status": "ok",
+        "note": "phase current too small to judge"
+      },
+      {
+        "key": "current_rating",
+        "reading": "Highest current in window",
+        "measured": "9.8 A",
+        "expected": "\u2264 60 A (MS212 5(60) A)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "frequency",
+        "reading": "Grid frequency",
+        "measured": "50.02 Hz",
+        "expected": "49.5\u201350.5 Hz",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "persistence",
+        "reading": "Power-gap persistence score",
+        "measured": "0.00 \u03c3",
+        "expected": "below 2.52 \u03c3 (alarm line)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "sensors",
+        "reading": "Meter tamper / event sensors",
+        "measured": "None found.",
+        "expected": "none active",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "diagnostic",
+        "reading": "Meter self-diagnostic",
+        "measured": "0 of 1 minutes not OK",
+        "expected": "all OK",
+        "status": "ok",
+        "note": ""
+      }
+    ],
+    "evidence": {
+      "for": [
+        {
+          "feature": "derived_reactive_kvar",
+          "name": "Total reactive power",
+          "value": "0.00 kvar",
+          "share": 0.1167
+        },
+        {
+          "feature": "neutral_imbalance_ratio_monitoring_score",
+          "name": "Neutral-ratio persistence score",
+          "value": "0.00 \u03c3",
+          "share": 0.0863
+        },
+        {
+          "feature": "residual_power_kW_monitoring_score",
+          "name": "Power-gap persistence score",
+          "value": "0.00 \u03c3",
+          "share": 0.0579
+        },
+        {
+          "feature": "derived_export_kW",
+          "name": "Metered export",
+          "value": "0.00 kW",
+          "share": 0.0462
+        },
+        {
+          "feature": "neutral_current_A",
+          "name": "Neutral current",
+          "value": "9.77 A",
+          "share": 0.0351
+        }
+      ],
+      "against": [
+        {
+          "feature": "derived_load_kW",
+          "name": "Metered consumption (import)",
+          "value": "0.00 kW",
+          "share": 0.1686
+        },
+        {
+          "feature": "derived_q1_kvar",
+          "name": "Reactive power Q1 (inductive import)",
+          "value": "0.00 kvar",
+          "share": 0.12
+        },
+        {
+          "feature": "residual_power_kW",
+          "name": "Power gap: metered vs. neutral-implied",
+          "value": "-2.03 kW",
+          "share": 0.067
+        },
+        {
+          "feature": "load_roll_mean_15m",
+          "name": "Consumption, 15-min average",
+          "value": "0.00 kW",
+          "share": 0.0114
+        },
+        {
+          "feature": "voltage_V",
+          "name": "Supply voltage",
+          "value": "207.4 V",
+          "share": 0.0073
+        }
+      ],
+      "share_for": 0.3422,
+      "share_against": 0.3743,
+      "explains": "Normal consumption",
+      "overruled_note": ""
+    },
+    "why_not": null,
+    "what_would_flip": [
+      "If AI confidence in exact class had been above 99 % (it was 80 %), the verdict would change."
+    ],
+    "data_checks": [
+      {
+        "level": "warning",
+        "text": "The verdict is normal for this minute, but the last 15 minutes show: power gap -2.03 kW. An episode may have just ended or be starting; review the meter's episodes before closing."
+      }
+    ],
+    "timeline": [
+      {
+        "time": "00:00",
+        "timestamp": "2026-11-13T00:00:00+00:00",
+        "voltage_V": 207.4,
+        "metered_kW": 0.0,
+        "implied_kW": 2.026,
+        "gap_kW": -2.026,
+        "neutral_A": 9.77,
+        "score": 0.0,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      }
+    ],
+    "similar_cases": {
+      "neighbors": [
+        {
+          "label_25": "normal",
+          "distance": 2.758,
+          "meter_id": "MS212-TN-0072",
+          "timestamp": "2026-11-13 00:00:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 2.947,
+          "meter_id": "MS212-TN-0129",
+          "timestamp": "2026-11-13 00:00:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 3.116,
+          "meter_id": "MS212-TN-0165",
+          "timestamp": "2026-11-13 00:00:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 3.363,
+          "meter_id": "MS212-TN-0099",
+          "timestamp": "2026-11-13 00:00:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 3.428,
+          "meter_id": "MS212-TN-0078",
+          "timestamp": "2026-11-13 00:00:00+00:00"
+        }
+      ],
+      "label_counts": {
+        "normal_capacitive_q4": 4,
+        "normal": 1
+      },
+      "k": 5,
+      "source": "v5 train split episodes (ground-truth labels)",
+      "agree": 1,
+      "counts_named": [
+        {
+          "label": "normal_capacitive_q4",
+          "name": "Normal capacitive load (Q4)",
+          "count": 4
+        },
+        {
+          "label": "normal",
+          "name": "Normal consumption",
+          "count": 1
+        }
+      ],
+      "headline": "1 of the 5 most similar past episodes were confirmed as Normal consumption."
+    },
+    "checklist": {
+      "tools": "Clamp meter, multimeter / voltage tester, MS212 optical probe + HHU, seal kit, camera",
+      "safety_note": "",
+      "steps": [
+        {
+          "text": "No field visit needed. The alert was cleared by verification.",
+          "expect": ""
+        }
+      ]
+    },
+    "ewma_h": 2.521
+  },
+  "section_1_verdict": {
+    "final_label_25": "normal",
+    "final_label_tier1": "NORMAL",
+    "severity": "LOW (Cleared / Normal)",
+    "decision_mode": "abstain_keep_baseline",
+    "confidence": 0.8044,
+    "architecture_name": "option_2_decision_tree",
+    "baseline_b_ewma": {
+      "pred_label_25": "normal",
+      "pred_label_tier1": "NORMAL",
+      "tier1_confidence": 0.9888417063048109,
+      "label_25_confidence": 0.8044382333755493
+    },
+    "triggers": [
+      "low_confidence"
+    ]
+  },
+  "section_2_why_classified": {
+    "whitebox_trace": [
+      "SPLIT: voltage_V_now (207.4000) <= 248.4500",
+      "SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
+      "SPLIT: flag_io_swap_any_15m (0.0000) <= 0.5000",
+      "SPLIT: b_is_normal (1.0000) > 0.5000",
+      "SPLIT: b_label25_conf (0.8044) <= 0.9860",
+      "LEAF: predict 'normal_export_q3' with purity=0.30 (n=42067 training episodes)."
+    ],
+    "rule_id": "leaf_8",
+    "conditions": [
+      {
+        "feature": "voltage_V_now",
+        "value": 207.4,
+        "op": "<=",
+        "threshold": 248.45,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_cover_tamper",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "flag_io_swap_any_15m",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_normal",
+        "value": 1.0,
+        "op": ">",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_label25_conf",
+        "value": 0.8044,
+        "op": "<=",
+        "threshold": 0.986,
+        "role": "split"
+      }
+    ],
+    "tree_path_attributions": [
+      {
+        "step": 1,
+        "feature": "voltage_V_now",
+        "domain": "Voltage & Frequency",
+        "value": 207.4,
+        "condition": "<= 248.4500",
+        "prob_delta": 0.004748
+      },
+      {
+        "step": 2,
+        "feature": "b_is_cover_tamper",
+        "domain": "Fast-Path Confidence Context",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.009955
+      },
+      {
+        "step": 3,
+        "feature": "flag_io_swap_any_15m",
+        "domain": "Hardware Tamper & Diagnostics",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.006357
+      },
+      {
+        "step": 4,
+        "feature": "b_is_normal",
+        "domain": "Fast-Path Confidence Context",
+        "value": 1.0,
+        "condition": "> 0.5000",
+        "prob_delta": 0.137518
+      },
+      {
+        "step": 5,
+        "feature": "b_label25_conf",
+        "domain": "Fast-Path Confidence Context",
+        "value": 0.8044,
+        "condition": "<= 0.9860",
+        "prob_delta": -0.042248
+      }
+    ],
+    "top_shap_features": [
+      {
+        "feature": "derived_load_kW",
+        "domain": "Power & Load Residuals",
+        "value": 0.0,
+        "shap_contribution": -1.2552
+      },
+      {
+        "feature": "derived_q1_kvar",
+        "domain": "Context & Telemetry",
+        "value": 0.0,
+        "shap_contribution": -0.8933
+      },
+      {
+        "feature": "derived_reactive_kvar",
+        "domain": "Power & Load Residuals",
+        "value": 0.0,
+        "shap_contribution": 0.8688
+      },
+      {
+        "feature": "neutral_imbalance_ratio_monitoring_score",
+        "domain": "EWMA Drift & Persistence",
+        "value": 0.0,
+        "shap_contribution": 0.6424
+      },
+      {
+        "feature": "residual_power_kW",
+        "domain": "Power & Load Residuals",
+        "value": -2.0263,
+        "shap_contribution": -0.4992
+      }
+    ],
+    "domain_shap_breakdown": [
+      {
+        "domain": "EWMA Drift & Persistence",
+        "shap_sum": 1.7096
+      },
+      {
+        "domain": "Neutral & Current",
+        "shap_sum": 0.5816
+      },
+      {
+        "domain": "Context & Telemetry",
+        "shap_sum": -0.4754
+      },
+      {
+        "domain": "Power & Load Residuals",
+        "shap_sum": -0.4552
+      },
+      {
+        "domain": "Hardware Tamper & Diagnostics",
+        "shap_sum": 0.172
+      },
+      {
+        "domain": "Voltage & Frequency",
+        "shap_sum": 0.1485
+      }
+    ],
+    "contrastive_target": null,
+    "contrastive_drivers": [],
+    "additivity_error": 1.24e-05
+  },
+  "section_3_why_thresholds": [
+    {
+      "name": "tree_max_depth",
+      "source_type": "hybrid_spec_and_val",
+      "formula": "max_depth=5, min_samples_leaf=20",
+      "value": 5.0,
+      "observed_far_on_val": null,
+      "justification": "Caps rule depth to <=5 splits so every classification is human-readable in seconds."
+    },
+    {
+      "name": "min_override_purity",
+      "source_type": "val_calibrated",
+      "formula": "min leaf purity on val s.t. NORMAL override FAR <= 0.005",
+      "value": 0.75,
+      "observed_far_on_val": 0.0297,
+      "justification": "Requires sufficient leaf class purity before overriding B_ewma."
+    }
+  ],
+  "section_4_causal_timeline_15m": [
+    {
+      "timestamp": "2026-11-13T00:00:00+00:00",
+      "voltage_V": 207.4,
+      "residual_power_kW": -2.0263,
+      "ewma_pwr_score": 0.0,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    }
+  ],
+  "section_5_counterfactual_margin": "Tightest split boundary: b_label25_conf crossing 0.9860 (current 0.8044, delta 0.1815).",
+  "section_6_field_checklist": [
+    "No field visit needed. The alert was cleared by verification."
+  ],
+  "engine_note": "MS212-TN-0006 @ 2026-11-13T00:00:00+00:00: normal (NORMAL) [abstain_keep_baseline, conf=0.80] \u2014 SPLIT: voltage_V_now (207.4000) <= 248.4500",
+  "executive_note": "MS212-TN-0006: Normal consumption (Normal), likely (80 %). Visit: no visit needed.",
+  "llm_polished": false
+}

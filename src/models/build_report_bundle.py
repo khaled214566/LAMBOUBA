@@ -52,6 +52,8 @@ DATASETS: Dict[str, Dict[str, Any]] = {
     "v3": {"model_dir": MODELS_DIR / "hybrid_xgb_ewma", "processed_dir": None, "reports": "technician_reports_v3"},
     "v4": {"model_dir": MODELS_DIR / "hybrid_xgb_ewma_v4", "processed_dir": PROJECT_ROOT / "data" / "v4" / "processed",
            "reports": "technician_reports_v4"},
+    "v5": {"model_dir": MODELS_DIR / "hybrid_xgb_ewma_v5", "processed_dir": PROJECT_ROOT / "data" / "v5" / "processed",
+           "reports": "technician_reports_v5"},
 }
 
 
@@ -168,7 +170,8 @@ def write_sample_reports(dataset: str, summaries: List[Any], details: Dict[str, 
 
     # Refresh the top-level sample with an overridden, non-normal episode when available
     pick = next((s for lbl, s in rows if s.was_overridden and not lbl.startswith("normal")), rows[0][1] if rows else None)
-    if pick is not None:
+    # The top-level sample stays the published v4 one; other datasets keep their samples in their folder.
+    if pick is not None and dataset == "v4":
         rep = generate_technician_report(details[pick.episode_id], lang="en", case_index=case_index)
         reports = PROJECT_ROOT / "reports"
         (reports / "sample_technician_report.md").write_text(render_report_markdown(rep), encoding="utf-8")

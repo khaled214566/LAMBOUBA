@@ -149,8 +149,7 @@ function addMarkers(map, store, onQuarterClick) {
     el.addEventListener("click", () => onQuarterClick(p.quarter_id, f));
   }
 
-  const sub = store.substation.features[0];
-  if (sub) {
+  for (const sub of store.substation.features) {
     const el = document.createElement("div");
     el.className = "map-label map-label-sub";
     el.innerHTML = `<b>${sub.properties.name}</b><small>derived position</small>`;

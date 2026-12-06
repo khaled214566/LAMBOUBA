@@ -123,3 +123,10 @@ data/v4/processed/*.parquet
 # Raw Overpass responses. A local cache so repeated builds do not re-query the
 # public API; rebuilt on demand by `python -m src.geo.build --refresh-osm`.
 data/geo/osm_cache/
+
+# v5 generated dataset: reproducible byte-for-byte from src/data_gen/v5 (seed 42).
+data/v5/*.parquet
+data/v5/answer_key/
+data/v5/processed/*.parquet
+data/v5/llm_cache/
+.superpowers/

@@ -4,8 +4,25 @@
     {
       "name": "energymind-web",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8777"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8777"
+      ],
       "port": 8777
+    },
+    {
+      "name": "powersense-v5",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "src.geo.serve",
+        "--dataset",
+        "v5",
+        "--port",
+        "8778"
+      ],
+      "port": 8778
     }
   ]
 }

@@ -216,3 +216,41 @@ def test_normal_verdict_with_abnormal_window_is_flagged():
     checks = data_checks("normal", q, dec, {})
     assert any(c["level"] == "warning" and "verdict is normal" in c["text"] for c in checks)
     assert severity_assessment("normal", q, 0.98)["urgency"] == "routine"
+
+
+# ── v5: "Likely root cause" section ─────────────────────────────────────────
+from src.models.report_knowledge import t  # noqa: E402
+
+_VERDICT = {
+    "cause": "loose_terminal", "runner_up": "firmware_glitch", "confidence": 0.72, "suggested_family": None,
+    "evidence": [{"tool": "asset", "fact": "installed 11 years ago"},
+                 {"tool": "neighbours", "fact": "segment peers read normally"}],
+    "discarded": [{"cause": "firmware_glitch", "why": "no peers on the same firmware erred"}],
+    "explanation": "The fault is local to this meter.", "source": "llm",
+    "cause_description": "A loose terminal heats and arcs.", "runner_up_description": "A firmware bug.",
+}
+
+
+def test_report_without_root_cause_unchanged():
+    md = render_report_markdown(generate_technician_report(_detail()))
+    assert "Likely root cause" not in md
+    assert "root_cause" not in generate_technician_report(_detail())["technician"]
+
+
+def test_report_with_root_cause_after_summary():
+    rep = generate_technician_report(_detail(), root_cause=_VERDICT)
+    md = render_report_markdown(rep)
+    assert md.index("## What happened") < md.index("## Likely root cause") < md.index("## " + t("s_why", "en"))
+    assert "A loose terminal heats and arcs." in md and "1. asset" in md and "no peers on the same firmware" in md
+    html_out = render_report_html(rep)
+    assert html_out.index("What happened") < html_out.index("Likely root cause") < html_out.index(t("s_why", "en"))
+    fb = render_report_markdown(generate_technician_report(_detail(), root_cause={**_VERDICT, "source": "rule_fallback"}))
+    assert "Rule baseline — LLM unavailable" in fb
+
+
+def test_report_root_cause_family_wrong_and_arabic():
+    v = {**_VERDICT, "cause": "family_looks_wrong", "suggested_family": "F4", "suggested_family_name": "Supply interruption"}
+    md = render_report_markdown(generate_technician_report(_detail(), lang="ar", root_cause=v))
+    assert "السبب الجذري المرجح" in md and "F4" in md
+    fr = render_report_html(generate_technician_report(_detail(), lang="fr", root_cause=_VERDICT))
+    assert "Cause racine probable" in fr
