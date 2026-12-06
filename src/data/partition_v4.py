@@ -180,6 +180,8 @@ def build_v4_splits(
     processed_dir: Path = V4_PROCESSED_DIR,
     held_out: Optional[Sequence[str]] = None,
     meters_per_batch: int = 25,
+    manifest_path: Path = V4_SPLITS_MANIFEST,
+    version: str = "4.0.0",
 ) -> Dict[str, Any]:
     if not parquet_path.exists():
         raise FileNotFoundError(
@@ -218,7 +220,7 @@ def build_v4_splits(
 
     unknown = sum(writer.counts.values())
     manifest = {
-        "version": "4.0.0",
+        "version": version,
         "dataset": str(parquet_path.relative_to(PROJECT_ROOT)).replace("\\", "/"),
         "strategy": "spatio-temporal-hybrid",
         "total_records": unknown,
@@ -239,15 +241,15 @@ def build_v4_splits(
         },
         "label_counts_per_split": label_counts,
     }
-    V4_SPLITS_MANIFEST.parent.mkdir(parents=True, exist_ok=True)
-    with open(V4_SPLITS_MANIFEST, "w", encoding="utf-8") as f:
+    manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
 
     feature_cols = [
         c for c in FEATURE_EXPORT_COLUMNS
         if c not in ("record_id", "meter_id", "event_timestamp", "label_25", "label_tier1")
     ]
-    with open(V4_FEATURE_MANIFEST, "w", encoding="utf-8") as f:
+    with open(Path(processed_dir) / "feature_manifest.json", "w", encoding="utf-8") as f:
         json.dump(
             {
                 "total_features": len(feature_cols),
