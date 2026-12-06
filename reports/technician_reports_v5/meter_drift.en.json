@@ -1,0 +1,841 @@
+{
+  "episode_id": "EP-MS212-TN-0006-00048",
+  "meter_id": "MS212-TN-0006",
+  "timestamp": "2026-11-13T06:49:00+00:00",
+  "technician": {
+    "lang": "en",
+    "verdict": {
+      "label_25": "meter_drift",
+      "name": "Progressive metering drift",
+      "tier1": "DATA_QUALITY_ISSUE",
+      "tier1_name": "Metering / data issue",
+      "confidence": 0.7741,
+      "confidence_words": "Possible, verify on site"
+    },
+    "summary": "MS212-TN-0006: Progressive metering drift (Metering / data issue), possible, verify on site (77 %). Visit: within a week.",
+    "severity": {
+      "safety": "none",
+      "revenue": "medium",
+      "customer": "medium",
+      "urgency": "within_week",
+      "urgency_text": "Within a week",
+      "revenue_estimate": null,
+      "theft_note": null,
+      "raised_because": []
+    },
+    "narrative": {
+      "cause": "The meter's error grows over time (ageing sensor or failing calibration).",
+      "signature": "The gap between metered and neutral-implied power keeps growing minute after minute.",
+      "evidence": "On this meter, meter self-diagnostic: 1 of 15 minutes not OK (expected all OK).",
+      "impact": "Billing error that worsens until the meter is replaced."
+    },
+    "decision": {
+      "decided_by": "AI model (XGBoost)",
+      "headline": "The AI model answered Progressive metering drift (77 %). The verification tree leaned elsewhere but was not sure enough to change it.",
+      "rule_line": "The verification tree checked 5 readings, in this order:",
+      "steps": [
+        "Supply voltage now was 220.0 V, at or below the limit of 248.4 V.",
+        "AI said cover tamper: No.",
+        "Line/load reversal (15 min): No.",
+        "AI said normal: No.",
+        "AI said metering error: Yes."
+      ],
+      "ai_first_answer": "meter_drift",
+      "ai_first_confidence": 0.7741
+    },
+    "key_readings": [
+      {
+        "key": "diagnostic",
+        "reading": "Meter self-diagnostic",
+        "measured": "1 of 15 minutes not OK",
+        "expected": "all OK",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "voltage",
+        "reading": "Supply voltage",
+        "measured": "220.0 V",
+        "expected": "207\u2013253 V (\u2248229 V for this distance and load)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "power_balance",
+        "reading": "Metered power (15-min avg)",
+        "measured": "0.82 kW",
+        "expected": "0.81 kW, implied by the neutral current",
+        "status": "ok",
+        "note": "gap +0.01 kW (+1 %)"
+      },
+      {
+        "key": "neutral_ratio",
+        "reading": "Neutral vs. phase current",
+        "measured": "3.9 A vs. 3.9 A (\u00d70.99)",
+        "expected": "about equal (\u00d70.8\u20131.25)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "current_rating",
+        "reading": "Highest current in window",
+        "measured": "5.1 A",
+        "expected": "\u2264 60 A (MS212 5(60) A)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "frequency",
+        "reading": "Grid frequency",
+        "measured": "50.01 Hz",
+        "expected": "49.5\u201350.5 Hz",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "persistence",
+        "reading": "Power-gap persistence score",
+        "measured": "0.57 \u03c3",
+        "expected": "below 2.52 \u03c3 (alarm line)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "sensors",
+        "reading": "Meter tamper / event sensors",
+        "measured": "None found.",
+        "expected": "none active",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "growth",
+        "reading": "Growth rate of the power-gap score",
+        "measured": "0.026 \u03c3/min",
+        "expected": "rising = drift, flat = fixed offset",
+        "status": "info",
+        "note": ""
+      }
+    ],
+    "evidence": {
+      "for": [
+        {
+          "feature": "residual_power_roll_mean_15m",
+          "name": "Power gap, 15-min average",
+          "value": "0.01 kW",
+          "share": 0.2654
+        },
+        {
+          "feature": "neutral_imbalance_roll_mean_15m",
+          "name": "Neutral/phase ratio, 15-min average",
+          "value": "0.99 \u00d7",
+          "share": 0.1255
+        },
+        {
+          "feature": "neutral_imbalance_ratio",
+          "name": "Neutral / phase current ratio",
+          "value": "1.01 \u00d7",
+          "share": 0.0693
+        },
+        {
+          "feature": "residual_power_kW_ewma_pos",
+          "name": "Upward power-gap trend",
+          "value": "0.57",
+          "share": 0.0671
+        },
+        {
+          "feature": "neutral_imbalance_ratio_ewma_neg",
+          "name": "Downward neutral-ratio trend",
+          "value": "0.76",
+          "share": 0.0466
+        }
+      ],
+      "against": [
+        {
+          "feature": "sin_time",
+          "name": "Time of day (cyclic)",
+          "value": "0.98",
+          "share": 0.1209
+        },
+        {
+          "feature": "cos_time",
+          "name": "Time of day (cyclic)",
+          "value": "-0.21",
+          "share": 0.0485
+        },
+        {
+          "feature": "is_weekend",
+          "name": "Weekend",
+          "value": "No",
+          "share": 0.0358
+        },
+        {
+          "feature": "voltage_interruptions",
+          "name": "Supply interruptions counter",
+          "value": "1",
+          "share": 0.0219
+        },
+        {
+          "feature": "voltage_roll_mean_15m",
+          "name": "Voltage, 15-min average",
+          "value": "220.2 V",
+          "share": 0.0117
+        }
+      ],
+      "share_for": 0.5739,
+      "share_against": 0.2388,
+      "explains": "Progressive metering drift",
+      "overruled_note": ""
+    },
+    "why_not": {
+      "alternative": "normal",
+      "alternative_name": "Normal consumption",
+      "intro": "The closest alternative was Normal consumption. The readings that separated the two most:",
+      "lines": [
+        "Power gap, 15-min average pointed to Progressive metering drift.",
+        "Neutral/phase ratio, 15-min average pointed to Progressive metering drift.",
+        "Upward power-gap trend pointed to Progressive metering drift."
+      ]
+    },
+    "what_would_flip": [
+      "Without the signal 'AI said cover tamper', the verdict would not be Progressive metering drift."
+    ],
+    "data_checks": [],
+    "timeline": [
+      {
+        "time": "06:35",
+        "timestamp": "2026-11-13T06:35:00+00:00",
+        "voltage_V": 220.3,
+        "metered_kW": 0.84,
+        "implied_kW": 0.822,
+        "gap_kW": 0.018,
+        "neutral_A": 3.96,
+        "score": 0.2,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:36",
+        "timestamp": "2026-11-13T06:36:00+00:00",
+        "voltage_V": 220.9,
+        "metered_kW": 0.9,
+        "implied_kW": 0.914,
+        "gap_kW": -0.014,
+        "neutral_A": 4.36,
+        "score": 0.28,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:37",
+        "timestamp": "2026-11-13T06:37:00+00:00",
+        "voltage_V": 220.3,
+        "metered_kW": 1.02,
+        "implied_kW": 1.019,
+        "gap_kW": 0.001,
+        "neutral_A": 4.75,
+        "score": 0.18,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      },
+      {
+        "time": "06:38",
+        "timestamp": "2026-11-13T06:38:00+00:00",
+        "voltage_V": 220.7,
+        "metered_kW": 0.72,
+        "implied_kW": 0.713,
+        "gap_kW": 0.007,
+        "neutral_A": 3.5,
+        "score": 0.08,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:39",
+        "timestamp": "2026-11-13T06:39:00+00:00",
+        "voltage_V": 220.5,
+        "metered_kW": 0.72,
+        "implied_kW": 0.704,
+        "gap_kW": 0.016,
+        "neutral_A": 3.29,
+        "score": 0.24,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:40",
+        "timestamp": "2026-11-13T06:40:00+00:00",
+        "voltage_V": 219.9,
+        "metered_kW": 1.08,
+        "implied_kW": 1.07,
+        "gap_kW": 0.01,
+        "neutral_A": 5.05,
+        "score": 0.27,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:41",
+        "timestamp": "2026-11-13T06:41:00+00:00",
+        "voltage_V": 220.1,
+        "metered_kW": 0.72,
+        "implied_kW": 0.762,
+        "gap_kW": -0.042,
+        "neutral_A": 3.65,
+        "score": 0.48,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:42",
+        "timestamp": "2026-11-13T06:42:00+00:00",
+        "voltage_V": 219.6,
+        "metered_kW": 0.84,
+        "implied_kW": 0.809,
+        "gap_kW": 0.031,
+        "neutral_A": 3.83,
+        "score": 0.35,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:43",
+        "timestamp": "2026-11-13T06:43:00+00:00",
+        "voltage_V": 220.9,
+        "metered_kW": 0.72,
+        "implied_kW": 0.733,
+        "gap_kW": -0.013,
+        "neutral_A": 3.5,
+        "score": 0.15,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:44",
+        "timestamp": "2026-11-13T06:44:00+00:00",
+        "voltage_V": 219.7,
+        "metered_kW": 0.78,
+        "implied_kW": 0.754,
+        "gap_kW": 0.026,
+        "neutral_A": 3.59,
+        "score": 0.35,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:45",
+        "timestamp": "2026-11-13T06:45:00+00:00",
+        "voltage_V": 220.8,
+        "metered_kW": 0.66,
+        "implied_kW": 0.676,
+        "gap_kW": -0.016,
+        "neutral_A": 3.26,
+        "score": 0.19,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:46",
+        "timestamp": "2026-11-13T06:46:00+00:00",
+        "voltage_V": 220.3,
+        "metered_kW": 0.78,
+        "implied_kW": 0.773,
+        "gap_kW": 0.007,
+        "neutral_A": 3.67,
+        "score": 0.12,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:47",
+        "timestamp": "2026-11-13T06:47:00+00:00",
+        "voltage_V": 219.5,
+        "metered_kW": 0.96,
+        "implied_kW": 0.93,
+        "gap_kW": 0.03,
+        "neutral_A": 4.44,
+        "score": 0.41,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:48",
+        "timestamp": "2026-11-13T06:48:00+00:00",
+        "voltage_V": 219.5,
+        "metered_kW": 0.78,
+        "implied_kW": 0.726,
+        "gap_kW": 0.054,
+        "neutral_A": 3.46,
+        "score": 0.89,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "06:49",
+        "timestamp": "2026-11-13T06:49:00+00:00",
+        "voltage_V": 220.0,
+        "metered_kW": 0.78,
+        "implied_kW": 0.784,
+        "gap_kW": -0.004,
+        "neutral_A": 3.82,
+        "score": 0.57,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      }
+    ],
+    "similar_cases": {
+      "neighbors": [
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 0.492,
+          "meter_id": "MS212-TN-0179",
+          "timestamp": "2026-11-19 02:15:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 0.523,
+          "meter_id": "MS212-TN-0047",
+          "timestamp": "2026-11-15 16:17:00+00:00"
+        },
+        {
+          "label_25": "normal_export_q2",
+          "distance": 0.56,
+          "meter_id": "MS212-TN-0057",
+          "timestamp": "2026-11-14 16:59:00+00:00"
+        },
+        {
+          "label_25": "normal",
+          "distance": 0.586,
+          "meter_id": "MS212-TN-0135",
+          "timestamp": "2026-11-13 12:29:00+00:00"
+        },
+        {
+          "label_25": "normal_export_q2",
+          "distance": 0.594,
+          "meter_id": "MS212-TN-0029",
+          "timestamp": "2026-11-15 16:08:00+00:00"
+        }
+      ],
+      "label_counts": {
+        "normal_capacitive_q4": 2,
+        "normal_export_q2": 2,
+        "normal": 1
+      },
+      "k": 5,
+      "source": "v5 train split episodes (ground-truth labels)",
+      "agree": 0,
+      "counts_named": [
+        {
+          "label": "normal_capacitive_q4",
+          "name": "Normal capacitive load (Q4)",
+          "count": 2
+        },
+        {
+          "label": "normal_export_q2",
+          "name": "Normal solar export (Q2)",
+          "count": 2
+        },
+        {
+          "label": "normal",
+          "name": "Normal consumption",
+          "count": 1
+        }
+      ],
+      "headline": "0 of the 5 most similar past episodes were confirmed as Progressive metering drift."
+    },
+    "checklist": {
+      "tools": "Clamp meter, multimeter / voltage tester, MS212 optical probe + HHU, seal kit, camera",
+      "safety_note": "",
+      "steps": [
+        {
+          "text": "Compare the meter's instantaneous power with a clamp reference over 5 minutes.",
+          "expect": "Difference below 1 %"
+        },
+        {
+          "text": "Read the metrology log for calibration events.",
+          "expect": ""
+        },
+        {
+          "text": "Replace and bench-test the meter if out of IEC class 1.",
+          "expect": ""
+        }
+      ]
+    },
+    "ewma_h": 2.521
+  },
+  "section_1_verdict": {
+    "final_label_25": "meter_drift",
+    "final_label_tier1": "DATA_QUALITY_ISSUE",
+    "severity": "MEDIUM (Metering / Drift)",
+    "decision_mode": "abstain_keep_baseline",
+    "confidence": 0.7741,
+    "architecture_name": "option_2_decision_tree",
+    "baseline_b_ewma": {
+      "pred_label_25": "meter_drift",
+      "pred_label_tier1": "DATA_QUALITY_ISSUE",
+      "tier1_confidence": 0.7758749902407089,
+      "label_25_confidence": 0.7741156220436096
+    },
+    "triggers": [
+      "low_confidence",
+      "ewma_disagreement",
+      "targeted_class"
+    ]
+  },
+  "section_2_why_classified": {
+    "whitebox_trace": [
+      "SPLIT: voltage_V_now (220.0000) <= 248.4500",
+      "SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
+      "SPLIT: flag_io_swap_any_15m (0.0000) <= 0.5000",
+      "SPLIT: b_is_normal (0.0000) <= 0.5000",
+      "SPLIT: b_is_drift_bias (1.0000) > 0.5000",
+      "LEAF: predict 'constant_bias' with purity=0.33 (n=34496 training episodes)."
+    ],
+    "rule_id": "leaf_6",
+    "conditions": [
+      {
+        "feature": "voltage_V_now",
+        "value": 220.0,
+        "op": "<=",
+        "threshold": 248.45,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_cover_tamper",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "flag_io_swap_any_15m",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_normal",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_drift_bias",
+        "value": 1.0,
+        "op": ">",
+        "threshold": 0.5,
+        "role": "split"
+      }
+    ],
+    "tree_path_attributions": [
+      {
+        "step": 1,
+        "feature": "voltage_V_now",
+        "domain": "Voltage & Frequency",
+        "value": 220.0,
+        "condition": "<= 248.4500",
+        "prob_delta": 0.004768
+      },
+      {
+        "step": 2,
+        "feature": "b_is_cover_tamper",
+        "domain": "Fast-Path Confidence Context",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.012326
+      },
+      {
+        "step": 3,
+        "feature": "flag_io_swap_any_15m",
+        "domain": "Hardware Tamper & Diagnostics",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.008122
+      },
+      {
+        "step": 4,
+        "feature": "b_is_normal",
+        "domain": "Fast-Path Confidence Context",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.038418
+      },
+      {
+        "step": 5,
+        "feature": "b_is_drift_bias",
+        "domain": "Fast-Path Confidence Context",
+        "value": 1.0,
+        "condition": "> 0.5000",
+        "prob_delta": 0.171857
+      }
+    ],
+    "top_shap_features": [
+      {
+        "feature": "residual_power_roll_mean_15m",
+        "domain": "Power & Load Residuals",
+        "value": 0.0074,
+        "shap_contribution": 1.5151
+      },
+      {
+        "feature": "neutral_imbalance_roll_mean_15m",
+        "domain": "Neutral & Current",
+        "value": 0.9919,
+        "shap_contribution": 0.7164
+      },
+      {
+        "feature": "sin_time",
+        "domain": "Context & Telemetry",
+        "value": 0.9772,
+        "shap_contribution": -0.69
+      },
+      {
+        "feature": "neutral_imbalance_ratio",
+        "domain": "Neutral & Current",
+        "value": 1.0056,
+        "shap_contribution": 0.3959
+      },
+      {
+        "feature": "residual_power_kW_ewma_pos",
+        "domain": "EWMA Drift & Persistence",
+        "value": 0.5707,
+        "shap_contribution": 0.3831
+      }
+    ],
+    "domain_shap_breakdown": [
+      {
+        "domain": "Power & Load Residuals",
+        "shap_sum": 1.6836
+      },
+      {
+        "domain": "Neutral & Current",
+        "shap_sum": 1.1311
+      },
+      {
+        "domain": "Context & Telemetry",
+        "shap_sum": -1.0994
+      },
+      {
+        "domain": "EWMA Drift & Persistence",
+        "shap_sum": 0.913
+      },
+      {
+        "domain": "Voltage & Frequency",
+        "shap_sum": 0.0791
+      },
+      {
+        "domain": "Hardware Tamper & Diagnostics",
+        "shap_sum": 0.0727
+      }
+    ],
+    "contrastive_target": "normal",
+    "contrastive_drivers": [
+      {
+        "feature": "residual_power_roll_mean_15m",
+        "domain": "Power & Load Residuals",
+        "contrastive_shap": 1.9543
+      },
+      {
+        "feature": "neutral_imbalance_roll_mean_15m",
+        "domain": "Neutral & Current",
+        "contrastive_shap": 1.0961
+      },
+      {
+        "feature": "residual_power_kW_ewma_pos",
+        "domain": "EWMA Drift & Persistence",
+        "contrastive_shap": 1.043
+      },
+      {
+        "feature": "sin_time",
+        "domain": "Context & Telemetry",
+        "contrastive_shap": -0.6721
+      },
+      {
+        "feature": "neutral_imbalance_ratio_monitoring_score",
+        "domain": "EWMA Drift & Persistence",
+        "contrastive_shap": -0.6066
+      }
+    ],
+    "additivity_error": 1.24e-05
+  },
+  "section_3_why_thresholds": [
+    {
+      "name": "tree_max_depth",
+      "source_type": "hybrid_spec_and_val",
+      "formula": "max_depth=5, min_samples_leaf=20",
+      "value": 5.0,
+      "observed_far_on_val": null,
+      "justification": "Caps rule depth to <=5 splits so every classification is human-readable in seconds."
+    },
+    {
+      "name": "min_override_purity",
+      "source_type": "val_calibrated",
+      "formula": "min leaf purity on val s.t. NORMAL override FAR <= 0.005",
+      "value": 0.75,
+      "observed_far_on_val": 0.0297,
+      "justification": "Requires sufficient leaf class purity before overriding B_ewma."
+    }
+  ],
+  "section_4_causal_timeline_15m": [
+    {
+      "timestamp": "2026-11-13T06:35:00+00:00",
+      "voltage_V": 220.3,
+      "residual_power_kW": 0.0184,
+      "ewma_pwr_score": 0.203,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:36:00+00:00",
+      "voltage_V": 220.9,
+      "residual_power_kW": -0.0137,
+      "ewma_pwr_score": 0.281,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:37:00+00:00",
+      "voltage_V": 220.3,
+      "residual_power_kW": 0.0014,
+      "ewma_pwr_score": 0.185,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:38:00+00:00",
+      "voltage_V": 220.7,
+      "residual_power_kW": 0.007,
+      "ewma_pwr_score": 0.083,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:39:00+00:00",
+      "voltage_V": 220.5,
+      "residual_power_kW": 0.0162,
+      "ewma_pwr_score": 0.236,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:40:00+00:00",
+      "voltage_V": 219.9,
+      "residual_power_kW": 0.01,
+      "ewma_pwr_score": 0.273,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:41:00+00:00",
+      "voltage_V": 220.1,
+      "residual_power_kW": -0.0421,
+      "ewma_pwr_score": 0.476,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:42:00+00:00",
+      "voltage_V": 219.6,
+      "residual_power_kW": 0.0313,
+      "ewma_pwr_score": 0.347,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:43:00+00:00",
+      "voltage_V": 220.9,
+      "residual_power_kW": -0.0135,
+      "ewma_pwr_score": 0.155,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:44:00+00:00",
+      "voltage_V": 219.7,
+      "residual_power_kW": 0.0262,
+      "ewma_pwr_score": 0.351,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:45:00+00:00",
+      "voltage_V": 220.8,
+      "residual_power_kW": -0.0165,
+      "ewma_pwr_score": 0.188,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:46:00+00:00",
+      "voltage_V": 220.3,
+      "residual_power_kW": 0.0073,
+      "ewma_pwr_score": 0.118,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:47:00+00:00",
+      "voltage_V": 219.5,
+      "residual_power_kW": 0.0298,
+      "ewma_pwr_score": 0.412,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:48:00+00:00",
+      "voltage_V": 219.5,
+      "residual_power_kW": 0.0541,
+      "ewma_pwr_score": 0.891,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T06:49:00+00:00",
+      "voltage_V": 220.0,
+      "residual_power_kW": -0.0044,
+      "ewma_pwr_score": 0.571,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    }
+  ],
+  "section_5_counterfactual_margin": "Tightest split boundary: b_is_cover_tamper crossing 0.5000 (current 0.0000, delta 0.5000).",
+  "section_6_field_checklist": [
+    "Compare the meter's instantaneous power with a clamp reference over 5 minutes.",
+    "Read the metrology log for calibration events.",
+    "Replace and bench-test the meter if out of IEC class 1."
+  ],
+  "engine_note": "MS212-TN-0006 @ 2026-11-13T06:49:00+00:00: meter_drift (DATA_QUALITY_ISSUE) [abstain_keep_baseline, conf=0.77] \u2014 SPLIT: voltage_V_now (220.0000) <= 248.4500",
+  "executive_note": "MS212-TN-0006: Progressive metering drift (Metering / data issue), possible, verify on site (77 %). Visit: within a week.",
+  "llm_polished": false
+}
