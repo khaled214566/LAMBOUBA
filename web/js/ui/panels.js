@@ -42,6 +42,8 @@ const PROVENANCE_WORDS = {
  * escalator, so field reports can be generated on click. With a plain static
  * server the API is absent and no report button is shown. */
 let REPORTS_ON = false;
+/** True when the server can investigate root causes (v5 dataset). */
+let ROOT_CAUSE_ON = false;
 
 export async function probeReports() {
   try {
@@ -49,8 +51,10 @@ export async function probeReports() {
     if (!res.ok) return false;
     const h = await res.json();
     REPORTS_ON = Boolean(h.reports);
+    ROOT_CAUSE_ON = Boolean(h.root_cause);
   } catch {
     REPORTS_ON = false;
+    ROOT_CAUSE_ON = false;
   }
   return REPORTS_ON;
 }
@@ -67,13 +71,74 @@ function reportLinks(ep) {
   if (!REPORTS_ON || !ep.meter_id) return "";
   const q = (lang) =>
     `/api/report?meter=${encodeURIComponent(ep.meter_id)}&time=${encodeURIComponent(reportTime(ep))}&lang=${lang}`;
+  const rc = ROOT_CAUSE_ON
+    ? `<div class="rc-box" data-meter="${esc(ep.meter_id)}" data-time="${esc(reportTime(ep))}">` +
+      `<button type="button" class="rc-btn">Generate root cause</button>` +
+      `<select class="rc-lang" aria-label="Root-cause language">` +
+      `<option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select>` +
+      `<div class="rc-result"></div></div>`
+    : "";
   return (
     `<div class="ep-report">Field report: ` +
-    `<a href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
-    `<a href="${q("fr")}" target="_blank" rel="noopener">FR</a>` +
-    `<a href="${q("ar")}" target="_blank" rel="noopener">AR</a></div>`
+    `<a data-lang="en" href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
+    `<a data-lang="fr" href="${q("fr")}" target="_blank" rel="noopener">FR</a>` +
+    `<a data-lang="ar" href="${q("ar")}" target="_blank" rel="noopener">AR</a></div>` +
+    rc
   );
 }
+
+const RC_SOURCE = {
+  llm: ["AI investigator (Groq)", "rc-llm"],
+  rule: ["Rule baseline", "rc-rule"],
+  rule_fallback: ["Rule baseline — LLM unavailable", "rc-fallback"],
+};
+
+function rcHTML(v) {
+  const [srcText, srcCls] = RC_SOURCE[v.source] ?? [v.source, "rc-rule"];
+  const conf = v.confidence == null ? "—" : `${Math.round(Number(v.confidence) * 100)} %`;
+  const trail = (v.evidence ?? [])
+    .map((e) => `<li><b>${esc(e.tool)}</b> — ${esc(e.fact)}</li>`).join("");
+  return (
+    `<div class="rc-cause"><b>${esc(v.cause_description ?? v.cause)}</b></div>` +
+    `<div class="ep-meta"><code>${esc(v.cause)}</code> · confidence ${conf} ` +
+    `<span class="rc-src ${srcCls}">${esc(srcText)}</span></div>` +
+    (v.suggested_family
+      ? `<div class="ep-meta">Class looks wrong — suggested family <b>${esc(v.suggested_family)}</b>` +
+        (v.suggested_family_name ? ` (${esc(v.suggested_family_name)})` : "") + `</div>`
+      : "") +
+    (v.runner_up
+      ? `<div class="ep-meta">Runner-up: ${esc(v.runner_up_description ?? v.runner_up)}</div>` : "") +
+    (v.explanation ? `<div class="rc-expl">${esc(v.explanation)}</div>` : "") +
+    (trail ? `<ol class="rc-trail">${trail}</ol>` : "")
+  );
+}
+
+/** One delegated handler for every "Generate root cause" button. */
+document.addEventListener("click", async (ev) => {
+  const btn = ev.target.closest?.(".rc-btn");
+  if (!btn) return;
+  const box = btn.closest(".rc-box");
+  const out = box.querySelector(".rc-result");
+  const lang = box.querySelector(".rc-lang")?.value || "en";
+  const url = `/api/root_cause?meter=${encodeURIComponent(box.dataset.meter)}` +
+    `&time=${encodeURIComponent(box.dataset.time)}&lang=${lang}`;
+  btn.disabled = true;
+  out.innerHTML = `<span class="rc-spin" aria-hidden="true"></span> Investigating…`;
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      out.innerHTML = `<div class="rc-msg">${esc(await res.text())}</div>`;
+      return;
+    }
+    out.innerHTML = rcHTML(await res.json());
+    const link = box.previousElementSibling?.querySelector(`a[data-lang="${lang}"]`);
+    if (link && !link.href.includes("root_cause=1")) link.href += "&root_cause=1";
+  } catch (err) {
+    out.innerHTML = `<div class="rc-msg">Root-cause request failed: ${esc(String(err))}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /** Playback: one timeline bucket every 900 ms. */
 const PLAY_INTERVAL_MS = 900;

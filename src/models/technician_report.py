@@ -98,6 +98,7 @@ def generate_technician_report(
     llm_polish_fn: Optional[Callable[[Dict[str, Any]], str]] = None,
     lang: str = "en",
     case_index: Any = None,
+    root_cause: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Builds the full TechnicianReport from an ``episode_detail`` dict produced by
@@ -149,6 +150,8 @@ def generate_technician_report(
         "checklist": _checklist(label, lang),
         "ewma_h": None if math.isnan(ewma_h) else round(ewma_h, 3),
     }
+    if root_cause:
+        technician["root_cause"] = dict(root_cause)
 
     # Engineering sections (unchanged contract, used by the appendix and tests)
     timeline_rows: List[Dict[str, Any]] = []
@@ -225,6 +228,60 @@ def _bar(share: float, width: int = 20) -> str:
     return "█" * n + "░" * (width - n)
 
 
+def _rc_source(src: str, lang: str) -> str:
+    return t({"llm": "rc_source_llm", "rule_fallback": "rc_source_fallback"}.get(src, "rc_source_rule"), lang)
+
+
+def _rc_markdown(rc: Dict[str, Any], lang: str) -> List[str]:
+    L = ["", f"## {t('s_root_cause', lang)}",
+         f"**{rc.get('cause_description') or rc.get('cause', '')}** (`{rc.get('cause', '')}`) · "
+         f"**{t('rc_confidence', lang)}:** {float(rc.get('confidence') or 0) * 100:.0f} % · *{_rc_source(rc.get('source', ''), lang)}*"]
+    if rc.get("suggested_family"):
+        name = rc.get("suggested_family_name") or ""
+        L.append(f"- {t('rc_family_wrong', lang)}: **{rc['suggested_family']}**{' (' + name + ')' if name else ''}")
+    if rc.get("runner_up"):
+        L.append(f"- {t('rc_runner_up', lang)}: {rc.get('runner_up_description') or rc['runner_up']} (`{rc['runner_up']}`)")
+    if rc.get("explanation"):
+        L += ["", str(rc["explanation"])]
+    ev = rc.get("evidence") or []
+    if ev:
+        L += ["", f"**{t('rc_trail', lang)}:**"]
+        L += [f"{i}. {e.get('tool', '')} — {e.get('fact', '')}" for i, e in enumerate(ev, 1)]
+    dis = rc.get("discarded") or []
+    if dis:
+        L += ["", f"**{t('rc_discarded', lang)}:**"]
+        L += [f"- `{d.get('cause', '')}` — {d.get('why', '')}" for d in dis]
+    return L
+
+
+def _rc_html(rc: Optional[Dict[str, Any]], lang: str) -> str:
+    if not rc:
+        return ""
+    e = html.escape
+    src = rc.get("source", "")
+    parts = [f"<h2>{e(t('s_root_cause', lang))}</h2>",
+             f"<p><b>{e(str(rc.get('cause_description') or rc.get('cause', '')))}</b> <code>{e(str(rc.get('cause', '')))}</code>"
+             f" · {e(t('rc_confidence', lang))} {float(rc.get('confidence') or 0) * 100:.0f} %"
+             f" · <span class=\"rc-src rc-{e(src)}\">{e(_rc_source(src, lang))}</span></p>"]
+    if rc.get("suggested_family"):
+        name = rc.get("suggested_family_name") or ""
+        parts.append(f"<p>{e(t('rc_family_wrong', lang))}: <b>{e(rc['suggested_family'])}</b>{' (' + e(name) + ')' if name else ''}</p>")
+    if rc.get("runner_up"):
+        parts.append(f"<p>{e(t('rc_runner_up', lang))}: {e(str(rc.get('runner_up_description') or rc['runner_up']))}"
+                     f" <code>{e(str(rc['runner_up']))}</code></p>")
+    if rc.get("explanation"):
+        parts.append(f"<p>{e(str(rc['explanation']))}</p>")
+    ev = rc.get("evidence") or []
+    if ev:
+        items = "".join(f"<li><b>{e(str(x.get('tool', '')))}</b> — {e(str(x.get('fact', '')))}</li>" for x in ev)
+        parts.append(f"<p class=\"small\"><b>{e(t('rc_trail', lang))}</b></p><ol>{items}</ol>")
+    dis = rc.get("discarded") or []
+    if dis:
+        items = "".join(f"<li><code>{e(str(d.get('cause', '')))}</code> — {e(str(d.get('why', '')))}</li>" for d in dis)
+        parts.append(f"<p class=\"small\"><b>{e(t('rc_discarded', lang))}</b></p><ul>{items}</ul>")
+    return "\n".join(parts) + "\n"
+
+
 def render_report_markdown(report: Dict[str, Any]) -> str:
     """Technician-first Markdown, with the audit trail in an appendix."""
     tech = report.get("technician") or {}
@@ -258,6 +315,8 @@ def render_report_markdown(report: Dict[str, Any]) -> str:
 
     nar = tech.get("narrative", {})
     L += ["", f"## {t('s_summary', lang)}", f"{nar.get('cause', '')} {nar.get('evidence', '')} {nar.get('impact', '')}".strip()]
+    if tech.get("root_cause"):
+        L += _rc_markdown(tech["root_cause"], lang)
 
     dec = tech.get("decision", {})
     L += ["", f"## {t('s_why', lang)}",
@@ -580,7 +639,7 @@ code {{ background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; 
 
 <h2>{e(t('s_summary', lang))}</h2>
 <p>{e(nar.get('cause', ''))} {e(nar.get('evidence', ''))} <b>{e(nar.get('impact', ''))}</b></p>
-
+{_rc_html(tech.get('root_cause'), lang)}
 <h2>{e(t('s_why', lang))}</h2>
 <p><b>{e(t('decided_by', lang))}:</b> {e(dec.get('decided_by', ''))} · <b>{e(t('confidence', lang))}:</b> {e(v.get('confidence_words', ''))} ({conf_pct:.0f} %)</p>
 <p>{e(dec.get('headline', ''))}</p>
