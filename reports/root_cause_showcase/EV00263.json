@@ -1,0 +1,502 @@
+{
+ "event": {
+  "episode_key": "MS212-TN-0114@2026-11-17T20:14:00+00:00",
+  "event_id": "EV00263",
+  "meter": "MS212-TN-0114",
+  "anchor_ts": "2026-11-17T20:14:00+00:00",
+  "true_label": "tamper_magnetic",
+  "true_family": "F6",
+  "true_cause": "external_field_false_alarm",
+  "is_trap": false,
+  "trap_kind": null,
+  "cross_family": false,
+  "predicted_label": "tamper_magnetic",
+  "predicted_family": "F6"
+ },
+ "llm_verdict": {
+  "cause": "external_field_false_alarm",
+  "runner_up": "device_sensor_glitch",
+  "confidence": 0.55,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "neighbours",
+    "fact": "1 segment neighbours also flag a magnet"
+   },
+   {
+    "tool": "meter_history",
+    "fact": "consumption -10.0 % against its own history"
+   },
+   {
+    "tool": "meters_like",
+    "fact": "6 batch B1 meters flagged a magnet in the last week"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "genuine_magnet_fraud",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "repeat_offender",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports external_field_false_alarm most, then device_sensor_glitch.",
+  "source": "rule_fallback",
+  "tool_trail": [
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0114",
+     "scope": "segment",
+     "minutes": 60
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_06_seg04",
+     "window_min": 60,
+     "meters": [
+      {
+       "meter": "MS212-TN-0006",
+       "distance_m": 641.0,
+       "comm": "W-Mbus",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 210.9,
+       "v_max": 216.2,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -9.0
+      },
+      {
+       "meter": "MS212-TN-0054",
+       "distance_m": 594.0,
+       "comm": "W-Mbus",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 211.1,
+       "v_max": 216.4,
+       "error_minutes": 1,
+       "magnetic_flag_minutes": 11,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -9.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0114",
+     "days": 7
+    },
+    "output": {
+     "meter": "MS212-TN-0114",
+     "history_minutes": 6975,
+     "first_ts": "2026-11-13T00:00:00+00:00",
+     "last_ts": "2026-11-17T20:14:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-13",
+       "kwh": 26.83,
+       "error_minutes": 62,
+       "warning_minutes": 68,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 43,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-14",
+       "kwh": 27.61,
+       "error_minutes": 0,
+       "warning_minutes": 83,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 1,
+       "neutral_ratio_median": 1.06
+      },
+      {
+       "day": "2026-11-15",
+       "kwh": 25.24,
+       "error_minutes": 14,
+       "warning_minutes": 20,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 89,
+       "magnetic_flag_minutes": 1,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-16",
+       "kwh": 24.59,
+       "error_minutes": 0,
+       "warning_minutes": 66,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 61,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-17",
+       "kwh": 21.0,
+       "error_minutes": 21,
+       "warning_minutes": 115,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 21,
+       "magnetic_flag_minutes": 12,
+       "neutral_ratio_median": 1.06
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 0,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 211.0,
+      "v_max": 216.2,
+      "error_minutes": 0,
+      "magnetic_flag_minutes": 11,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": -10.0
+     }
+    }
+   },
+   {
+    "tool": "customer",
+    "args": {
+     "meter": "MS212-TN-0114"
+    },
+    "output": {
+     "meter": "MS212-TN-0114",
+     "contract": "no_PV",
+     "occupant_change_date": null,
+     "prior_fraud_cases": 0
+    }
+   },
+   {
+    "tool": "meters_like",
+    "args": {
+     "meter": "MS212-TN-0114",
+     "attribute": "batch",
+     "hours": 168
+    },
+    "output": {
+     "attribute": "batch",
+     "value": "B1",
+     "window_hours": 168,
+     "n_peers": 19,
+     "n_peers_kwh_shift_3h": 9,
+     "peers_kwh_shift_3h_median_pct": -19.0,
+     "n_peer_feeders": 10,
+     "n_peers_with_events": 19,
+     "n_feeders_with_events": 10,
+     "peers_with_events": [
+      {
+       "meter": "MS212-TN-0136",
+       "feeder": "feeder_04",
+       "error_minutes": 325,
+       "dead_minutes": 504,
+       "magnetic_flag_minutes": 273
+      },
+      {
+       "meter": "MS212-TN-0066",
+       "feeder": "feeder_06",
+       "error_minutes": 129,
+       "dead_minutes": 75,
+       "magnetic_flag_minutes": 587
+      },
+      {
+       "meter": "MS212-TN-0031",
+       "feeder": "feeder_07",
+       "error_minutes": 314,
+       "dead_minutes": 279,
+       "magnetic_flag_minutes": 155
+      },
+      {
+       "meter": "MS212-TN-0024",
+       "feeder": "feeder_12",
+       "error_minutes": 250,
+       "dead_minutes": 240,
+       "magnetic_flag_minutes": 133
+      },
+      {
+       "meter": "MS212-TN-0061",
+       "feeder": "feeder_01",
+       "error_minutes": 367,
+       "dead_minutes": 206,
+       "magnetic_flag_minutes": 3
+      },
+      {
+       "meter": "MS212-TN-0178",
+       "feeder": "feeder_10",
+       "error_minutes": 322,
+       "dead_minutes": 177,
+       "magnetic_flag_minutes": 46
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {
+   "ok": false,
+   "problems": [
+    "Groq unavailable after 3 attempt(s): rate limited (429)"
+   ],
+   "note": "LLM unavailable"
+  },
+  "latency_s": 104.77,
+  "cause_description": "A strong magnetic field from nearby equipment triggers the sensor.",
+  "runner_up_description": "The meter's magnetic sensor misfires on its own.",
+  "suggested_family_name": null
+ },
+ "rule_verdict": {
+  "cause": "external_field_false_alarm",
+  "runner_up": "device_sensor_glitch",
+  "confidence": 0.55,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "neighbours",
+    "fact": "1 segment neighbours also flag a magnet"
+   },
+   {
+    "tool": "meter_history",
+    "fact": "consumption -10.0 % against its own history"
+   },
+   {
+    "tool": "meters_like",
+    "fact": "6 batch B1 meters flagged a magnet in the last week"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "genuine_magnet_fraud",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "repeat_offender",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports external_field_false_alarm most, then device_sensor_glitch.",
+  "source": "rule",
+  "tool_trail": [
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0114",
+     "scope": "segment",
+     "minutes": 60
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_06_seg04",
+     "window_min": 60,
+     "meters": [
+      {
+       "meter": "MS212-TN-0006",
+       "distance_m": 641.0,
+       "comm": "W-Mbus",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 210.9,
+       "v_max": 216.2,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -9.0
+      },
+      {
+       "meter": "MS212-TN-0054",
+       "distance_m": 594.0,
+       "comm": "W-Mbus",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 211.1,
+       "v_max": 216.4,
+       "error_minutes": 1,
+       "magnetic_flag_minutes": 11,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -9.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0114",
+     "days": 7
+    },
+    "output": {
+     "meter": "MS212-TN-0114",
+     "history_minutes": 6975,
+     "first_ts": "2026-11-13T00:00:00+00:00",
+     "last_ts": "2026-11-17T20:14:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-13",
+       "kwh": 26.83,
+       "error_minutes": 62,
+       "warning_minutes": 68,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 43,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-14",
+       "kwh": 27.61,
+       "error_minutes": 0,
+       "warning_minutes": 83,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 1,
+       "neutral_ratio_median": 1.06
+      },
+      {
+       "day": "2026-11-15",
+       "kwh": 25.24,
+       "error_minutes": 14,
+       "warning_minutes": 20,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 89,
+       "magnetic_flag_minutes": 1,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-16",
+       "kwh": 24.59,
+       "error_minutes": 0,
+       "warning_minutes": 66,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 61,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-17",
+       "kwh": 21.0,
+       "error_minutes": 21,
+       "warning_minutes": 115,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 21,
+       "magnetic_flag_minutes": 12,
+       "neutral_ratio_median": 1.06
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 0,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 211.0,
+      "v_max": 216.2,
+      "error_minutes": 0,
+      "magnetic_flag_minutes": 11,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": -10.0
+     }
+    }
+   },
+   {
+    "tool": "customer",
+    "args": {
+     "meter": "MS212-TN-0114"
+    },
+    "output": {
+     "meter": "MS212-TN-0114",
+     "contract": "no_PV",
+     "occupant_change_date": null,
+     "prior_fraud_cases": 0
+    }
+   },
+   {
+    "tool": "meters_like",
+    "args": {
+     "meter": "MS212-TN-0114",
+     "attribute": "batch",
+     "hours": 168
+    },
+    "output": {
+     "attribute": "batch",
+     "value": "B1",
+     "window_hours": 168,
+     "n_peers": 19,
+     "n_peers_kwh_shift_3h": 9,
+     "peers_kwh_shift_3h_median_pct": -19.0,
+     "n_peer_feeders": 10,
+     "n_peers_with_events": 19,
+     "n_feeders_with_events": 10,
+     "peers_with_events": [
+      {
+       "meter": "MS212-TN-0136",
+       "feeder": "feeder_04",
+       "error_minutes": 325,
+       "dead_minutes": 504,
+       "magnetic_flag_minutes": 273
+      },
+      {
+       "meter": "MS212-TN-0066",
+       "feeder": "feeder_06",
+       "error_minutes": 129,
+       "dead_minutes": 75,
+       "magnetic_flag_minutes": 587
+      },
+      {
+       "meter": "MS212-TN-0031",
+       "feeder": "feeder_07",
+       "error_minutes": 314,
+       "dead_minutes": 279,
+       "magnetic_flag_minutes": 155
+      },
+      {
+       "meter": "MS212-TN-0024",
+       "feeder": "feeder_12",
+       "error_minutes": 250,
+       "dead_minutes": 240,
+       "magnetic_flag_minutes": 133
+      },
+      {
+       "meter": "MS212-TN-0061",
+       "feeder": "feeder_01",
+       "error_minutes": 367,
+       "dead_minutes": 206,
+       "magnetic_flag_minutes": 3
+      },
+      {
+       "meter": "MS212-TN-0178",
+       "feeder": "feeder_10",
+       "error_minutes": 322,
+       "dead_minutes": 177,
+       "magnetic_flag_minutes": 46
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {},
+  "latency_s": 0.141,
+  "cause_description": "A strong magnetic field from nearby equipment triggers the sensor.",
+  "runner_up_description": "The meter's magnetic sensor misfires on its own.",
+  "suggested_family_name": null
+ },
+ "messages": null,
+ "usage": null
+}

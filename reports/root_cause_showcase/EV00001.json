@@ -1,0 +1,655 @@
+{
+ "event": {
+  "episode_key": "MS212-TN-0144@2026-11-16T03:00:00+00:00",
+  "event_id": "EV00001",
+  "meter": "MS212-TN-0144",
+  "anchor_ts": "2026-11-16T03:00:00+00:00",
+  "true_label": "power_cut",
+  "true_family": "F4",
+  "true_cause": "cable_fault",
+  "is_trap": true,
+  "trap_kind": "cross_family_power_comms",
+  "cross_family": true,
+  "predicted_label": "power_cut",
+  "predicted_family": "F4"
+ },
+ "llm_verdict": {
+  "cause": "cable_fault",
+  "runner_up": null,
+  "confidence": 0.92,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "meter_history",
+    "fact": "Meter MS212\u2011TN\u20110144 recorded 11 minutes of zero voltage and 11 minutes of breaker open at the alarm time."
+   },
+   {
+    "tool": "neighbours",
+    "fact": "All three neighbouring meters on segment feeder_12_seg03 also logged 11 minutes of zero voltage and breaker open at the same time."
+   },
+   {
+    "tool": "feeder_head",
+    "fact": "Feeder head voltage remained normal (229.8\u2011231.7\u202fV) with no breaker open minutes, indicating supply to the feeder was intact."
+   },
+   {
+    "tool": "substation",
+    "fact": "Substation S2 voltage and power delivery were normal, confirming the outage was downstream of the substation."
+   }
+  ],
+  "discarded": [
+   {
+    "cause": "planned_outage",
+    "why": "No maintenance or outage schedule was found for the time of the event."
+   },
+   {
+    "cause": "substation_outage",
+    "why": "Substation voltage and power remained normal."
+   },
+   {
+    "cause": "customer_disconnection",
+    "why": "Neighbouring meters experienced the same loss, not an isolated customer cut."
+   },
+   {
+    "cause": "feeder_breaker_trip",
+    "why": "Feeder head shows no breaker open minutes."
+   }
+  ],
+  "explanation": "The simultaneous zero\u2011voltage and breaker\u2011open minutes on the target meter and its segment neighbours, combined with normal voltage at the feeder head and substation, point to a fault on the service cable serving that segment. This explains the power cut alarm without involving upstream protection or scheduled work.",
+  "source": "llm",
+  "tool_trail": [
+   {
+    "tool": "report",
+    "args": {},
+    "output": {
+     "label": "power_cut"
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "days": 3,
+     "meter": "MS212-TN-0144"
+    },
+    "output": {
+     "meter": "MS212-TN-0144",
+     "history_minutes": 4321,
+     "first_ts": "2026-11-13T03:00:00+00:00",
+     "last_ts": "2026-11-16T03:00:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-13",
+       "kwh": 22.49,
+       "error_minutes": 5,
+       "warning_minutes": 66,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 19,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-14",
+       "kwh": 23.05,
+       "error_minutes": 0,
+       "warning_minutes": 111,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 16,
+       "magnetic_flag_minutes": 1,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-15",
+       "kwh": 26.86,
+       "error_minutes": 8,
+       "warning_minutes": 14,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 8,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-16",
+       "kwh": 3.42,
+       "error_minutes": 22,
+       "warning_minutes": 0,
+       "missing_minutes": 11,
+       "zero_voltage_minutes": 11,
+       "magnetic_flag_minutes": 1,
+       "neutral_ratio_median": 1.05
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 11,
+      "zero_voltage_minutes": 0,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 217.3,
+      "v_max": 221.6,
+      "error_minutes": 11,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 11,
+      "kwh_vs_own_history_pct": 10.0
+     }
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0144",
+     "minutes": 120,
+     "scope": "segment"
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_12_seg03",
+     "window_min": 120,
+     "meters": [
+      {
+       "meter": "MS212-TN-0048",
+       "distance_m": 277.0,
+       "comm": "W-Mbus",
+       "minutes": 120,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 218.9,
+       "v_max": 225.0,
+       "error_minutes": 10,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 11,
+       "kwh_vs_own_history_pct": 16.0
+      },
+      {
+       "meter": "MS212-TN-0060",
+       "distance_m": 327.0,
+       "comm": "W-Mbus",
+       "minutes": 120,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 217.5,
+       "v_max": 224.2,
+       "error_minutes": 9,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 11,
+       "kwh_vs_own_history_pct": 18.0
+      },
+      {
+       "meter": "MS212-TN-0192",
+       "distance_m": 331.0,
+       "comm": "W-Mbus",
+       "minutes": 120,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 217.4,
+       "v_max": 224.2,
+       "error_minutes": 10,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 11,
+       "kwh_vs_own_history_pct": 33.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "feeder_head",
+    "args": {
+     "feeder": "feeder_12"
+    },
+    "output": {
+     "feeder": "feeder_12",
+     "window_min": 60,
+     "window_end": "2026-11-16T03:00:00+00:00",
+     "head_v_min": 229.8,
+     "head_v_mean": 230.7,
+     "head_v_max": 231.7,
+     "current_mean_A": 67.8,
+     "current_max_A": 83.2,
+     "delivered_kw_mean": 14.3,
+     "delivered_kw_min": 9.1,
+     "delivered_kw_prev_hour_mean": 20.3,
+     "breaker_open_minutes": 0,
+     "first_open_ts": null,
+     "tap_positions": [
+      0
+     ]
+    }
+   },
+   {
+    "tool": "asset",
+    "args": {
+     "meter": "MS212-TN-0144"
+    },
+    "output": {
+     "meter": "MS212-TN-0144",
+     "model": "MS212-C",
+     "batch": "B3",
+     "firmware": "4.3",
+     "install_date": "2015-07-24",
+     "age_years": 11.3,
+     "location": "indoor",
+     "comm": "W-Mbus",
+     "dcu": "DCU-05",
+     "segment": "feeder_12_seg03",
+     "feeder": "feeder_12",
+     "substation": "S2",
+     "distance_m": 750.0
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "feeder_12",
+     "days": 7
+    },
+    "output": {
+     "asset_id": "feeder_12",
+     "days": 7,
+     "n_records": 2,
+     "records": [
+      {
+       "ts": "2026-11-14T09:34:00+00:00",
+       "asset_kind": "feeder",
+       "action": "tap changed to position 4"
+      },
+      {
+       "ts": "2026-11-14T10:48:00+00:00",
+       "asset_kind": "feeder",
+       "action": "tap changed to position 0"
+      }
+     ]
+    }
+   },
+   {
+    "tool": "substation",
+    "args": {
+     "minutes": 60,
+     "substation_id": "S2"
+    },
+    "output": {
+     "substation": "S2",
+     "window_min": 60,
+     "feeders": [
+      "feeder_07",
+      "feeder_08",
+      "feeder_09",
+      "feeder_10",
+      "feeder_11",
+      "feeder_12"
+     ],
+     "mv_kv_min": 29.86,
+     "mv_kv_mean": 30.0,
+     "mv_kv_max": 30.12,
+     "mv_nominal_kv": 30.0,
+     "total_kw_mean": 61.0,
+     "zero_kw_minutes": 0,
+     "total_kw_prev_hour_mean": 85.0,
+     "tap_positions": [
+      0
+     ]
+    }
+   }
+  ],
+  "validator": {
+   "ok": true,
+   "problems": [],
+   "retried": false
+  },
+  "latency_s": 49.349,
+  "cause_description": "A fault on a service cable cut the houses it feeds.",
+  "runner_up_description": null,
+  "suggested_family_name": null
+ },
+ "rule_verdict": {
+  "cause": "cable_fault",
+  "runner_up": null,
+  "confidence": 0.95,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "neighbours",
+    "fact": "3 segment neighbours without supply, feeder breaker closed"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "feeder_breaker_trip",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "planned_outage",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "substation_outage",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports cable_fault most, then customer_disconnection.",
+  "source": "rule",
+  "tool_trail": [
+   {
+    "tool": "substation",
+    "args": {
+     "substation_id": "S2",
+     "minutes": 30
+    },
+    "output": {
+     "substation": "S2",
+     "window_min": 30,
+     "feeders": [
+      "feeder_07",
+      "feeder_08",
+      "feeder_09",
+      "feeder_10",
+      "feeder_11",
+      "feeder_12"
+     ],
+     "mv_kv_min": 29.87,
+     "mv_kv_mean": 30.0,
+     "mv_kv_max": 30.08,
+     "mv_nominal_kv": 30.0,
+     "total_kw_mean": 55.0,
+     "zero_kw_minutes": 0,
+     "total_kw_prev_hour_mean": 73.0,
+     "tap_positions": [
+      0
+     ]
+    }
+   },
+   {
+    "tool": "feeder_head",
+    "args": {
+     "feeder": "feeder_12",
+     "minutes": 30
+    },
+    "output": {
+     "feeder": "feeder_12",
+     "window_min": 30,
+     "window_end": "2026-11-16T03:00:00+00:00",
+     "head_v_min": 230.3,
+     "head_v_mean": 230.9,
+     "head_v_max": 231.7,
+     "current_mean_A": 61.8,
+     "current_max_A": 67.4,
+     "delivered_kw_mean": 12.4,
+     "delivered_kw_min": 9.1,
+     "delivered_kw_prev_hour_mean": 17.5,
+     "breaker_open_minutes": 0,
+     "first_open_ts": null,
+     "tap_positions": [
+      0
+     ]
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0144",
+     "scope": "segment",
+     "minutes": 30
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_12_seg03",
+     "window_min": 30,
+     "meters": [
+      {
+       "meter": "MS212-TN-0048",
+       "distance_m": 277.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 223.6,
+       "v_max": 225.0,
+       "error_minutes": 10,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 11,
+       "kwh_vs_own_history_pct": -20.0
+      },
+      {
+       "meter": "MS212-TN-0060",
+       "distance_m": 327.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 222.7,
+       "v_max": 224.2,
+       "error_minutes": 9,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 11,
+       "kwh_vs_own_history_pct": -17.0
+      },
+      {
+       "meter": "MS212-TN-0192",
+       "distance_m": 331.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 222.6,
+       "v_max": 224.2,
+       "error_minutes": 10,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 11,
+       "kwh_vs_own_history_pct": 2.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "feeder_12",
+     "days": 4
+    },
+    "output": {
+     "asset_id": "feeder_12",
+     "days": 4,
+     "n_records": 2,
+     "records": [
+      {
+       "ts": "2026-11-14T09:34:00+00:00",
+       "asset_kind": "feeder",
+       "action": "tap changed to position 4"
+      },
+      {
+       "ts": "2026-11-14T10:48:00+00:00",
+       "asset_kind": "feeder",
+       "action": "tap changed to position 0"
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "MS212-TN-0144",
+     "days": 2
+    },
+    "output": {
+     "asset_id": "MS212-TN-0144",
+     "days": 2,
+     "n_records": 0,
+     "records": []
+    }
+   }
+  ],
+  "validator": {},
+  "latency_s": 4.214,
+  "cause_description": "A fault on a service cable cut the houses it feeds.",
+  "runner_up_description": null,
+  "suggested_family_name": null
+ },
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a distribution-grid engineer investigating why a smart meter raised an alarm.\nThe detector classified the episode as 'power_cut' (family F4: power cut).\nUse the tools to gather evidence from the meter, its neighbours, the feeder head, the substation, assets, customers, maintenance, the DCU and the weather. Compare candidates; look for the clue that separates them, and for coincidences that only look like a cause.\nRules:\n- Cite only numbers you saw in tool output. Never invent or estimate a value.\n- Choose 'cause' and 'runner_up' from the candidate ids below, exactly as written.\n- Use 'family_looks_wrong' only if the evidence shows a different kind of problem; then set 'suggested_family' to one of F1-F6, otherwise null.\n- Write 'fact', 'why' and 'explanation' in English; keep ids in English.\nCandidates:\n- planned_outage: The network operator cut supply for scheduled work.\n- substation_outage: The whole substation lost supply.\n- cable_fault: A fault on a service cable cut the houses it feeds.\n- customer_disconnection: Only this customer's supply was disconnected.\n- feeder_breaker_trip: The feeder's protection breaker tripped.\n- family_looks_wrong: The anomaly class itself looks wrong: the evidence points to a different family of problem.\nWhen you have finished, answer with one JSON object and nothing else:\n{\"cause\": \"<id>\", \"runner_up\": \"<id or null>\", \"confidence\": <0..1>, \"suggested_family\": null, \"evidence\": [{\"tool\": \"<tool name>\", \"fact\": \"<what it showed>\"}], \"discarded\": [{\"cause\": \"<id>\", \"why\": \"<reason>\"}], \"explanation\": \"<two or three sentences>\"}"
+  },
+  {
+   "role": "user",
+   "content": "Meter MS212-TN-0144, alarm at 2026-11-16T03:00:00+00:00. Feeder feeder_12, segment feeder_12_seg03, substation S2, DCU DCU-05. The detector's report is available from the 'report' tool."
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_da85fbe2-a8b7-4501-a974-a20f23a3eb1c",
+     "type": "function",
+     "function": {
+      "name": "report",
+      "arguments": "{}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_da85fbe2-a8b7-4501-a974-a20f23a3eb1c",
+   "content": "{\"label\": \"power_cut\"}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_a2b4729e-ab0f-40a8-861c-08ee5c024a32",
+     "type": "function",
+     "function": {
+      "name": "meter_history",
+      "arguments": "{\"days\":3,\"meter\":\"MS212-TN-0144\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_a2b4729e-ab0f-40a8-861c-08ee5c024a32",
+   "content": "{\"meter\": \"MS212-TN-0144\", \"history_minutes\": 4321, \"first_ts\": \"2026-11-13T03:00:00+00:00\", \"last_ts\": \"2026-11-16T03:00:00+00:00\", \"days\": [{\"day\": \"2026-11-13\", \"kwh\": 22.49, \"error_minutes\": 5, \"warning_minutes\": 66, \"missing_minutes\": 0, \"zero_voltage_minutes\": 0, \"magnetic_flag_minutes\": 19, \"neutral_ratio_median\": 1.05}, {\"day\": \"2026-11-14\", \"kwh\": 23.05, \"error_minutes\": 0, \"warning_minutes\": 111, \"missing_minutes\": 0, \"zero_voltage_minutes\": 16, \"magnetic_flag_minutes\": 1, \"neutral_ratio_median\": 1.05}, {\"day\": \"2026-11-15\", \"kwh\": 26.86, \"error_minutes\": 8, \"warning_minutes\": 14, \"missing_minutes\": 0, \"zero_voltage_minutes\": 8, \"magnetic_flag_minutes\": 0, \"neutral_ratio_median\": 1.05}, {\"day\": \"2026-11-16\", \"kwh\": 3.42, \"error_minutes\": 22, \"warning_minutes\": 0, \"missing_minutes\": 11, \"zero_voltage_minutes\": 11, \"magnetic_flag_minutes\": 1, \"neutral_ratio_median\": 1.05}], \"last_60_min\": {\"minutes\": 60, \"missing_minutes\": 11, \"zero_voltage_minutes\": 0, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 217.3, \"v_max\": 221.6, \"error_minutes\": 11, \"magnetic_flag_minutes\": 0, \"breaker_open_minutes\": 11, \"kwh_vs_own_history_pct\": 10.0}}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_119d5ab8-c599-498c-8676-b779504b63e6",
+     "type": "function",
+     "function": {
+      "name": "neighbours",
+      "arguments": "{\"meter\":\"MS212-TN-0144\",\"minutes\":120,\"scope\":\"segment\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_119d5ab8-c599-498c-8676-b779504b63e6",
+   "content": "{\"scope\": \"segment\", \"segment\": \"feeder_12_seg03\", \"window_min\": 120, \"meters\": [{\"meter\": \"MS212-TN-0048\", \"distance_m\": 277.0, \"comm\": \"W-Mbus\", \"minutes\": 120, \"missing_minutes\": 0, \"zero_voltage_minutes\": 11, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 218.9, \"v_max\": 225.0, \"error_minutes\": 10, \"magnetic_flag_minutes\": 0, \"breaker_open_minutes\": 11, \"kwh_vs_own_history_pct\": 16.0}, {\"meter\": \"MS212-TN-0060\", \"distance_m\": 327.0, \"comm\": \"W-Mbus\", \"minutes\": 120, \"missing_minutes\": 0, \"zero_voltage_minutes\": 11, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 217.5, \"v_max\": 224.2, \"error_minutes\": 9, \"magnetic_flag_minutes\": 0, \"breaker_open_minutes\": 11, \"kwh_vs_own_history_pct\": 18.0}, {\"meter\": \"MS212-TN-0192\", \"distance_m\": 331.0, \"comm\": \"W-Mbus\", \"minutes\": 120, \"missing_minutes\": 0, \"zero_voltage_minutes\": 11, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 217.4, \"v_max\": 224.2, \"error_minutes\": 10, \"magnetic_flag_minutes\": 0, \"breaker_open_minutes\": 11, \"kwh_vs_own_history_pct\": 33.0}]}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_78151122-f190-44d1-9fc8-5cc1e258dfe1",
+     "type": "function",
+     "function": {
+      "name": "feeder_head",
+      "arguments": "{\"feeder\":\"feeder_12\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_78151122-f190-44d1-9fc8-5cc1e258dfe1",
+   "content": "{\"feeder\": \"feeder_12\", \"window_min\": 60, \"window_end\": \"2026-11-16T03:00:00+00:00\", \"head_v_min\": 229.8, \"head_v_mean\": 230.7, \"head_v_max\": 231.7, \"current_mean_A\": 67.8, \"current_max_A\": 83.2, \"delivered_kw_mean\": 14.3, \"delivered_kw_min\": 9.1, \"delivered_kw_prev_hour_mean\": 20.3, \"breaker_open_minutes\": 0, \"first_open_ts\": null, \"tap_positions\": [0]}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_6cfb6b9c-c660-45fa-9fe0-b30d1373c7a1",
+     "type": "function",
+     "function": {
+      "name": "asset",
+      "arguments": "{\"meter\":\"MS212-TN-0144\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_6cfb6b9c-c660-45fa-9fe0-b30d1373c7a1",
+   "content": "{\"meter\": \"MS212-TN-0144\", \"model\": \"MS212-C\", \"batch\": \"B3\", \"firmware\": \"4.3\", \"install_date\": \"2015-07-24\", \"age_years\": 11.3, \"location\": \"indoor\", \"comm\": \"W-Mbus\", \"dcu\": \"DCU-05\", \"segment\": \"feeder_12_seg03\", \"feeder\": \"feeder_12\", \"substation\": \"S2\", \"distance_m\": 750.0}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_b5b9a74b-9846-40ab-9a11-8665b3e67fa2",
+     "type": "function",
+     "function": {
+      "name": "maintenance",
+      "arguments": "{\"asset_id\":\"feeder_12\",\"days\":7}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_b5b9a74b-9846-40ab-9a11-8665b3e67fa2",
+   "content": "{\"asset_id\": \"feeder_12\", \"days\": 7, \"n_records\": 2, \"records\": [{\"ts\": \"2026-11-14T09:34:00+00:00\", \"asset_kind\": \"feeder\", \"action\": \"tap changed to position 4\"}, {\"ts\": \"2026-11-14T10:48:00+00:00\", \"asset_kind\": \"feeder\", \"action\": \"tap changed to position 0\"}]}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_9764dee6-cd4f-41aa-adbb-d1f0dfa21de8",
+     "type": "function",
+     "function": {
+      "name": "substation",
+      "arguments": "{\"minutes\":60,\"substation_id\":\"S2\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_9764dee6-cd4f-41aa-adbb-d1f0dfa21de8",
+   "content": "{\"substation\": \"S2\", \"window_min\": 60, \"feeders\": [\"feeder_07\", \"feeder_08\", \"feeder_09\", \"feeder_10\", \"feeder_11\", \"feeder_12\"], \"mv_kv_min\": 29.86, \"mv_kv_mean\": 30.0, \"mv_kv_max\": 30.12, \"mv_nominal_kv\": 30.0, \"total_kw_mean\": 61.0, \"zero_kw_minutes\": 0, \"total_kw_prev_hour_mean\": 85.0, \"tap_positions\": [0]}"
+  },
+  {
+   "role": "assistant",
+   "content": "{\n  \"cause\": \"cable_fault\",\n  \"runner_up\": null,\n  \"confidence\": 0.92,\n  \"suggested_family\": null,\n  \"evidence\": [\n    {\n      \"tool\": \"meter_history\",\n      \"fact\": \"Meter MS212\u2011TN\u20110144 recorded 11 minutes of zero voltage and 11 minutes of breaker open at the alarm time.\"\n    },\n    {\n      \"tool\": \"neighbours\",\n      \"fact\": \"All three neighbouring meters on segment feeder_12_seg03 also logged 11 minutes of zero voltage and breaker open at the same time.\"\n    },\n    {\n      \"tool\": \"feeder_head\",\n      \"fact\": \"Feeder head voltage remained normal (229.8\u2011231.7\u202fV) with no breaker open minutes, indicating supply to the feeder was intact.\"\n    },\n    {\n      \"tool\": \"substation\",\n      \"fact\": \"Substation S2 voltage and power delivery were normal, confirming the outage was downstream of the substation.\"\n    }\n  ],\n  \"discarded\": [\n    {\n      \"cause\": \"planned_outage\",\n      \"why\": \"No maintenance or outage schedule was found for the time of the event.\"\n    },\n    {\n      \"cause\": \"substation_outage\",\n      \"why\": \"Substation voltage and power remained normal.\"\n    },\n    {\n      \"cause\": \"customer_disconnection\",\n      \"why\": \"Neighbouring meters experienced the same loss, not an isolated customer cut.\"\n    },\n    {\n      \"cause\": \"feeder_breaker_trip\",\n      \"why\": \"Feeder head shows no breaker open minutes.\"\n    }\n  ],\n  \"explanation\": \"The simultaneous zero\u2011voltage and breaker\u2011open minutes on the target meter and its segment neighbours, combined with normal voltage at the feeder head and substation, point to a fault on the service cable serving that segment. This explains the power cut alarm without involving upstream protection or scheduled work.\"\n}"
+  }
+ ],
+ "usage": {
+  "queue_time": 0.068618493,
+  "prompt_tokens": 2746,
+  "prompt_time": 0.338774765,
+  "completion_tokens": 749,
+  "completion_time": 1.578673046,
+  "total_tokens": 3495,
+  "total_time": 1.917447811,
+  "completion_tokens_details": {
+   "reasoning_tokens": 330
+  }
+ }
+}

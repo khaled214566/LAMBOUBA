@@ -1,11 +1,10 @@
 /* Operator shell: KPI strip, left navigation, inspector, timeline.
  *
- * Every field rendered here comes from data/geo/, produced by
- * `python -m src.geo.build`. Nothing in this file invents a classification, a
- * confidence, a location or a count; a missing value renders as "—" rather
- * than a guess, and derived geometry says so in words, not only in colour.
+ * The standalone map uses data/geo/; the embedded map follows the console's
+ * current test minute. Missing readings stay missing, and derived geometry
+ * says so in words, not only in colour.
  *
- * The console opens on a *moment* in the operational day rather than on the
+ * The standalone map opens on a *moment* in the operational day rather than on the
  * whole-day worst case. Across a day almost every meter touches some fault at
  * some point, so the whole-day view paints the city red and tells an operator
  * nothing; the instantaneous view is the actual operating picture, and
@@ -42,6 +41,8 @@ const PROVENANCE_WORDS = {
  * escalator, so field reports can be generated on click. With a plain static
  * server the API is absent and no report button is shown. */
 let REPORTS_ON = false;
+/** True when the server can investigate root causes (v5 dataset). */
+let ROOT_CAUSE_ON = false;
 
 export async function probeReports() {
   try {
@@ -49,14 +50,17 @@ export async function probeReports() {
     if (!res.ok) return false;
     const h = await res.json();
     REPORTS_ON = Boolean(h.reports);
+    ROOT_CAUSE_ON = Boolean(h.root_cause);
   } catch {
     REPORTS_ON = false;
+    ROOT_CAUSE_ON = false;
   }
   return REPORTS_ON;
 }
 
 /** The minute the report explains: when the episode was confirmed, else its end. */
 function reportTime(ep) {
+  if (ep.report_time) return ep.report_time;
   if (ep.detected && ep.detection_delay_min != null) {
     return new Date(Date.parse(ep.start) + ep.detection_delay_min * 60000).toISOString();
   }
@@ -67,13 +71,74 @@ function reportLinks(ep) {
   if (!REPORTS_ON || !ep.meter_id) return "";
   const q = (lang) =>
     `/api/report?meter=${encodeURIComponent(ep.meter_id)}&time=${encodeURIComponent(reportTime(ep))}&lang=${lang}`;
+  const rc = ROOT_CAUSE_ON && ep.rc_eligible !== false
+    ? `<div class="rc-box" data-meter="${esc(ep.meter_id)}" data-time="${esc(reportTime(ep))}">` +
+      `<button type="button" class="rc-btn">Generate root cause</button>` +
+      `<select class="rc-lang" aria-label="Root-cause language">` +
+      `<option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select>` +
+      `<div class="rc-result"></div></div>`
+    : "";
   return (
     `<div class="ep-report">Field report: ` +
-    `<a href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
-    `<a href="${q("fr")}" target="_blank" rel="noopener">FR</a>` +
-    `<a href="${q("ar")}" target="_blank" rel="noopener">AR</a></div>`
+    `<a data-lang="en" href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
+    `<a data-lang="fr" href="${q("fr")}" target="_blank" rel="noopener">FR</a>` +
+    `<a data-lang="ar" href="${q("ar")}" target="_blank" rel="noopener">AR</a></div>` +
+    rc
   );
 }
+
+const RC_SOURCE = {
+  llm: ["AI investigator (Groq)", "rc-llm"],
+  rule: ["Rule baseline", "rc-rule"],
+  rule_fallback: ["Rule baseline — LLM unavailable", "rc-fallback"],
+};
+
+function rcHTML(v) {
+  const [srcText, srcCls] = RC_SOURCE[v.source] ?? [v.source, "rc-rule"];
+  const conf = v.confidence == null ? "—" : `${Math.round(Number(v.confidence) * 100)} %`;
+  const trail = (v.evidence ?? [])
+    .map((e) => `<li><b>${esc(e.tool)}</b> — ${esc(e.fact)}</li>`).join("");
+  return (
+    `<div class="rc-cause"><b>${esc(v.cause_description ?? v.cause)}</b></div>` +
+    `<div class="ep-meta"><code>${esc(v.cause)}</code> · confidence ${conf} ` +
+    `<span class="rc-src ${srcCls}">${esc(srcText)}</span></div>` +
+    (v.suggested_family
+      ? `<div class="ep-meta">Class looks wrong — suggested family <b>${esc(v.suggested_family)}</b>` +
+        (v.suggested_family_name ? ` (${esc(v.suggested_family_name)})` : "") + `</div>`
+      : "") +
+    (v.runner_up
+      ? `<div class="ep-meta">Runner-up: ${esc(v.runner_up_description ?? v.runner_up)}</div>` : "") +
+    (v.explanation ? `<div class="rc-expl">${esc(v.explanation)}</div>` : "") +
+    (trail ? `<ol class="rc-trail">${trail}</ol>` : "")
+  );
+}
+
+/** One delegated handler for every "Generate root cause" button. */
+document.addEventListener("click", async (ev) => {
+  const btn = ev.target.closest?.(".rc-btn");
+  if (!btn) return;
+  const box = btn.closest(".rc-box");
+  const out = box.querySelector(".rc-result");
+  const lang = box.querySelector(".rc-lang")?.value || "en";
+  const url = `/api/root_cause?meter=${encodeURIComponent(box.dataset.meter)}` +
+    `&time=${encodeURIComponent(box.dataset.time)}&lang=${lang}`;
+  btn.disabled = true;
+  out.innerHTML = `<span class="rc-spin" aria-hidden="true"></span> Investigating…`;
+  try {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) {
+      out.innerHTML = `<div class="rc-msg">${esc(await res.text())}</div>`;
+      return;
+    }
+    out.innerHTML = rcHTML(await res.json());
+    const link = box.previousElementSibling?.querySelector(`a[data-lang="${lang}"]`);
+    if (link && !link.href.includes("root_cause=1")) link.href += "&root_cause=1";
+  } catch (err) {
+    out.innerHTML = `<div class="rc-msg">Root-cause request failed: ${esc(String(err))}</div>`;
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 /** Playback: one timeline bucket every 900 ms. */
 const PLAY_INTERVAL_MS = 900;
@@ -112,22 +177,33 @@ export class Shell {
     this.refreshAll();
   }
 
+  setReplayFrame(frame) {
+    this.store.updateReplay(frame);
+    this.atMs = Date.parse(frame.timestamp);
+    this.refreshAll(true);
+  }
+
   /** Recomputes everything that depends on the selected instant. */
-  refreshAll() {
+  refreshAll(preserveInspector = false) {
     this.#refreshClock();
     this.#refreshKPIs();
     this.#refreshHoodList();
     this.#refreshFeederList();
     this.#refreshAlarmList();
-    this.#drawTimeline();
+    if (!this.store.followReplay) this.#drawTimeline();
     this.onTimeChange();
-    this.renderInspector();
+    this.renderInspector(preserveInspector);
   }
 
   // ── Top bar ────────────────────────────────────────────────────────────
   #buildReplayBadge() {
     const s = this.store.status;
     const badge = $("replay-badge");
+    if (this.store.followReplay) {
+      $("replay-detail").textContent = "PowerSense · v5 test data";
+      badge.title = "Follows the PowerSense replay. Map colors show confirmed alerts.";
+      return;
+    }
     if (!s) {
       badge.classList.add("is-error");
       $("replay-mode").textContent = "NO MODEL";
@@ -413,12 +489,19 @@ export class Shell {
         pop.hidden = true;
         chip.setAttribute("aria-expanded", "false");
       }
-      if (e.key === " " && e.target === document.body) { e.preventDefault(); this.#togglePlay(); }
+      if (!this.store.followReplay && e.key === " " && e.target === document.body) {
+        e.preventDefault();
+        this.#togglePlay();
+      }
     });
   }
 
   // ── Timeline ───────────────────────────────────────────────────────────
   #buildTimeline() {
+    if (this.store.followReplay) {
+      $("app").classList.add("follow-replay");
+      return;
+    }
     const buckets = this.store.timeBuckets;
     const range = $("tl-range");
 
@@ -493,6 +576,12 @@ export class Shell {
   }
 
   #refreshClock() {
+    if (this.store.followReplay) {
+      const time = this.atMs === null ? null : new Date(this.atMs).toISOString();
+      $("tl-time").textContent = time?.slice(11, 16) ?? "--:--";
+      $("tl-date").textContent = time ? `${time.slice(0, 10)} · UTC` : "Waiting for PowerSense…";
+      return;
+    }
     const date = this.store.operationalDate ?? "—";
     if (this.atMs === null) {
       $("tl-time").textContent = "ALL DAY";
@@ -572,7 +661,7 @@ export class Shell {
   }
 
   // ── Inspector ──────────────────────────────────────────────────────────
-  renderInspector() {
+  renderInspector(preserve = false) {
     const el = $("inspector");
     const sel = this.selection.current;
     this.#markActive();
@@ -589,12 +678,28 @@ export class Shell {
       return;
     }
 
-    if (sel.kind === "meter") el.innerHTML = this.#meterHTML(String(sel.id));
-    else if (sel.kind === "building") el.innerHTML = this.#buildingHTML(sel.id);
+    const scroll = preserve ? el.scrollTop : 0;
+    if (sel.kind === "meter") {
+      const html = this.#meterHTML(String(sel.id));
+      if (preserve && el.querySelector(".insp-detector")) {
+        // Leave report controls alone while the same alerts are still active.
+        const next = document.createElement("template");
+        next.innerHTML = html;
+        for (const selector of [".insp-badges", ".insp-detector"]) {
+          el.querySelector(selector).replaceWith(next.content.querySelector(selector));
+        }
+        const episodes = el.querySelector(".insp-episodes");
+        const incoming = next.content.querySelector(".insp-episodes");
+        if (episodes.dataset.episodeIds !== incoming.dataset.episodeIds) episodes.replaceWith(incoming);
+        el.scrollTop = scroll;
+        return;
+      }
+      el.innerHTML = html;
+    } else if (sel.kind === "building") el.innerHTML = this.#buildingHTML(sel.id);
     else if (sel.kind === "quarter") el.innerHTML = this.#quarterHTML(String(sel.id));
     else el.innerHTML = this.#feederHTML(String(sel.id));
 
-    el.scrollTop = 0;
+    el.scrollTop = scroll;
     for (const node of el.querySelectorAll("[data-goto-meter]")) {
       node.addEventListener("click", () => {
         const id = node.dataset.gotoMeter;
@@ -619,6 +724,7 @@ export class Shell {
   }
 
   #windowLabel() {
+    if (this.store.followReplay) return "active now";
     return this.atMs === null ? "whole day" : "active now";
   }
 
@@ -630,6 +736,7 @@ export class Shell {
     const sev = this.store.meterSeverity(meterId, this.atMs);
     const eps = this.store.episodesAt(meterId, this.atMs).slice()
       .sort((a, b) => a.startMs - b.startMs);
+    const live = this.store.followReplay;
 
     this.setScope(`${p.quarter_name ?? "Unassigned"} › ${p.meter_id}`);
 
@@ -647,24 +754,26 @@ export class Shell {
       `<span class="badge derived">derived position</span></div></div>`;
 
     const telemetry = rec
-      ? `<section class="insp-section"><h3>Detector output</h3>` +
+      ? `<section class="insp-section insp-detector"><h3>Detector output</h3>` +
         `<div class="readout">` +
-        `<span class="readout-value">${(rec.latest_confidence * 100).toFixed(1)}</span>` +
-        `<span class="readout-unit">%</span>` +
+        `<span class="readout-value">${rec.latest_confidence == null ? "—" : (rec.latest_confidence * 100).toFixed(1)}</span>` +
+        (rec.latest_confidence == null ? "" : `<span class="readout-unit">%</span>`) +
         `<span class="readout-label">model confidence<br>latest reading</span></div>` +
         `<dl class="kv">` +
         `<dt>Latest classification</dt><dd class="wrap">${esc(prettyClass(rec.latest_pred_label_25))}</dd>` +
         `<dt>Tier-1 group</dt><dd class="wrap">${esc(TIER1_LABELS[rec.latest_pred_label_tier1] ?? rec.latest_pred_label_tier1)}</dd>` +
-        `<dt>Minutes flagged</dt><dd>${rec.anomaly_minutes} / ${rec.rows}</dd>` +
-        `<dt>Episodes today</dt><dd>${rec.episode_count}</dd>` +
+        (live ? `<dt>Active alerts</dt><dd>${eps.length}</dd>` :
+          `<dt>Minutes flagged</dt><dd>${rec.anomaly_minutes} / ${rec.rows}</dd>` +
+          `<dt>Episodes today</dt><dd>${rec.episode_count}</dd>`) +
         `<dt>Last reading</dt><dd>${esc(String(rec.latest_timestamp).slice(11, 16))} UTC</dd>` +
         `</dl><p class="note">Confidence is the classifier's softmax output on this meter's ` +
-        `held-out day. It is not a calibrated probability of fraud.</p></section>`
-      : `<section class="insp-section"><h3>Detector output</h3>` +
+        `held-out telemetry. It is not a calibrated probability of fraud.</p></section>`
+      : `<section class="insp-section insp-detector"><h3>Detector output</h3>` +
         `<p class="empty-hint">No detector output for this meter.</p></section>`;
 
     const episodes =
-      `<section class="insp-section"><h3>Episodes <small>${this.#windowLabel()}</small></h3>` +
+      `<section class="insp-section insp-episodes" data-episode-ids="${esc(live ? eps.map((ep) => ep.id).join(" ") : "")}">` +
+      `<h3>Episodes <small>${this.#windowLabel()}</small></h3>` +
       (eps.length
         ? `<div class="ep-list">${eps.map(epHTML).join("")}</div>`
         : `<p class="empty-hint">No episodes in this window.</p>`) +
@@ -855,10 +964,11 @@ function epHTML(ep) {
     `<span class="ep-conf">${conf === null ? "—" : (conf * 100).toFixed(1) + "%"}</span></div>` +
     (conf === null ? ""
       : `<div class="conf-bar"><i class="conf-fill" style="width:${(conf * 100).toFixed(1)}%"></i></div>`) +
-    `<div class="ep-meta">${esc(ep.start.slice(11, 16))}–${esc(ep.end.slice(11, 16))} · ` +
-    `${ep.duration_min} min · ${esc(TIER1_LABELS[ep.pred_label_tier1] ?? ep.pred_label_tier1)}</div>` +
-    `<div class="ep-meta">Labelled: ${esc(prettyClass(ep.true_label_25))}` +
-    (agree ? "" : ` <b>(disagrees)</b>`) + `</div>` +
+    `<div class="ep-meta">${esc(ep.start.slice(11, 16))}–${ep.active ? "now" : esc(ep.end.slice(11, 16))} · ` +
+    (ep.active ? "" : `${ep.duration_min} min · `) +
+    `${esc(TIER1_LABELS[ep.pred_label_tier1] ?? ep.pred_label_tier1)}</div>` +
+    (ep.true_label_25 == null ? "" :
+      `<div class="ep-meta">Labelled: ${esc(prettyClass(ep.true_label_25))}${agree ? "" : " <b>(disagrees)</b>"}</div>`) +
     (ep.detected
       ? `<div class="ep-meta">Confirmed after ${ep.detection_delay_min} min</div>`
       : `<div class="ep-meta ep-missed">Not confirmed by the k-of-n rule</div>`) +

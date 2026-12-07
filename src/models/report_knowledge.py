@@ -754,6 +754,18 @@ UI_TEXT: Dict[str, Dict[str, str]] = {
     "scorecard": {"en": "Risk scorecard", "fr": "Grille de score", "ar": "بطاقة المخاطر"},
     "case_matcher": {"en": "Case matcher", "fr": "Comparaison de cas", "ar": "مطابقة الحالات"},
     "kwh_day": {"en": "kWh/day", "fr": "kWh/jour", "ar": "ك.و.س/يوم"},
+    "s_root_cause": {"en": "Likely root cause", "fr": "Cause racine probable", "ar": "السبب الجذري المرجح"},
+    "rc_runner_up": {"en": "Runner-up", "fr": "Deuxième hypothèse", "ar": "الاحتمال الثاني"},
+    "rc_confidence": {"en": "Confidence", "fr": "Confiance", "ar": "الثقة"},
+    "rc_trail": {"en": "How it was found", "fr": "Comment elle a été trouvée", "ar": "كيف تم التوصل إليه"},
+    "rc_discarded": {"en": "Ruled out", "fr": "Écartées", "ar": "احتمالات مستبعدة"},
+    "rc_source_llm": {"en": "AI investigator (Groq)", "fr": "Enquêteur IA (Groq)", "ar": "المحقق الذكي (Groq)"},
+    "rc_source_rule": {"en": "Rule baseline", "fr": "Règles de référence", "ar": "القواعد المرجعية"},
+    "rc_source_fallback": {"en": "Rule baseline — LLM unavailable", "fr": "Règles de référence — IA indisponible",
+                           "ar": "القواعد المرجعية — الذكاء الاصطناعي غير متاح"},
+    "rc_family_wrong": {"en": "The anomaly class looks wrong; suggested family",
+                        "fr": "La classe d'anomalie semble erronée ; famille suggérée",
+                        "ar": "يبدو أن فئة الشذوذ خاطئة؛ العائلة المقترحة"},
 }
 
 LEVEL_TEXT: Dict[str, Dict[str, str]] = {

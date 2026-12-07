@@ -1,0 +1,528 @@
+{
+ "event": {
+  "episode_key": "MS212-TN-0051@2026-11-20T03:58:00+00:00",
+  "event_id": "EV00249",
+  "meter": "MS212-TN-0051",
+  "anchor_ts": "2026-11-20T03:58:00+00:00",
+  "true_label": "constant_bias",
+  "true_family": "F2",
+  "true_cause": "loose_terminal",
+  "is_trap": false,
+  "trap_kind": null,
+  "cross_family": false,
+  "predicted_label": "constant_bias",
+  "predicted_family": "F2"
+ },
+ "llm_verdict": {
+  "cause": "loose_terminal",
+  "runner_up": "sensor_ageing",
+  "confidence": 0.33,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "maintenance",
+    "fact": "terminal tightened at 2026-11-19T04:51:00+00:00"
+   },
+   {
+    "tool": "meters_like",
+    "fact": "10 batch peers off their usual consumption"
+   },
+   {
+    "tool": "asset",
+    "fact": "meter is 12.4 years old"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "bad_calibration_after_swap",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports loose_terminal most, then sensor_ageing.",
+  "source": "rule_fallback",
+  "tool_trail": [
+   {
+    "tool": "asset",
+    "args": {
+     "meter": "MS212-TN-0051"
+    },
+    "output": {
+     "meter": "MS212-TN-0051",
+     "model": "MS212-C",
+     "batch": "B9",
+     "firmware": "4.3",
+     "install_date": "2014-07-13",
+     "age_years": 12.4,
+     "location": "indoor",
+     "comm": "W-Mbus",
+     "dcu": "DCU-01",
+     "segment": "feeder_03_seg02",
+     "feeder": "feeder_03",
+     "substation": "S1",
+     "distance_m": 297.0
+    }
+   },
+   {
+    "tool": "weather",
+    "args": {
+     "hours": 6
+    },
+    "output": {
+     "window_hours": 6,
+     "hours": 6,
+     "temp_max_C": 17.6,
+     "hours_at_or_above_30C": 0,
+     "rain_total_mm": 0.0,
+     "heavy_rain_hours": 0,
+     "storm_hours": [],
+     "last_hours": [
+      {
+       "hour": "2026-11-20T00:00:00+00:00",
+       "temp_C": 17.6,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-20T01:00:00+00:00",
+       "temp_C": 16.6,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-20T02:00:00+00:00",
+       "temp_C": 15.6,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-20T03:00:00+00:00",
+       "temp_C": 16.4,
+       "rain_mm": 0.0,
+       "storm": false
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "MS212-TN-0051",
+     "days": 10
+    },
+    "output": {
+     "asset_id": "MS212-TN-0051",
+     "days": 10,
+     "n_records": 4,
+     "records": [
+      {
+       "ts": "2026-11-15T12:14:00+00:00",
+       "asset_kind": "meter",
+       "action": "terminal tightened"
+      },
+      {
+       "ts": "2026-11-15T19:52:00+00:00",
+       "asset_kind": "meter",
+       "action": "terminal tightened"
+      },
+      {
+       "ts": "2026-11-15T23:20:00+00:00",
+       "asset_kind": "meter",
+       "action": "inspection visit"
+      },
+      {
+       "ts": "2026-11-19T04:51:00+00:00",
+       "asset_kind": "meter",
+       "action": "terminal tightened"
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0051",
+     "days": 2
+    },
+    "output": {
+     "meter": "MS212-TN-0051",
+     "history_minutes": 2881,
+     "first_ts": "2026-11-18T03:58:00+00:00",
+     "last_ts": "2026-11-20T03:58:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-18",
+       "kwh": 23.85,
+       "error_minutes": 0,
+       "warning_minutes": 12,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 10,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-19",
+       "kwh": 28.08,
+       "error_minutes": 31,
+       "warning_minutes": 63,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 21,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-20",
+       "kwh": 3.49,
+       "error_minutes": 8,
+       "warning_minutes": 23,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.07
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 0,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 223.5,
+      "v_max": 226.2,
+      "error_minutes": 1,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": 5.0
+     }
+    }
+   },
+   {
+    "tool": "meters_like",
+    "args": {
+     "meter": "MS212-TN-0051",
+     "attribute": "batch",
+     "hours": 24
+    },
+    "output": {
+     "attribute": "batch",
+     "value": "B9",
+     "window_hours": 24,
+     "n_peers": 19,
+     "n_peers_kwh_shift_3h": 10,
+     "peers_kwh_shift_3h_median_pct": 20.0,
+     "n_peer_feeders": 9,
+     "n_peers_with_events": 18,
+     "n_feeders_with_events": 9,
+     "peers_with_events": [
+      {
+       "meter": "MS212-TN-0030",
+       "feeder": "feeder_06",
+       "error_minutes": 182,
+       "dead_minutes": 182,
+       "magnetic_flag_minutes": 267
+      },
+      {
+       "meter": "MS212-TN-0137",
+       "feeder": "feeder_05",
+       "error_minutes": 292,
+       "dead_minutes": 0,
+       "magnetic_flag_minutes": 1
+      },
+      {
+       "meter": "MS212-TN-0046",
+       "feeder": "feeder_10",
+       "error_minutes": 130,
+       "dead_minutes": 106,
+       "magnetic_flag_minutes": 21
+      },
+      {
+       "meter": "MS212-TN-0168",
+       "feeder": "feeder_12",
+       "error_minutes": 61,
+       "dead_minutes": 25,
+       "magnetic_flag_minutes": 72
+      },
+      {
+       "meter": "MS212-TN-0073",
+       "feeder": "feeder_01",
+       "error_minutes": 105,
+       "dead_minutes": 5,
+       "magnetic_flag_minutes": 32
+      },
+      {
+       "meter": "MS212-TN-0059",
+       "feeder": "feeder_11",
+       "error_minutes": 72,
+       "dead_minutes": 44,
+       "magnetic_flag_minutes": 0
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {
+   "ok": false,
+   "problems": [
+    "no answer within 90 s"
+   ],
+   "note": "LLM unavailable (deadline exceeded)"
+  },
+  "latency_s": 116.621,
+  "cause_description": "A loose terminal connection makes the measurement unstable.",
+  "runner_up_description": "The measuring sensor has aged and slowly lost its accuracy.",
+  "suggested_family_name": null
+ },
+ "rule_verdict": {
+  "cause": "loose_terminal",
+  "runner_up": "sensor_ageing",
+  "confidence": 0.33,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "maintenance",
+    "fact": "terminal tightened at 2026-11-19T04:51:00+00:00"
+   },
+   {
+    "tool": "meters_like",
+    "fact": "10 batch peers off their usual consumption"
+   },
+   {
+    "tool": "asset",
+    "fact": "meter is 12.4 years old"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "bad_calibration_after_swap",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports loose_terminal most, then sensor_ageing.",
+  "source": "rule",
+  "tool_trail": [
+   {
+    "tool": "asset",
+    "args": {
+     "meter": "MS212-TN-0051"
+    },
+    "output": {
+     "meter": "MS212-TN-0051",
+     "model": "MS212-C",
+     "batch": "B9",
+     "firmware": "4.3",
+     "install_date": "2014-07-13",
+     "age_years": 12.4,
+     "location": "indoor",
+     "comm": "W-Mbus",
+     "dcu": "DCU-01",
+     "segment": "feeder_03_seg02",
+     "feeder": "feeder_03",
+     "substation": "S1",
+     "distance_m": 297.0
+    }
+   },
+   {
+    "tool": "weather",
+    "args": {
+     "hours": 6
+    },
+    "output": {
+     "window_hours": 6,
+     "hours": 6,
+     "temp_max_C": 17.6,
+     "hours_at_or_above_30C": 0,
+     "rain_total_mm": 0.0,
+     "heavy_rain_hours": 0,
+     "storm_hours": [],
+     "last_hours": [
+      {
+       "hour": "2026-11-20T00:00:00+00:00",
+       "temp_C": 17.6,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-20T01:00:00+00:00",
+       "temp_C": 16.6,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-20T02:00:00+00:00",
+       "temp_C": 15.6,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-20T03:00:00+00:00",
+       "temp_C": 16.4,
+       "rain_mm": 0.0,
+       "storm": false
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "MS212-TN-0051",
+     "days": 10
+    },
+    "output": {
+     "asset_id": "MS212-TN-0051",
+     "days": 10,
+     "n_records": 4,
+     "records": [
+      {
+       "ts": "2026-11-15T12:14:00+00:00",
+       "asset_kind": "meter",
+       "action": "terminal tightened"
+      },
+      {
+       "ts": "2026-11-15T19:52:00+00:00",
+       "asset_kind": "meter",
+       "action": "terminal tightened"
+      },
+      {
+       "ts": "2026-11-15T23:20:00+00:00",
+       "asset_kind": "meter",
+       "action": "inspection visit"
+      },
+      {
+       "ts": "2026-11-19T04:51:00+00:00",
+       "asset_kind": "meter",
+       "action": "terminal tightened"
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0051",
+     "days": 2
+    },
+    "output": {
+     "meter": "MS212-TN-0051",
+     "history_minutes": 2881,
+     "first_ts": "2026-11-18T03:58:00+00:00",
+     "last_ts": "2026-11-20T03:58:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-18",
+       "kwh": 23.85,
+       "error_minutes": 0,
+       "warning_minutes": 12,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 10,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-19",
+       "kwh": 28.08,
+       "error_minutes": 31,
+       "warning_minutes": 63,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 21,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-20",
+       "kwh": 3.49,
+       "error_minutes": 8,
+       "warning_minutes": 23,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.07
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 0,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 223.5,
+      "v_max": 226.2,
+      "error_minutes": 1,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": 5.0
+     }
+    }
+   },
+   {
+    "tool": "meters_like",
+    "args": {
+     "meter": "MS212-TN-0051",
+     "attribute": "batch",
+     "hours": 24
+    },
+    "output": {
+     "attribute": "batch",
+     "value": "B9",
+     "window_hours": 24,
+     "n_peers": 19,
+     "n_peers_kwh_shift_3h": 10,
+     "peers_kwh_shift_3h_median_pct": 20.0,
+     "n_peer_feeders": 9,
+     "n_peers_with_events": 18,
+     "n_feeders_with_events": 9,
+     "peers_with_events": [
+      {
+       "meter": "MS212-TN-0030",
+       "feeder": "feeder_06",
+       "error_minutes": 182,
+       "dead_minutes": 182,
+       "magnetic_flag_minutes": 267
+      },
+      {
+       "meter": "MS212-TN-0137",
+       "feeder": "feeder_05",
+       "error_minutes": 292,
+       "dead_minutes": 0,
+       "magnetic_flag_minutes": 1
+      },
+      {
+       "meter": "MS212-TN-0046",
+       "feeder": "feeder_10",
+       "error_minutes": 130,
+       "dead_minutes": 106,
+       "magnetic_flag_minutes": 21
+      },
+      {
+       "meter": "MS212-TN-0168",
+       "feeder": "feeder_12",
+       "error_minutes": 61,
+       "dead_minutes": 25,
+       "magnetic_flag_minutes": 72
+      },
+      {
+       "meter": "MS212-TN-0073",
+       "feeder": "feeder_01",
+       "error_minutes": 105,
+       "dead_minutes": 5,
+       "magnetic_flag_minutes": 32
+      },
+      {
+       "meter": "MS212-TN-0059",
+       "feeder": "feeder_11",
+       "error_minutes": 72,
+       "dead_minutes": 44,
+       "magnetic_flag_minutes": 0
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {},
+  "latency_s": 0.168,
+  "cause_description": "A loose terminal connection makes the measurement unstable.",
+  "runner_up_description": "The measuring sensor has aged and slowly lost its accuracy.",
+  "suggested_family_name": null
+ },
+ "messages": null,
+ "usage": null
+}

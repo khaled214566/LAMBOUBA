@@ -112,10 +112,12 @@ def feeder_bearing(feeder_id: str, all_feeders: Sequence[str]) -> float:
     return (360.0 / max(len(ordered), 1)) * idx
 
 
-def trunk_point(bearing_deg: float, distance_m_along: float, lateral_m: float = 0.0) -> List[float]:
+def trunk_point(bearing_deg: float, distance_m_along: float, lateral_m: float = 0.0,
+                origin: Optional[Tuple[float, float]] = None) -> List[float]:
     """
     Point ``distance_m_along`` metres down a trunk, offset ``lateral_m`` to its
     right. Bearing is clockwise from north, so east = sin and north = cos.
+    ``origin`` is the trunk's (lon, lat) start; the default is the substation.
     """
     rad = math.radians(bearing_deg)
     east = distance_m_along * math.sin(rad)
@@ -124,7 +126,23 @@ def trunk_point(bearing_deg: float, distance_m_along: float, lateral_m: float = 
     perp = math.radians(bearing_deg + 90.0)
     east += lateral_m * math.sin(perp)
     north += lateral_m * math.cos(perp)
-    return local_to_lonlat(east, north)
+    if origin is None:
+        return local_to_lonlat(east, north)
+    return local_to_lonlat(east, north, lat0=origin[1], lon0=origin[0])
+
+
+def _substation_of(row: Dict[str, Any], anchors: Optional[Dict[str, Tuple[float, float]]]) -> Optional[str]:
+    sid = row.get("substation_id")
+    return str(sid) if anchors and sid is not None and str(sid) in anchors else None
+
+
+def _feeders_by_substation(rows: Sequence[Dict[str, Any]],
+                           anchors: Optional[Dict[str, Tuple[float, float]]]) -> Dict[Optional[str], List[str]]:
+    """Feeders grouped by their substation (None = the single-substation layout)."""
+    out: Dict[Optional[str], set] = {}
+    for r in rows:
+        out.setdefault(_substation_of(r, anchors), set()).add(str(r["feeder_id"]))
+    return {k: sorted(v) for k, v in out.items()}
 
 
 # ── Convex hull (monotone chain) ─────────────────────────────────────────────
@@ -262,9 +280,15 @@ def place_meters(
     registry: Iterable[Dict[str, Any]],
     building_centroids: Sequence[Tuple[str, float, float, float]],
     quarters: Sequence[Dict[str, Any]],
+    anchors: Optional[Dict[str, Tuple[float, float]]] = None,
 ) -> Dict[str, Any]:
     """
     Builds the meter point layer.
+
+    With ``anchors`` (substation id -> (lon, lat)) a meter whose row carries a
+    known ``substation_id`` is placed along a trunk starting at its own
+    substation, and bearings are spread over that substation's feeders. Rows
+    without ``substation_id`` are placed exactly as before.
 
     ``registry`` rows need ``meter_id``, ``feeder_id``, ``phase``,
     ``distance_from_transformer_m`` and ``household_type``. Each meter is placed
@@ -273,7 +297,7 @@ def place_meters(
     premises are not double-booked.
     """
     rows = list(registry)
-    feeders = sorted({str(r["feeder_id"]) for r in rows})
+    feeder_groups = _feeders_by_substation(rows, anchors)
     taken: set = set()
     features: List[Dict[str, Any]] = []
 
@@ -283,10 +307,11 @@ def place_meters(
         feeder = str(row["feeder_id"])
         phase = str(row["phase"])
         dist = float(row["distance_from_transformer_m"])
-        bearing = feeder_bearing(feeder, feeders)
+        sid = _substation_of(row, anchors)
+        bearing = feeder_bearing(feeder, feeder_groups[sid])
         lateral = PHASE_OFFSET_M.get(phase, 0.0)
 
-        nominal = trunk_point(bearing, dist, lateral)
+        nominal = trunk_point(bearing, dist, lateral, origin=anchors[sid] if sid else None)
         lon, lat = nominal
         snapped_to: Optional[str] = None
         placement = "trunk_offset"
@@ -307,12 +332,18 @@ def place_meters(
 
         quarter = nearest_quarter(lon, lat, quarters)
 
+        extra = {}
+        if sid:
+            dcu = row.get("dcu_id")
+            extra = {"substation_id": sid, "segment_id": row.get("segment_id"),
+                     "dcu_id": dcu if isinstance(dcu, str) else None}
         features.append({
             "type": "Feature",
             "geometry": {"type": "Point", "coordinates": [lon, lat]},
             "properties": {
                 "meter_id": row["meter_id"],
                 "feeder_id": feeder,
+                **extra,
                 "phase": phase,
                 "distance_from_transformer_m": dist,
                 "household_type": row.get("household_type"),
@@ -332,38 +363,47 @@ def place_meters(
 
 # ── Feeders and substation ───────────────────────────────────────────────────
 
-def feeder_routes(meters: Dict[str, Any]) -> Dict[str, Any]:
+def feeder_routes(meters: Dict[str, Any],
+                  anchors: Optional[Dict[str, Tuple[float, float]]] = None) -> Dict[str, Any]:
     """
-    One LineString per feeder, from the substation out to its furthest meter.
+    One LineString per feeder, from its substation out to its furthest meter.
 
     Densified every 40 m: MapLibre interpolates between vertices in *projected*
     space, so a two-point line would cut a visible chord under globe projection
     instead of following the surface.
     """
     by_feeder: Dict[str, float] = {}
+    sub_of: Dict[str, Optional[str]] = {}
     for f in meters.get("features", []):
         p = f["properties"]
         fid = p["feeder_id"]
         by_feeder[fid] = max(by_feeder.get(fid, 0.0), float(p["distance_from_transformer_m"]))
+        sub_of[fid] = _substation_of(p, anchors)
 
     feeders = sorted(by_feeder)
+    groups: Dict[Optional[str], List[str]] = {}
+    for fid in feeders:
+        groups.setdefault(sub_of[fid], []).append(fid)
     features: List[Dict[str, Any]] = []
     for fid in feeders:
+        sid = sub_of[fid]
+        origin = anchors[sid] if sid else None
         reach = by_feeder[fid] + 40.0
-        bearing = feeder_bearing(fid, feeders)
+        bearing = feeder_bearing(fid, groups[sid])
         step = 40.0
         coords = []
         d = 0.0
         while d < reach:
-            coords.append(trunk_point(bearing, d))
+            coords.append(trunk_point(bearing, d, origin=origin))
             d += step
-        coords.append(trunk_point(bearing, reach))
+        coords.append(trunk_point(bearing, reach, origin=origin))
 
         features.append({
             "type": "Feature",
             "geometry": {"type": "LineString", "coordinates": coords},
             "properties": {
                 "feeder_id": fid,
+                **({"substation_id": sid} if sid else {}),
                 "bearing_deg": bearing,
                 "trunk_length_m": round(reach, 1),
                 "meter_count": sum(
@@ -376,20 +416,42 @@ def feeder_routes(meters: Dict[str, Any]) -> Dict[str, Any]:
     return {"type": "FeatureCollection", "features": features}
 
 
-def substation_feature() -> Dict[str, Any]:
+def substation_features(anchors: Optional[Dict[str, Tuple[float, float]]] = None) -> Dict[str, Any]:
+    """One point per substation; without ``anchors`` the single v3/v4 substation."""
+    note = "Anchor for the synthetic feeder layout; not a surveyed STEG asset."
+    if not anchors:
+        return {
+            "type": "FeatureCollection",
+            "features": [{
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [SUBSTATION_LON, SUBSTATION_LAT]},
+                "properties": {
+                    "name": "MV/LV Distribution Substation",
+                    "asset_type": "substation",
+                    "geometry_provenance": PROVENANCE_SYNTHETIC,
+                    "note": note,
+                },
+            }],
+        }
     return {
         "type": "FeatureCollection",
         "features": [{
             "type": "Feature",
-            "geometry": {"type": "Point", "coordinates": [SUBSTATION_LON, SUBSTATION_LAT]},
+            "geometry": {"type": "Point", "coordinates": [lon, lat]},
             "properties": {
-                "name": "MV/LV Distribution Substation",
+                "name": f"MV/LV Distribution Substation {sid}",
+                "substation_id": sid,
                 "asset_type": "substation",
                 "geometry_provenance": PROVENANCE_SYNTHETIC,
-                "note": "Anchor for the synthetic feeder layout; not a surveyed STEG asset.",
+                "note": note,
             },
-        }],
+        } for sid, (lon, lat) in sorted(anchors.items())],
     }
+
+
+def substation_feature() -> Dict[str, Any]:
+    """The single v3/v4 substation (kept for callers that predate v5)."""
+    return substation_features(None)
 
 
 def neighborhood_polygons(

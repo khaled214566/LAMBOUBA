@@ -1,9 +1,8 @@
 /* Data access and domain joins.
  *
- * Geographic rendering stays out of this file and business data stays out of
- * the map modules. Everything here comes from data/geo/, which is produced by
- * `python -m src.geo.build` from the project's own structured tables and a
- * trained detector — nothing is authored in the frontend. */
+ * The geographic bundle comes from `python -m src.geo.build`. Detector data
+ * comes from the same bundle in standalone mode, or from the current console
+ * replay minute when embedded in PowerSense. */
 
 const GEO_BASE = "../data/geo/";
 
@@ -59,7 +58,8 @@ async function getJSON(name) {
 }
 
 export class Store {
-  constructor() {
+  constructor({ followReplay = false } = {}) {
+    this.followReplay = followReplay;
     this.manifest = null;
     this.buildings = null;
     this.roads = null;
@@ -101,17 +101,50 @@ export class Store {
       getJSON("substation.geojson"),
     ]);
 
-    // status.json is optional: the geometry build can run without a detector.
-    onProgress("Loading detector output…");
-    try {
-      this.status = await getJSON("status.json");
-    } catch (err) {
-      console.warn("No status layer available:", err.message);
-      this.status = null;
+    if (!this.followReplay) {
+      // The geometry build can run without a detector.
+      onProgress("Loading detector output…");
+      try {
+        this.status = await getJSON("status.json");
+      } catch (err) {
+        console.warn("No status layer available:", err.message);
+      }
     }
 
     this.#index();
     return this;
+  }
+
+  updateReplay({ timestamp, meters, alerts, unseenMeters }) {
+    const unseen = new Set(unseenMeters);
+    this.meterStatus.clear();
+    for (const [id, { prediction }] of Object.entries(meters)) {
+      this.meterStatus.set(id, {
+        latest_timestamp: timestamp,
+        latest_pred_label_25: prediction.label,
+        latest_pred_label_tier1: prediction.tier1,
+        latest_confidence: prediction.confidence,
+        unseen_in_training: unseen.has(id),
+      });
+    }
+
+    this.episodesByMeter.clear();
+    for (const alert of alerts) {
+      if (!alert.active) continue;
+      const startMs = Date.parse(alert.start);
+      const ep = {
+        ...alert,
+        pred_label_25: alert.label,
+        pred_label_tier1: alert.tier1,
+        severity: TIER1_SEVERITY[alert.tier1] ?? "unknown",
+        detected: true,
+        detection_delay_min: (Date.parse(alert.report_time) - startMs) / 60000,
+        startMs,
+        endMs: Date.parse(timestamp),
+      };
+      if (!this.episodesByMeter.has(alert.meter_id)) this.episodesByMeter.set(alert.meter_id, []);
+      this.episodesByMeter.get(alert.meter_id).push(ep);
+    }
   }
 
   #index() {

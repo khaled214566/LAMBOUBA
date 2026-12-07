@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PowerSense — Smart Electricity Monitoring &amp; Anomaly Detection</title>
+
+    <!-- Polices Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons & Chart.js (pinned versions) -->
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+    <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+    <!-- =========================================================
+         1. AUTHENTICATION MODAL
+         ========================================================= -->
+    <div id="authModal" class="auth-overlay">
+        <div class="auth-box">
+            <div class="auth-left-banner">
+                <div class="brand-header">
+                    <div class="brand-icon"><i data-lucide="zap"></i></div>
+                    <div>
+                        <h2>PowerSense</h2>
+                        <p data-i18n="authSub">Smart Electricity Monitoring<br>& Anomaly Detection</p>
+                    </div>
+                </div>
+                <div class="banner-footer-quote">
+                    <h3 data-i18n="smarterGrid">Smarter Grid.</h3>
+                    <h3 data-i18n="brighterFuture">A Brighter Future.</h3>
+                </div>
+            </div>
+
+            <div class="auth-right-form">
+                <div class="auth-top-actions">
+                    <div class="lang-dropdown-pill">
+                        <select class="app-lang-selector" id="loginLangSelect">
+                            <option value="en">🌐 English</option>
+                            <option value="fr">🇫🇷 Français</option>
+                            <option value="ar">🇹🇳 العربية</option>
+                            <option value="tn">🇹🇳 (Tunisien)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="splash-body">
+                    <h3 data-i18n="splashTitle">Grid operations console</h3>
+                    <p data-i18n="splashSub">Replay two days of held-out v5 test data, one recorded minute at a time.</p>
+                    <button type="button" id="btnEnterConsole" class="btn-primary-blue" data-i18n="btnEnter">Enter console</button>
+                    <p class="splash-status" id="splashStatus"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         2. MAIN APP SHELL
+         ========================================================= -->
+    <div id="mainApp" class="app-container">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-box"><i data-lucide="zap"></i></div>
+                <span class="logo-text">PowerSense</span>
+            </div>
+
+            <nav class="sidebar-nav">
+                <ul>
+                    <li class="nav-item active" data-view="dashboard">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span data-i18n="navDashboard">Dashboard</span>
+                    </li>
+                    <li class="nav-item" data-view="monitoring">
+                        <i data-lucide="activity"></i>
+                        <span data-i18n="navMonitoring">Real-Time Monitoring</span>
+                    </li>
+                    <li class="nav-item" data-view="grid-map">
+                        <i data-lucide="map"></i>
+                        <span data-i18n="navGridMap">3D Grid Map</span>
+                    </li>
+                    <li class="nav-item" data-view="alerts">
+                        <i data-lucide="bell"></i>
+                        <span data-i18n="navAlerts">Alerts</span>
+                        <span class="badge-red" id="sidebarAlertBadge">0</span>
+                    </li>
+                    <li class="nav-item" data-view="xai">
+                        <i data-lucide="brain-circuit"></i>
+                        <span data-i18n="navXai">XAI Explanation</span>
+                    </li>
+                    <li class="nav-item" data-view="anomaly-gen">
+                        <i data-lucide="flame"></i>
+                        <span data-i18n="navAnomaly">Anomaly Generator</span>
+                    </li>
+                    <li class="nav-item" data-view="reports">
+                        <i data-lucide="file-text"></i>
+                        <span data-i18n="navReports">Reports & History</span>
+                    </li>
+                    <li class="nav-item" data-view="settings">
+                        <i data-lucide="settings"></i>
+                        <span data-i18n="navSettings">Settings</span>
+                    </li>
+                    <li class="nav-item" data-view="help">
+                        <i data-lucide="help-circle"></i>
+                        <span data-i18n="navHelp">Help</span>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button id="logoutBtn" class="btn-logout" title="Logout">
+                    <i data-lucide="log-out"></i> <span data-i18n="signOut">Sign Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE -->
+        <div class="main-wrapper">
+            <!-- TOPBAR -->
+            <header class="topbar">
+                <div class="search-container">
+                    <input type="text" id="topSearchInput" placeholder="Search neighborhood feeder, meter ID...">
+                    <i data-lucide="search" class="search-icon"></i>
+                </div>
+
+                <div class="topbar-user-area">
+                    <div class="replay-controls">
+                        <div class="replay-readout">
+                            <span id="replayStatus" role="status"></span>
+                            <time id="replayTime"></time>
+                        </div>
+                        <button type="button" id="btnRestartReplay" class="btn-outline-subtle hidden" data-i18n="restartReplay">Restart replay</button>
+                    </div>
+                    <div class="alert-bell-box">
+                        <i data-lucide="bell"></i>
+                        <span class="bell-badge" id="topbarAlertBadge">0</span>
+                    </div>
+
+                    <div class="user-profile-badge">
+                        <div class="avatar-circle">MM</div>
+                        <span class="username">Meriam Mekni </span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- VIEWPORT -->
+            <main class="page-viewport">
+
+                <!-- 1. VUE DASHBOARD -->
+                <div id="view-dashboard" class="view-panel active">
+                    <div class="section-title-box" style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem;">
+                        <div>
+                            <h2 style="display: flex; align-items: center; gap: 0.6rem;">
+                                <span data-i18n="dashboardTitle">Dashboard</span>
+                                <span class="status-pill-live" data-i18n="replayRunning">Test replay</span>
+                            </h2>
+                            <p data-i18n="dashboardSub">Real-time overview of the smart-metered neighborhood</p>
+                            <div class="neighborhood-context-badge">
+                                <i data-lucide="home"></i> <span id="dashboardLiveClock">Scope: Quartier Résidentiel BT (230 V • 50 Hz)</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.6rem;">
+                            <select id="dashboardFeederSelect" class="dropdown-small">
+                                <option value="ALL">All Neighborhoods (All Feeders)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 4 KPI TILES (100% REELLES) -->
+                    <div class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label" data-i18n="kpiLoadLabel">Total Neighborhood Load</span>
+                                <div class="kpi-icon blue"><i data-lucide="zap"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiConsumptionVal">-- kW</div>
+                            <div class="kpi-trend positive" id="kpiLoadSource">v5 feeder heads</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label">Avg Neighborhood Voltage</span>
+                                <div class="kpi-icon green"><i data-lucide="activity"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiAvgVoltageVal">230.0 V</div>
+                            <div class="kpi-trend positive" id="kpiVoltageStatus">✓ Plage EN 50160 (207–253 V)</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label" data-i18n="kpiAlertsLabel">Active Alerts</span>
+                                <div class="kpi-icon red"><i data-lucide="alert-triangle"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiActiveAlerts">0</div>
+                            <div class="kpi-trend negative" id="kpiAlertTrend">Anomalies détectées</div>
+                        </div>
+
+                        <div class="kpi-card">
+                            <div class="kpi-icon-row">
+                                <span class="kpi-label">Active Smart Meters</span>
+                                <div class="kpi-icon green"><i data-lucide="cpu"></i></div>
+                            </div>
+                            <div class="kpi-val" id="kpiActiveMetersVal">--</div>
+                            <div class="kpi-trend positive" id="kpiSolarExportVal">Export solaire : -- kWh</div>
+                        </div>
+                    </div>
+
+                    <!-- CHARTS SPLIT -->
+                    <div class="dashboard-charts-row">
+                        <div class="chart-box consumption-trend-box">
+                            <div class="chart-box-header">
+                                <h3 data-i18n="consumptionTrendTitle">Consumption Trend (Neighborhood Feeders)</h3>
+                                <select class="dropdown-small" id="consumptionFilter">
+                                    <option value="0" selected data-i18n="optLiveReplay">Live replay</option>
+                                    <option value="daily" data-i18n="optReplayedDays">Replayed days</option>
+                                </select>
+                            </div>
+                            <div class="canvas-wrap">
+                                <canvas id="consumptionChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-box system-status-box">
+                            <div class="chart-box-header">
+                                <h3>Hybrid detector v5 (XGBoost + EWMA)</h3>
+                            </div>
+                            <div class="status-gauge-wrapper">
+                                <div class="gauge-arc-container">
+                                    <canvas id="systemGaugeChart"></canvas>
+                                    <div class="gauge-center-badge">
+                                        <div class="gauge-icon"><i data-lucide="shield-check"></i></div>
+                                    </div>
+                                </div>
+                                <h4 class="status-title-green" id="modelF1Display">Macro-F1 : --%</h4>
+                                <p class="status-subtitle">Tier-2 macro-F1, spatial test split (ewma_hybrid_results_v5.json)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SUBSTATIONS & FEEDER HEADS -->
+                    <div class="chart-box grid-topology-box">
+                        <div class="chart-box-header">
+                            <h3 data-i18n="gridTitle">Substations &amp; feeder heads</h3>
+                            <span class="status-pill-live" data-i18n="replayRunning">Test replay</span>
+                        </div>
+                        <div id="gridTopology" class="grid-topology"></div>
+                    </div>
+                </div>
+
+                <!-- 1b. VUE 3D GRID MAP (Sfax MapLibre Console) -->
+                <div id="view-grid-map" class="view-panel">
+                    <div class="panel-header-row">
+                        <div>
+                            <h2 data-i18n="gridMapTitle">Sfax 3D Grid Map</h2>
+                            <p class="neighborhood-context-badge" data-i18n="gridMapSub">
+                                200 meters · 2 substations · 12 feeders · v5 test replay
+                            </p>
+                        </div>
+                        <div class="grid-map-actions">
+                            <button type="button" id="btnReloadGridMap" class="btn-outline-subtle">
+                                <i data-lucide="refresh-cw"></i>
+                                <span data-i18n="btnReloadMap">Reload Map</span>
+                            </button>
+                            <button type="button" id="btnFullscreenGridMap" class="btn-outline-subtle">
+                                <i data-lucide="maximize-2"></i>
+                                <span data-i18n="btnOpenFullscreen">Open Fullscreen</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="chart-box grid-map-frame-box">
+                        <iframe id="gridMapFrame" class="grid-map-iframe" data-src="/web/?mode=replay" title="Sfax 3D Grid Map" allowfullscreen></iframe>
+                    </div>
+                </div>
+
+                <!-- 2. VUE REAL-TIME MONITORING -->
+                <div id="view-monitoring" class="view-panel">
+                    <div class="panel-header-row">
+                        <div>
+                            <h2><span data-i18n="monitoringTitle">Real-Time Monitoring</span> <span class="status-pill-live" data-i18n="replayRunning">Test replay</span></h2>
+                            <p class="neighborhood-context-badge" data-i18n="monitoringFeederSub">
+                                Feeder Basse Tension Quartier • 3-Phase + Neutre 230V / 400V
+                            </p>
+                        </div>
+                        <div class="time-refresh-indicator">
+                            <select id="monitoringFeederSelect" class="dropdown-small">
+                                <option value="ALL">All Feeders</option>
+                            </select>
+                            <span id="liveClockDisplay">--</span>
+                            <i data-lucide="refresh-cw" class="icon-refresh" id="btnRefreshTelemetry"></i>
+                        </div>
+                    </div>
+
+                    <div class="kpi-grid live-metrics-grid">
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="zap" class="text-blue"></i> <span data-i18n="metricVoltage">Tension Phase-Neutre</span></div>
+                            <div class="metric-val" id="liveValVolt">230.0 V</div>
+                            <div class="metric-sub text-green" data-i18n="metricVoltageStatus">✓ Nominale (230 V)</div>
+                            <span class="norm-spec-chip" data-i18n="metricVoltageRange">Plage indicative : 207–253 V (±10%)</span>
+                        </div>
+
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="activity" class="text-blue"></i> <span>Courant Neutre (Mesuré)</span></div>
+                            <div class="metric-val" id="liveValCurr">0.00 A</div>
+                            <div class="metric-sub text-green">✓ Capteur neutral_current_A</div>
+                            <span class="norm-spec-chip">Détection déséquilibre / fraude</span>
+                        </div>
+
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="bar-chart-2" class="text-blue"></i> <span data-i18n="metricFrequency">Fréquence Réseau</span></div>
+                            <div class="metric-val" id="liveValFreq">50.00 Hz</div>
+                            <div class="metric-sub text-green" data-i18n="metricFreqStatus">✓ Stable (50 Hz)</div>
+                            <span class="norm-spec-chip" data-i18n="metricFreqRange">Plage indicative : 49,5–50,5 Hz</span>
+                        </div>
+
+                        <div class="kpi-card-metric">
+                            <div class="metric-top"><i data-lucide="gauge" class="text-blue"></i> <span data-i18n="metricPower">Puissance Active (Compteur)</span></div>
+                            <div class="metric-val" id="liveValPower">0.00 kW</div>
+                            <div class="metric-sub text-green" id="liveBreakerState">Disjoncteur : CLOSED</div>
+                            <span class="norm-spec-chip">derived_load_kW</span>
+                        </div>
+                    </div>
+
+                    <div class="live-prediction-strip" id="livePrediction"></div>
+
+                    <div class="dashboard-charts-row" style="grid-template-columns: 1fr;">
+                        <div class="chart-box">
+                            <div class="chart-box-header">
+                                <h3 data-i18n="voltageTrendGraphTitle">Tension Phase-Neutre Instantanée (Objectif : 230 V | Limites : 207–253 V)</h3>
+                                <span class="status-pill-live" data-i18n="replayRunning">Test replay</span>
+                            </div>
+                            <div class="canvas-wrap">
+                                <canvas id="voltageTrendChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. VUE ALERTS -->
+                <div id="view-alerts" class="view-panel">
+                    <div class="panel-header-row">
+                        <h2><span data-i18n="alertsTitle">Alerts</span> (<span id="alertsTitleCount">0</span>)</h2>
+                        <div class="alerts-actions" style="display: flex; gap: 0.75rem; align-items: center;">
+                            <button class="btn-link" id="btnMarkAllRead" data-i18n="markAllRead">Mark all as read</button>
+                            <select class="dropdown-small" id="alertSeverityFilter">
+                                <option value="ALL" data-i18n="filterAll">All Types </option>
+                                <option value="HIGH" data-i18n="filterHigh">High Only</option>
+                                <option value="MEDIUM" data-i18n="filterMedium">Medium</option>
+                                <option value="INFO" data-i18n="filterInfo">Info</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="alerts-feed-stack" id="alertsListContainer"></div>
+                </div>
+
+                <!-- 4. VUE EXPLAINABLE AI (XAI) -->
+                <div id="view-xai" class="view-panel">
+                    <div class="xai-header-card">
+                        <div class="xai-title-wrap">
+                            <h2 data-i18n="xaiHeader">Explainable AI – Why this Alert?</h2>
+                            <div class="warning-callout-strip">
+                                <i data-lucide="alert-triangle" class="text-red"></i>
+                                <div>
+                                    <h4 class="text-red" id="xaiTitle">--</h4>
+                                    <p id="xaiSubtitle"></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="brain-graphic-box">
+                            <i data-lucide="brain-circuit" class="brain-glow-icon"></i>
+                        </div>
+                    </div>
+
+                    <div class="xai-split-grid">
+                        <div class="chart-box">
+                            <h3 class="box-inner-title" data-i18n="topFeaturesImpact">Top Features Impact (SHAP Feature Attribution)</h3>
+                            <div id="shapBars"></div>
+                        </div>
+
+                        <div class="chart-box recommendation-checklist">
+                            <h3 class="box-inner-title" data-i18n="whatToDo">What should you do? (Protocole Quartier STEG)</h3>
+                            <ul class="check-list" id="xaiActions"></ul>
+                        </div>
+                    </div>
+
+                    <div class="chart-box xai-tools">
+                        <div class="xai-tools-row">
+                            <button type="button" class="btn-primary-blue" id="btnRootCause"><i data-lucide="search-check"></i> <span data-i18n="btnRootCause">Investigate root cause</span></button>
+                            <span class="xai-tools-label" data-i18n="fieldReport">Field report:</span>
+                            <a class="btn-link" id="reportLinkEn" target="_blank" rel="noopener">EN</a>
+                            <a class="btn-link" id="reportLinkFr" target="_blank" rel="noopener">FR</a>
+                            <a class="btn-link" id="reportLinkAr" target="_blank" rel="noopener">AR</a>
+                        </div>
+                        <div id="rootCauseResult" class="root-cause-result"></div>
+                    </div>
+
+                    <div class="shap-collapsible-btn">
+                        <span><i data-lucide="bar-chart-2"></i> <span data-i18n="shapModelBtn">Model Explanation (SHAP Local Explainer)</span></span>
+                        <i data-lucide="chevron-down"></i>
+                    </div>
+                </div>
+
+                <!-- 5. VUE SYNTHETIC ANOMALY GENERATOR -->
+                <div id="view-anomaly-gen" class="view-panel">
+                    <div class="section-title-box">
+                        <h2 data-i18n="simTitle">Episode Replay</h2>
+                        <p data-i18n="simSub">Review an anomaly confirmed during the test replay.</p>
+                    </div>
+
+                    <div class="generator-split-container">
+                        <div class="chart-box generator-controls">
+                            <div class="input-row">
+                                <label data-i18n="simTypeLabel">Type d'Anomalie Quartier</label>
+                                <select class="dropdown-styled" id="simType"></select>
+                            </div>
+
+                            <div class="input-row">
+                                <label data-i18n="simEpisodeLabel">Episode</label>
+                                <div class="replay-episode-info" id="simEpisodeInfo">--</div>
+                            </div>
+
+                            <button id="btnGenerateAnomaly" class="btn-primary-blue full-width" data-i18n="btnInjectAnomaly">Replay next episode</button>
+                        </div>
+
+                        <div class="chart-box generator-preview-box">
+                            <div class="chart-legend-top">
+                                <span><span class="legend-dot blue"></span> <span data-i18n="legendNormal">Feeder median (other meters)</span></span>
+                                <span><span class="legend-dot red"></span> <span data-i18n="legendAnomaly">Meter under alert</span></span>
+                            </div>
+                            <div class="canvas-wrap">
+                                <canvas id="anomalySimChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="anomalySuccessBanner" class="success-banner-pill hidden">
+                        <i data-lucide="check-circle-2"></i> <span id="anomalyFeedbackMsg"></span>
+                    </div>
+                </div>
+
+                <!-- 6. VUE REPORTS & HISTORY -->
+                <div id="view-reports" class="view-panel">
+                    <div class="section-title-box">
+                        <h2 data-i18n="reportsTitle">Reports & History</h2>
+                        <p data-i18n="reportsSub">Official SCADA audit transcripts & certified anomaly logs for Meriam Mekni</p>
+                        <p><span data-i18n="reportsAsOf">Replay through</span> <span id="reportsReplayTime">—</span></p>
+                    </div>
+
+                    <div class="report-actions-strip">
+                        <button class="btn-primary-blue" id="btnDownloadPdf" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                            <i data-lucide="printer"></i> <span data-i18n="btnDownloadPdf">Download SCADA Audit (PDF)</span>
+                        </button>
+                        <button class="btn-primary-blue" id="btnDownloadCsv" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #0284c7;">
+                            <i data-lucide="download"></i> <span data-i18n="btnDownloadCsv">Export Audit Log (CSV)</span>
+                        </button>
+                        <button type="button" class="btn-outline-subtle" id="btnRefreshReports" data-i18n="btnRefreshReports">Refresh reports</button>
+                    </div>
+
+                    <div class="scada-table-card">
+                        <table class="scada-table" id="scadaReportsTable">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="thEventId">Event ID</th>
+                                    <th data-i18n="thTimestamp">Timestamp</th>
+                                    <th data-i18n="thLocation">Emplacement / Compteur</th>
+                                    <th data-i18n="thParam">Paramètre mesuré</th>
+                                    <th data-i18n="thNorm">Norme Quartier</th>
+                                    <th data-i18n="thShap">Model confidence</th>
+                                    <th data-i18n="thOperator">Opérateur</th>
+                                    <th data-i18n="thStatus">Statut</th>
+                                    <th data-i18n="thReport">Report</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 7. VUE SETTINGS -->
+                <div id="view-settings" class="view-panel">
+                    <div class="section-title-box">
+                        <h2 data-i18n="settingsTitle">Settings & Paramètres du Quartier</h2>
+                        <p data-i18n="settingsSub">Plages de tolérance et seuils de déclenchement d'alertes automatiques</p>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="chart-box settings-card">
+                            <div class="settings-card-header">
+                                <i data-lucide="globe" class="text-blue"></i>
+                                <div><h4 data-i18n="settingLangTitle">Language</h4></div>
+                            </div>
+                            <select class="dropdown-styled full-width app-lang-selector" id="settingsLangSelect">
+                                <option value="en">English </option>
+                                <option value="fr">Français </option>
+                                <option value="ar">العربية </option>
+                                <option value="tn">(Tunisien) </option>
+                            </select>
+                        </div>
+
+                        <div class="chart-box settings-card">
+                            <div class="settings-card-header">
+                                <i data-lucide="moon" class="text-blue"></i>
+                                <div><h4 data-i18n="settingThemeTitle">Theme</h4></div>
+                            </div>
+                            <select class="dropdown-styled full-width" id="themeSelect">
+                                <option value="dark" data-i18n="optThemeDark">Dark Navy </option>
+                                <option value="light" data-i18n="optThemeLight">Light Mode </option>
+                            </select>
+                            <p class="setting-caption" data-i18n="themeCaption">Basculer entre le mode clair et sombre</p>
+                        </div>
+
+                        <div class="chart-box settings-card">
+                            <div class="settings-card-header">
+                                <i data-lucide="bell" class="text-blue"></i>
+                                <div><h4 data-i18n="settingNotifTitle">Notifications</h4></div>
+                            </div>
+                            <div class="toggle-list">
+                                <div class="toggle-row">
+                                    <span data-i18n="toggleOvervolt">Alertes Surtension (>253V)</span>
+                                    <label class="switch"><input type="checkbox" checked><span class="slider round"></span></label>
+                                </div>
+                                <div class="toggle-row">
+                                    <span data-i18n="toggleFreq">Dérive Fréquence (<49.5Hz)</span>
+                                    <label class="switch"><input type="checkbox" checked><span class="slider round"></span></label>
+                                </div>
+                                <div class="toggle-row">
+                                    <span data-i18n="toggleDaily">Rapports Journaliers</span>
+                                    <label class="switch"><input type="checkbox" checked><span class="slider round"></span></label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="chart-box settings-card about-card">
+                            <div class="about-icon-large"><i data-lucide="zap"></i></div>
+                            <h4>About PowerSense</h4>
+                            <p class="about-version" data-i18n="aboutVersion">Version 1.0.0 — Smart Neighborhood Edition</p>
+                            <p class="about-tagline" data-i18n="aboutTagline">Smart monitoring.<br>Greater control.</p>
+                        </div>
+                    </div>
+
+                    <!-- TABLEAU DES NORMES -->
+                    <div class="chart-box">
+                        <h3 class="box-inner-title" data-i18n="normsTableTitle">Normes de Surveillance Électrique du Quartier (Basse Tension)</h3>
+                        <table class="neighborhood-norms-table">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="thNormParam">Paramètre surveillé</th>
+                                    <th data-i18n="thNormIdeal">Valeur souhaitable</th>
+                                    <th data-i18n="thNormRange">Plage indicative tolérée</th>
+                                    <th data-i18n="thNormHigh">Seuil Alerte Haute</th>
+                                    <th data-i18n="thNormLow">Seuil Alerte Basse</th>
+                                    <th data-i18n="thNormAction">Action IA Trust Layer</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong data-i18n="normVoltName">Tension phase-neutre</strong></td>
+                                    <td><span class="text-green font-mono">230 V</span></td>
+                                    <td><span class="font-mono">207–253 V (±10%)</span></td>
+                                    <td><span class="text-red font-mono">&gt; 253 V</span></td>
+                                    <td><span class="text-red font-mono">&lt; 207 V</span></td>
+                                    <td data-i18n="normVoltAction">Détection surtension / Discrimination défaut réel vs dérive capteur</td>
+                                </tr>
+                                <tr>
+                                    <td><strong data-i18n="normFreqName">Fréquence réseau</strong></td>
+                                    <td><span class="text-green font-mono">50 Hz</span></td>
+                                    <td><span class="font-mono">49,5–50,5 Hz</span></td>
+                                    <td><span class="text-red font-mono">&gt; 50,5 Hz</span></td>
+                                    <td><span class="text-red font-mono">&lt; 49,5 Hz</span></td>
+                                    <td data-i18n="normFreqAction">Alerte déséquilibre offre/demande / Délestage intelligent de quartier</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="js/i18n.js"></script>
+    <script src="js/replay.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

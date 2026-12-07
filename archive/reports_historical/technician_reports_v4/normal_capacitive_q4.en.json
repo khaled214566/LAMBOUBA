@@ -1,0 +1,874 @@
+{
+  "episode_id": "EP-MS212-TN-0003-00039",
+  "meter_id": "MS212-TN-0003",
+  "timestamp": "2026-11-13T19:49:00+00:00",
+  "technician": {
+    "lang": "en",
+    "verdict": {
+      "label_25": "normal_capacitive_q4",
+      "name": "Normal capacitive load (Q4)",
+      "tier1": "NORMAL",
+      "tier1_name": "Normal",
+      "confidence": 0.9976,
+      "confidence_words": "Very likely"
+    },
+    "summary": "MS212-TN-0003: Normal capacitive load (Q4) (Normal), very likely (100 %). Visit: next routine round.",
+    "severity": {
+      "safety": "none",
+      "revenue": "none",
+      "customer": "none",
+      "urgency": "routine",
+      "urgency_text": "Next routine round",
+      "revenue_estimate": null,
+      "theft_note": null,
+      "raised_because": [
+        "a meter tamper/event sensor fired in the window"
+      ]
+    },
+    "narrative": {
+      "cause": "Electronic loads make the home slightly capacitive.",
+      "signature": "Import with reactive power in quadrant 4.",
+      "evidence": "However, within the last 15 minutes: metered power (15-min avg): 0.44 kW (expected 0.17 kW, implied by the neutral current); neutral vs. phase current: 0.8 A vs. 2.4 A (\u00d70.34) (expected about equal (\u00d70.8\u20131.25)).",
+      "impact": "None."
+    },
+    "decision": {
+      "decided_by": "AI model (XGBoost)",
+      "headline": "The AI model answered Normal capacitive load (Q4) (100 %). The verification tree leaned elsewhere but was not sure enough to change it.",
+      "rule_line": "The verification tree checked 5 readings, in this order:",
+      "steps": [
+        "AI said cover tamper: No.",
+        "Line/load reversal (15 min): No.",
+        "AI said metering error: No.",
+        "AI said normal: Yes.",
+        "AI confidence in exact class was 100 %, above the limit of 77 %."
+      ],
+      "ai_first_answer": "normal_capacitive_q4",
+      "ai_first_confidence": 0.9976
+    },
+    "key_readings": [
+      {
+        "key": "power_balance",
+        "reading": "Metered power (15-min avg)",
+        "measured": "0.44 kW",
+        "expected": "0.17 kW, implied by the neutral current",
+        "status": "abnormal",
+        "note": "gap +0.27 kW (+158 %)"
+      },
+      {
+        "key": "neutral_ratio",
+        "reading": "Neutral vs. phase current",
+        "measured": "0.8 A vs. 2.4 A (\u00d70.34)",
+        "expected": "about equal (\u00d70.8\u20131.25)",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "sensors",
+        "reading": "Meter tamper / event sensors",
+        "measured": "Magnetic-field sensor, Terminal cover opened, Neutral disturbance sensor",
+        "expected": "none active",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "diagnostic",
+        "reading": "Meter self-diagnostic",
+        "measured": "14 of 15 minutes not OK",
+        "expected": "all OK",
+        "status": "abnormal",
+        "note": ""
+      },
+      {
+        "key": "voltage",
+        "reading": "Supply voltage",
+        "measured": "220.4 V",
+        "expected": "207\u2013253 V (\u2248230 V for this distance and load)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "current_rating",
+        "reading": "Highest current in window",
+        "measured": "6.1 A",
+        "expected": "\u2264 60 A (MS212 5(60) A)",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "frequency",
+        "reading": "Grid frequency",
+        "measured": "50.02 Hz",
+        "expected": "49.5\u201350.5 Hz",
+        "status": "ok",
+        "note": ""
+      },
+      {
+        "key": "persistence",
+        "reading": "Power-gap persistence score",
+        "measured": "2.42 \u03c3",
+        "expected": "below 2.52 \u03c3 (alarm line)",
+        "status": "ok",
+        "note": ""
+      }
+    ],
+    "evidence": {
+      "for": [
+        {
+          "feature": "derived_q4_kvar",
+          "name": "Reactive power Q4 (capacitive import)",
+          "value": "0.24 kvar",
+          "share": 0.2533
+        },
+        {
+          "feature": "derived_q1_kvar",
+          "name": "Reactive power Q1 (inductive import)",
+          "value": "0.00 kvar",
+          "share": 0.0999
+        },
+        {
+          "feature": "residual_power_roll_mean_15m",
+          "name": "Power gap, 15-min average",
+          "value": "0.27 kW",
+          "share": 0.0906
+        },
+        {
+          "feature": "neutral_imbalance_roll_mean_15m",
+          "name": "Neutral/phase ratio, 15-min average",
+          "value": "0.18 \u00d7",
+          "share": 0.0649
+        },
+        {
+          "feature": "derived_load_kW",
+          "name": "Metered consumption (import)",
+          "value": "1.32 kW",
+          "share": 0.0646
+        }
+      ],
+      "against": [
+        {
+          "feature": "auto_diagnostic",
+          "name": "Meter self-diagnostic",
+          "value": "WARNING",
+          "share": 0.1248
+        },
+        {
+          "feature": "residual_power_kW_monitoring_score",
+          "name": "Power-gap persistence score",
+          "value": "2.42 \u03c3",
+          "share": 0.0816
+        },
+        {
+          "feature": "neutral_imbalance_ratio_monitoring_score",
+          "name": "Neutral-ratio persistence score",
+          "value": "2.34 \u03c3",
+          "share": 0.0335
+        },
+        {
+          "feature": "residual_power_kW_ewma_pos",
+          "name": "Upward power-gap trend",
+          "value": "2.42",
+          "share": 0.0238
+        },
+        {
+          "feature": "neutral_imbalance_ratio_ewma_neg",
+          "name": "Downward neutral-ratio trend",
+          "value": "2.34",
+          "share": 0.0166
+        }
+      ],
+      "share_for": 0.5733,
+      "share_against": 0.2803,
+      "explains": "Normal capacitive load (Q4)",
+      "overruled_note": ""
+    },
+    "why_not": {
+      "alternative": "normal",
+      "alternative_name": "Normal consumption",
+      "intro": "The closest alternative was Normal consumption. The readings that separated the two most:",
+      "lines": [
+        "Reactive power Q4 (capacitive import) pointed to Normal capacitive load (Q4).",
+        "Reactive power Q1 (inductive import) pointed to Normal capacitive load (Q4).",
+        "Power-gap persistence score pointed to Normal consumption."
+      ]
+    },
+    "what_would_flip": [
+      "If AI confidence in exact class had been at or below 77 % (it was 100 %), the verdict would change."
+    ],
+    "data_checks": [
+      {
+        "level": "warning",
+        "text": "The verdict is normal for this minute, but the last 15 minutes show: Magnetic-field sensor, Neutral disturbance sensor, Terminal cover opened; power gap +0.27 kW; 14 min of diagnostic warnings. An episode may have just ended or be starting; review the meter's episodes before closing."
+      }
+    ],
+    "timeline": [
+      {
+        "time": "19:35",
+        "timestamp": "2026-11-13T19:35:00+00:00",
+        "voltage_V": 221.1,
+        "metered_kW": 0.3,
+        "implied_kW": 0.017,
+        "gap_kW": 0.283,
+        "neutral_A": 0.09,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": [
+          "magnetic_field_detected",
+          "terminal_cover_opened",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:36",
+        "timestamp": "2026-11-13T19:36:00+00:00",
+        "voltage_V": 221.2,
+        "metered_kW": 0.3,
+        "implied_kW": 0.024,
+        "gap_kW": 0.276,
+        "neutral_A": 0.14,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "magnetic_field_detected"
+        ]
+      },
+      {
+        "time": "19:37",
+        "timestamp": "2026-11-13T19:37:00+00:00",
+        "voltage_V": 221.2,
+        "metered_kW": 0.18,
+        "implied_kW": 0.011,
+        "gap_kW": 0.169,
+        "neutral_A": 0.08,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": [
+          "terminal_cover_opened"
+        ]
+      },
+      {
+        "time": "19:38",
+        "timestamp": "2026-11-13T19:38:00+00:00",
+        "voltage_V": 221.2,
+        "metered_kW": 0.3,
+        "implied_kW": 0.028,
+        "gap_kW": 0.272,
+        "neutral_A": 0.15,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "terminal_cover_opened",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:39",
+        "timestamp": "2026-11-13T19:39:00+00:00",
+        "voltage_V": 221.1,
+        "metered_kW": 0.54,
+        "implied_kW": 0.025,
+        "gap_kW": 0.515,
+        "neutral_A": 0.13,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": [
+          "magnetic_field_detected",
+          "terminal_cover_opened",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:40",
+        "timestamp": "2026-11-13T19:40:00+00:00",
+        "voltage_V": 220.9,
+        "metered_kW": 0.3,
+        "implied_kW": 0.01,
+        "gap_kW": 0.29,
+        "neutral_A": 0.06,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "magnetic_field_detected",
+          "terminal_cover_opened"
+        ]
+      },
+      {
+        "time": "19:41",
+        "timestamp": "2026-11-13T19:41:00+00:00",
+        "voltage_V": 221.0,
+        "metered_kW": 0.36,
+        "implied_kW": 0.015,
+        "gap_kW": 0.345,
+        "neutral_A": 0.09,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "terminal_cover_opened",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:42",
+        "timestamp": "2026-11-13T19:42:00+00:00",
+        "voltage_V": 220.8,
+        "metered_kW": 0.42,
+        "implied_kW": 0.023,
+        "gap_kW": 0.397,
+        "neutral_A": 0.13,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "magnetic_field_detected",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:43",
+        "timestamp": "2026-11-13T19:43:00+00:00",
+        "voltage_V": 220.0,
+        "metered_kW": 0.24,
+        "implied_kW": 0.011,
+        "gap_kW": 0.229,
+        "neutral_A": 0.08,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "magnetic_field_detected",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:44",
+        "timestamp": "2026-11-13T19:44:00+00:00",
+        "voltage_V": 220.8,
+        "metered_kW": 0.24,
+        "implied_kW": 0.007,
+        "gap_kW": 0.233,
+        "neutral_A": 0.05,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "magnetic_field_detected",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:45",
+        "timestamp": "2026-11-13T19:45:00+00:00",
+        "voltage_V": 220.4,
+        "metered_kW": 0.42,
+        "implied_kW": 0.016,
+        "gap_kW": 0.404,
+        "neutral_A": 0.09,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": [
+          "magnetic_field_detected",
+          "terminal_cover_opened",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:46",
+        "timestamp": "2026-11-13T19:46:00+00:00",
+        "voltage_V": 220.2,
+        "metered_kW": 0.36,
+        "implied_kW": 0.008,
+        "gap_kW": 0.352,
+        "neutral_A": 0.04,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "ALARM",
+        "flags": [
+          "magnetic_field_detected",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:47",
+        "timestamp": "2026-11-13T19:47:00+00:00",
+        "voltage_V": 220.6,
+        "metered_kW": 0.3,
+        "implied_kW": 0.026,
+        "gap_kW": 0.274,
+        "neutral_A": 0.14,
+        "score": 4.0,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": [
+          "terminal_cover_opened",
+          "neutral_disturbance"
+        ]
+      },
+      {
+        "time": "19:48",
+        "timestamp": "2026-11-13T19:48:00+00:00",
+        "voltage_V": 220.7,
+        "metered_kW": 1.08,
+        "implied_kW": 1.084,
+        "gap_kW": -0.004,
+        "neutral_A": 4.98,
+        "score": 2.75,
+        "score_alarm": true,
+        "voltage_abnormal": false,
+        "diagnostic": "OK",
+        "flags": []
+      },
+      {
+        "time": "19:49",
+        "timestamp": "2026-11-13T19:49:00+00:00",
+        "voltage_V": 220.4,
+        "metered_kW": 1.32,
+        "implied_kW": 1.275,
+        "gap_kW": 0.045,
+        "neutral_A": 5.88,
+        "score": 2.42,
+        "score_alarm": false,
+        "voltage_abnormal": false,
+        "diagnostic": "WARNING",
+        "flags": []
+      }
+    ],
+    "similar_cases": {
+      "neighbors": [
+        {
+          "label_25": "normal_export_q2",
+          "distance": 3.166,
+          "meter_id": "MS212-TN-0050",
+          "timestamp": "2026-11-22 17:21:00+00:00"
+        },
+        {
+          "label_25": "tamper_multiple",
+          "distance": 3.407,
+          "meter_id": "MS212-TN-0155",
+          "timestamp": "2026-11-20 08:35:00+00:00"
+        },
+        {
+          "label_25": "tamper_multiple",
+          "distance": 3.736,
+          "meter_id": "MS212-TN-0057",
+          "timestamp": "2026-11-18 09:13:00+00:00"
+        },
+        {
+          "label_25": "normal_capacitive_q4",
+          "distance": 3.76,
+          "meter_id": "MS212-TN-0120",
+          "timestamp": "2026-11-13 23:14:00+00:00"
+        },
+        {
+          "label_25": "normal",
+          "distance": 3.808,
+          "meter_id": "MS212-TN-0164",
+          "timestamp": "2026-11-16 23:13:00+00:00"
+        }
+      ],
+      "label_counts": {
+        "tamper_multiple": 2,
+        "normal_export_q2": 1,
+        "normal_capacitive_q4": 1,
+        "normal": 1
+      },
+      "k": 5,
+      "source": "v4 train split episodes (ground-truth labels)",
+      "agree": 1,
+      "counts_named": [
+        {
+          "label": "tamper_multiple",
+          "name": "Combined tampering",
+          "count": 2
+        },
+        {
+          "label": "normal_export_q2",
+          "name": "Normal solar export (Q2)",
+          "count": 1
+        },
+        {
+          "label": "normal_capacitive_q4",
+          "name": "Normal capacitive load (Q4)",
+          "count": 1
+        },
+        {
+          "label": "normal",
+          "name": "Normal consumption",
+          "count": 1
+        }
+      ],
+      "headline": "1 of the 5 most similar past episodes were confirmed as Normal capacitive load (Q4)."
+    },
+    "checklist": {
+      "tools": "Clamp meter, multimeter / voltage tester, MS212 optical probe + HHU, seal kit, camera",
+      "safety_note": "",
+      "steps": [
+        {
+          "text": "No field visit needed.",
+          "expect": ""
+        }
+      ]
+    },
+    "ewma_h": 2.521
+  },
+  "section_1_verdict": {
+    "final_label_25": "normal_capacitive_q4",
+    "final_label_tier1": "NORMAL",
+    "severity": "LOW (Cleared / Normal)",
+    "decision_mode": "abstain_keep_baseline",
+    "confidence": 0.9976,
+    "architecture_name": "option_2_decision_tree",
+    "baseline_b_ewma": {
+      "pred_label_25": "normal_capacitive_q4",
+      "pred_label_tier1": "NORMAL",
+      "tier1_confidence": 0.9982479516787635,
+      "label_25_confidence": 0.997636079788208
+    },
+    "triggers": [
+      "diagnostic_disagreement"
+    ]
+  },
+  "section_2_why_classified": {
+    "whitebox_trace": [
+      "SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
+      "SPLIT: flag_io_swap_any_15m (0.0000) <= 0.5000",
+      "SPLIT: b_is_drift_bias (0.0000) <= 0.5000",
+      "SPLIT: b_is_normal (1.0000) > 0.5000",
+      "SPLIT: b_label25_conf (0.9976) > 0.7682",
+      "LEAF: predict 'normal' with purity=0.28 (n=33778 training episodes)."
+    ],
+    "rule_id": "leaf_9",
+    "conditions": [
+      {
+        "feature": "b_is_cover_tamper",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "flag_io_swap_any_15m",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_drift_bias",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_is_normal",
+        "value": 1.0,
+        "op": ">",
+        "threshold": 0.5,
+        "role": "split"
+      },
+      {
+        "feature": "b_label25_conf",
+        "value": 0.9976,
+        "op": ">",
+        "threshold": 0.7682,
+        "role": "split"
+      }
+    ],
+    "tree_path_attributions": [
+      {
+        "step": 1,
+        "feature": "b_is_cover_tamper",
+        "domain": "Fast-Path Confidence Context",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.006547
+      },
+      {
+        "step": 2,
+        "feature": "flag_io_swap_any_15m",
+        "domain": "Hardware Tamper & Diagnostics",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.003424
+      },
+      {
+        "step": 3,
+        "feature": "b_is_drift_bias",
+        "domain": "Fast-Path Confidence Context",
+        "value": 0.0,
+        "condition": "<= 0.5000",
+        "prob_delta": 0.02477
+      },
+      {
+        "step": 4,
+        "feature": "b_is_normal",
+        "domain": "Fast-Path Confidence Context",
+        "value": 1.0,
+        "condition": "> 0.5000",
+        "prob_delta": 0.118768
+      },
+      {
+        "step": 5,
+        "feature": "b_label25_conf",
+        "domain": "Fast-Path Confidence Context",
+        "value": 0.9976,
+        "condition": "> 0.7682",
+        "prob_delta": 0.062287
+      }
+    ],
+    "top_shap_features": [
+      {
+        "feature": "derived_q4_kvar",
+        "domain": "Context & Telemetry",
+        "value": 0.24,
+        "shap_contribution": 2.2023
+      },
+      {
+        "feature": "auto_diagnostic",
+        "domain": "Hardware Tamper & Diagnostics",
+        "value": "WARNING",
+        "shap_contribution": -1.0851
+      },
+      {
+        "feature": "derived_q1_kvar",
+        "domain": "Context & Telemetry",
+        "value": 0.0,
+        "shap_contribution": 0.8682
+      },
+      {
+        "feature": "residual_power_roll_mean_15m",
+        "domain": "Power & Load Residuals",
+        "value": 0.2719,
+        "shap_contribution": 0.7875
+      },
+      {
+        "feature": "residual_power_kW_monitoring_score",
+        "domain": "EWMA Drift & Persistence",
+        "value": 2.4247,
+        "shap_contribution": -0.709
+      }
+    ],
+    "domain_shap_breakdown": [
+      {
+        "domain": "Context & Telemetry",
+        "shap_sum": 3.1014
+      },
+      {
+        "domain": "Power & Load Residuals",
+        "shap_sum": 1.5434
+      },
+      {
+        "domain": "EWMA Drift & Persistence",
+        "shap_sum": -1.42
+      },
+      {
+        "domain": "Hardware Tamper & Diagnostics",
+        "shap_sum": -1.0646
+      },
+      {
+        "domain": "Neutral & Current",
+        "shap_sum": 1.0613
+      },
+      {
+        "domain": "Voltage & Frequency",
+        "shap_sum": -0.0013
+      }
+    ],
+    "contrastive_target": "normal",
+    "contrastive_drivers": [
+      {
+        "feature": "derived_q4_kvar",
+        "domain": "Context & Telemetry",
+        "contrastive_shap": 5.1876
+      },
+      {
+        "feature": "derived_q1_kvar",
+        "domain": "Context & Telemetry",
+        "contrastive_shap": 3.0717
+      },
+      {
+        "feature": "residual_power_kW_monitoring_score",
+        "domain": "EWMA Drift & Persistence",
+        "contrastive_shap": -0.3985
+      },
+      {
+        "feature": "derived_load_kW",
+        "domain": "Power & Load Residuals",
+        "contrastive_shap": 0.3654
+      },
+      {
+        "feature": "neutral_imbalance_ratio_monitoring_score",
+        "domain": "EWMA Drift & Persistence",
+        "contrastive_shap": -0.3624
+      }
+    ],
+    "additivity_error": 1.24e-05
+  },
+  "section_3_why_thresholds": [
+    {
+      "name": "tree_max_depth",
+      "source_type": "hybrid_spec_and_val",
+      "formula": "max_depth=5, min_samples_leaf=20",
+      "value": 5.0,
+      "observed_far_on_val": null,
+      "justification": "Caps rule depth to <=5 splits so every classification is human-readable in seconds."
+    },
+    {
+      "name": "min_override_purity",
+      "source_type": "val_calibrated",
+      "formula": "min leaf purity on val s.t. NORMAL override FAR <= 0.005",
+      "value": 0.75,
+      "observed_far_on_val": 0.0343,
+      "justification": "Requires sufficient leaf class purity before overriding B_ewma."
+    }
+  ],
+  "section_4_causal_timeline_15m": [
+    {
+      "timestamp": "2026-11-13T19:35:00+00:00",
+      "voltage_V": 221.1,
+      "residual_power_kW": 0.2829,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:36:00+00:00",
+      "voltage_V": 221.2,
+      "residual_power_kW": 0.2758,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:37:00+00:00",
+      "voltage_V": 221.2,
+      "residual_power_kW": 0.1694,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:38:00+00:00",
+      "voltage_V": 221.2,
+      "residual_power_kW": 0.2715,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:39:00+00:00",
+      "voltage_V": 221.1,
+      "residual_power_kW": 0.5149,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:40:00+00:00",
+      "voltage_V": 220.9,
+      "residual_power_kW": 0.2897,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:41:00+00:00",
+      "voltage_V": 221.0,
+      "residual_power_kW": 0.3447,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:42:00+00:00",
+      "voltage_V": 220.8,
+      "residual_power_kW": 0.3966,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:43:00+00:00",
+      "voltage_V": 220.0,
+      "residual_power_kW": 0.229,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:44:00+00:00",
+      "voltage_V": 220.8,
+      "residual_power_kW": 0.2331,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:45:00+00:00",
+      "voltage_V": 220.4,
+      "residual_power_kW": 0.4039,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:46:00+00:00",
+      "voltage_V": 220.2,
+      "residual_power_kW": 0.3521,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "ALARM",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:47:00+00:00",
+      "voltage_V": 220.6,
+      "residual_power_kW": 0.2735,
+      "ewma_pwr_score": 4.0,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:48:00+00:00",
+      "voltage_V": 220.7,
+      "residual_power_kW": -0.0041,
+      "ewma_pwr_score": 2.75,
+      "auto_diagnostic": "OK",
+      "breaker_state": "CLOSED"
+    },
+    {
+      "timestamp": "2026-11-13T19:49:00+00:00",
+      "voltage_V": 220.4,
+      "residual_power_kW": 0.045,
+      "ewma_pwr_score": 2.425,
+      "auto_diagnostic": "WARNING",
+      "breaker_state": "CLOSED"
+    }
+  ],
+  "section_5_counterfactual_margin": "Tightest split boundary: b_label25_conf crossing 0.7682 (current 0.9976, delta 0.2295).",
+  "section_6_field_checklist": [
+    "No field visit needed."
+  ],
+  "engine_note": "MS212-TN-0003 @ 2026-11-13T19:49:00+00:00: normal_capacitive_q4 (NORMAL) [abstain_keep_baseline, conf=1.00] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
+  "executive_note": "MS212-TN-0003: Normal capacitive load (Q4) (Normal), very likely (100 %). Visit: next routine round.",
+  "llm_polished": false
+}
