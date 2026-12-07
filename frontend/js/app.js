@@ -420,10 +420,20 @@ function switchView(viewName) {
     document.querySelector(`.sidebar-nav [data-view="${viewName}"]`)?.classList.add("active");
 
     if (viewName === "monitoring") refreshTelemetryData(false);
+    if (viewName === "grid-map") ensureGridMapLoaded();
     if (viewName === "dashboard") loadDashboardFromApi();
     if (viewName === "alerts") loadAlertsFromApi();
     if (viewName === "xai") loadXaiFromApi();
     if (viewName === "reports") loadReportsFromApi();
+}
+
+function ensureGridMapLoaded(forceReload = false) {
+    const frame = $("gridMapFrame");
+    if (!frame) return;
+    const targetSrc = frame.dataset.src || "/web/";
+    if (forceReload || !frame.getAttribute("src")) {
+        frame.setAttribute("src", targetSrc);
+    }
 }
 
 function isActive(viewName) {
@@ -511,6 +521,7 @@ document.addEventListener("DOMContentLoaded", () => {
         refreshTelemetryData(false);
     });
     $("btnRefreshTelemetry")?.addEventListener("click", () => refreshTelemetryData(true));
+    $("btnReloadGridMap")?.addEventListener("click", () => ensureGridMapLoaded(true));
 
     $("alertsListContainer")?.addEventListener("click", (e) => {
         const card = e.target.closest("[data-alert-id]");

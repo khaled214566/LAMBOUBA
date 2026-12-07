@@ -80,3 +80,18 @@ def test_scripted_client_replays_and_records():
     assert c.calls[0]["tool_choice"] == "none"
     with pytest.raises(LLMUnavailable):
         c.chat([])
+
+
+def test_load_dotenv_reads_key_without_overriding(monkeypatch, tmp_path):
+    env_file = tmp_path / ".env"
+    env_file.write_text("GROQ_API_KEY=gsk_from_dotenv\n", encoding="utf-8")
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    assert llm_client.load_dotenv(env_file) is True
+    assert GroqClient.available() is True
+    assert GroqClient()._api_key == "gsk_from_dotenv"
+
+    # Must not override an already-set environment variable
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_already_set")
+    llm_client.load_dotenv(env_file)
+    assert GroqClient()._api_key == "gsk_already_set"

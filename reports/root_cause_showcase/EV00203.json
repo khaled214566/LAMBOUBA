@@ -1,0 +1,610 @@
+{
+ "event": {
+  "episode_key": "MS212-TN-0094@2026-11-15T23:11:00+00:00",
+  "event_id": "EV00203",
+  "meter": "MS212-TN-0094",
+  "anchor_ts": "2026-11-15T23:11:00+00:00",
+  "true_label": "device_fault",
+  "true_family": "F1",
+  "true_cause": "surge_damage",
+  "is_trap": false,
+  "trap_kind": null,
+  "cross_family": false,
+  "predicted_label": "device_fault",
+  "predicted_family": "F1"
+ },
+ "llm_verdict": {
+  "cause": "surge_damage",
+  "runner_up": "end_of_life",
+  "confidence": 0.38,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "weather",
+    "fact": "storm hour at 2026-11-15T23:00:00+00:00"
+   },
+   {
+    "tool": "neighbours",
+    "fact": "1 segment neighbours also dead or in error"
+   },
+   {
+    "tool": "meters_like",
+    "fact": "19 batch B2 meters with faults on 9 feeders in 96 h"
+   },
+   {
+    "tool": "asset",
+    "fact": "meter is 9.0 years old"
+   },
+   {
+    "tool": "weather",
+    "fact": "6 heavy-rain hours in the last 72 h"
+   },
+   {
+    "tool": "meter_history",
+    "fact": "284 warning/error minutes on the previous days"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "firmware_regression",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports surge_damage most, then end_of_life.",
+  "source": "rule_fallback",
+  "tool_trail": [
+   {
+    "tool": "asset",
+    "args": {
+     "meter": "MS212-TN-0094"
+    },
+    "output": {
+     "meter": "MS212-TN-0094",
+     "model": "MS212-B",
+     "batch": "B2",
+     "firmware": "4.2",
+     "install_date": "2017-11-12",
+     "age_years": 9.0,
+     "location": "indoor",
+     "comm": "G3-PLC",
+     "dcu": "DCU-04",
+     "segment": "feeder_10_seg01",
+     "feeder": "feeder_10",
+     "substation": "S2",
+     "distance_m": 163.0
+    }
+   },
+   {
+    "tool": "weather",
+    "args": {
+     "hours": 72
+    },
+    "output": {
+     "window_hours": 72,
+     "hours": 72,
+     "temp_max_C": 33.3,
+     "hours_at_or_above_30C": 7,
+     "rain_total_mm": 66.9,
+     "heavy_rain_hours": 6,
+     "storm_hours": [
+      "2026-11-13T07:00:00+00:00",
+      "2026-11-15T23:00:00+00:00"
+     ],
+     "last_hours": [
+      {
+       "hour": "2026-11-15T20:00:00+00:00",
+       "temp_C": 16.5,
+       "rain_mm": 3.2,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-15T21:00:00+00:00",
+       "temp_C": 14.9,
+       "rain_mm": 1.7,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-15T22:00:00+00:00",
+       "temp_C": 13.5,
+       "rain_mm": 7.7,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-15T23:00:00+00:00",
+       "temp_C": 12.7,
+       "rain_mm": 6.8,
+       "storm": true
+      }
+     ]
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0094",
+     "scope": "segment",
+     "minutes": 60
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_10_seg01",
+     "window_min": 60,
+     "meters": [
+      {
+       "meter": "MS212-TN-0142",
+       "distance_m": 163.0,
+       "comm": "G3-PLC",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 226.0,
+       "v_max": 245.0,
+       "error_minutes": 11,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": 22.0
+      },
+      {
+       "meter": "MS212-TN-0166",
+       "distance_m": 100.0,
+       "comm": "G3-PLC",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 227.2,
+       "v_max": 246.1,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": 65.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meters_like",
+    "args": {
+     "meter": "MS212-TN-0094",
+     "attribute": "batch",
+     "hours": 96
+    },
+    "output": {
+     "attribute": "batch",
+     "value": "B2",
+     "window_hours": 96,
+     "n_peers": 19,
+     "n_peers_kwh_shift_3h": 0,
+     "peers_kwh_shift_3h_median_pct": -2.0,
+     "n_peer_feeders": 9,
+     "n_peers_with_events": 19,
+     "n_feeders_with_events": 9,
+     "peers_with_events": [
+      {
+       "meter": "MS212-TN-0184",
+       "feeder": "feeder_04",
+       "error_minutes": 24,
+       "dead_minutes": 170,
+       "magnetic_flag_minutes": 155
+      },
+      {
+       "meter": "MS212-TN-0037",
+       "feeder": "feeder_01",
+       "error_minutes": 31,
+       "dead_minutes": 206,
+       "magnetic_flag_minutes": 73
+      },
+      {
+       "meter": "MS212-TN-0072",
+       "feeder": "feeder_12",
+       "error_minutes": 126,
+       "dead_minutes": 21,
+       "magnetic_flag_minutes": 163
+      },
+      {
+       "meter": "MS212-TN-0071",
+       "feeder": "feeder_11",
+       "error_minutes": 219,
+       "dead_minutes": 7,
+       "magnetic_flag_minutes": 58
+      },
+      {
+       "meter": "MS212-TN-0183",
+       "feeder": "feeder_03",
+       "error_minutes": 20,
+       "dead_minutes": 170,
+       "magnetic_flag_minutes": 94
+      },
+      {
+       "meter": "MS212-TN-0099",
+       "feeder": "feeder_03",
+       "error_minutes": 0,
+       "dead_minutes": 170,
+       "magnetic_flag_minutes": 95
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "B2",
+     "days": 2
+    },
+    "output": {
+     "asset_id": "B2",
+     "days": 2,
+     "n_records": 0,
+     "records": []
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0094",
+     "days": 3
+    },
+    "output": {
+     "meter": "MS212-TN-0094",
+     "history_minutes": 4272,
+     "first_ts": "2026-11-13T00:00:00+00:00",
+     "last_ts": "2026-11-15T23:11:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-13",
+       "kwh": 9.82,
+       "error_minutes": 48,
+       "warning_minutes": 26,
+       "missing_minutes": 28,
+       "zero_voltage_minutes": 48,
+       "magnetic_flag_minutes": 27,
+       "neutral_ratio_median": 1.06
+      },
+      {
+       "day": "2026-11-14",
+       "kwh": 9.03,
+       "error_minutes": 0,
+       "warning_minutes": 210,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 9,
+       "magnetic_flag_minutes": 104,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-15",
+       "kwh": 9.18,
+       "error_minutes": 37,
+       "warning_minutes": 210,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "magnetic_flag_minutes": 23,
+       "neutral_ratio_median": 1.04
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 11,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 226.0,
+      "v_max": 245.0,
+      "error_minutes": 11,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": -24.0
+     }
+    }
+   }
+  ],
+  "validator": {
+   "ok": false,
+   "problems": [
+    "Groq unavailable after 3 attempt(s): rate limited (429)"
+   ],
+   "note": "LLM unavailable"
+  },
+  "latency_s": 60.129,
+  "cause_description": "A voltage surge on the network destroyed the meter's electronics.",
+  "runner_up_description": "The meter reached the end of its service life and failed on its own.",
+  "suggested_family_name": null
+ },
+ "rule_verdict": {
+  "cause": "surge_damage",
+  "runner_up": "end_of_life",
+  "confidence": 0.38,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "weather",
+    "fact": "storm hour at 2026-11-15T23:00:00+00:00"
+   },
+   {
+    "tool": "neighbours",
+    "fact": "1 segment neighbours also dead or in error"
+   },
+   {
+    "tool": "meters_like",
+    "fact": "19 batch B2 meters with faults on 9 feeders in 96 h"
+   },
+   {
+    "tool": "asset",
+    "fact": "meter is 9.0 years old"
+   },
+   {
+    "tool": "weather",
+    "fact": "6 heavy-rain hours in the last 72 h"
+   },
+   {
+    "tool": "meter_history",
+    "fact": "284 warning/error minutes on the previous days"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "firmware_regression",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports surge_damage most, then end_of_life.",
+  "source": "rule",
+  "tool_trail": [
+   {
+    "tool": "asset",
+    "args": {
+     "meter": "MS212-TN-0094"
+    },
+    "output": {
+     "meter": "MS212-TN-0094",
+     "model": "MS212-B",
+     "batch": "B2",
+     "firmware": "4.2",
+     "install_date": "2017-11-12",
+     "age_years": 9.0,
+     "location": "indoor",
+     "comm": "G3-PLC",
+     "dcu": "DCU-04",
+     "segment": "feeder_10_seg01",
+     "feeder": "feeder_10",
+     "substation": "S2",
+     "distance_m": 163.0
+    }
+   },
+   {
+    "tool": "weather",
+    "args": {
+     "hours": 72
+    },
+    "output": {
+     "window_hours": 72,
+     "hours": 72,
+     "temp_max_C": 33.3,
+     "hours_at_or_above_30C": 7,
+     "rain_total_mm": 66.9,
+     "heavy_rain_hours": 6,
+     "storm_hours": [
+      "2026-11-13T07:00:00+00:00",
+      "2026-11-15T23:00:00+00:00"
+     ],
+     "last_hours": [
+      {
+       "hour": "2026-11-15T20:00:00+00:00",
+       "temp_C": 16.5,
+       "rain_mm": 3.2,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-15T21:00:00+00:00",
+       "temp_C": 14.9,
+       "rain_mm": 1.7,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-15T22:00:00+00:00",
+       "temp_C": 13.5,
+       "rain_mm": 7.7,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-15T23:00:00+00:00",
+       "temp_C": 12.7,
+       "rain_mm": 6.8,
+       "storm": true
+      }
+     ]
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0094",
+     "scope": "segment",
+     "minutes": 60
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_10_seg01",
+     "window_min": 60,
+     "meters": [
+      {
+       "meter": "MS212-TN-0142",
+       "distance_m": 163.0,
+       "comm": "G3-PLC",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 226.0,
+       "v_max": 245.0,
+       "error_minutes": 11,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": 22.0
+      },
+      {
+       "meter": "MS212-TN-0166",
+       "distance_m": 100.0,
+       "comm": "G3-PLC",
+       "minutes": 60,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 227.2,
+       "v_max": 246.1,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": 65.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meters_like",
+    "args": {
+     "meter": "MS212-TN-0094",
+     "attribute": "batch",
+     "hours": 96
+    },
+    "output": {
+     "attribute": "batch",
+     "value": "B2",
+     "window_hours": 96,
+     "n_peers": 19,
+     "n_peers_kwh_shift_3h": 0,
+     "peers_kwh_shift_3h_median_pct": -2.0,
+     "n_peer_feeders": 9,
+     "n_peers_with_events": 19,
+     "n_feeders_with_events": 9,
+     "peers_with_events": [
+      {
+       "meter": "MS212-TN-0184",
+       "feeder": "feeder_04",
+       "error_minutes": 24,
+       "dead_minutes": 170,
+       "magnetic_flag_minutes": 155
+      },
+      {
+       "meter": "MS212-TN-0037",
+       "feeder": "feeder_01",
+       "error_minutes": 31,
+       "dead_minutes": 206,
+       "magnetic_flag_minutes": 73
+      },
+      {
+       "meter": "MS212-TN-0072",
+       "feeder": "feeder_12",
+       "error_minutes": 126,
+       "dead_minutes": 21,
+       "magnetic_flag_minutes": 163
+      },
+      {
+       "meter": "MS212-TN-0071",
+       "feeder": "feeder_11",
+       "error_minutes": 219,
+       "dead_minutes": 7,
+       "magnetic_flag_minutes": 58
+      },
+      {
+       "meter": "MS212-TN-0183",
+       "feeder": "feeder_03",
+       "error_minutes": 20,
+       "dead_minutes": 170,
+       "magnetic_flag_minutes": 94
+      },
+      {
+       "meter": "MS212-TN-0099",
+       "feeder": "feeder_03",
+       "error_minutes": 0,
+       "dead_minutes": 170,
+       "magnetic_flag_minutes": 95
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "B2",
+     "days": 2
+    },
+    "output": {
+     "asset_id": "B2",
+     "days": 2,
+     "n_records": 0,
+     "records": []
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0094",
+     "days": 3
+    },
+    "output": {
+     "meter": "MS212-TN-0094",
+     "history_minutes": 4272,
+     "first_ts": "2026-11-13T00:00:00+00:00",
+     "last_ts": "2026-11-15T23:11:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-13",
+       "kwh": 9.82,
+       "error_minutes": 48,
+       "warning_minutes": 26,
+       "missing_minutes": 28,
+       "zero_voltage_minutes": 48,
+       "magnetic_flag_minutes": 27,
+       "neutral_ratio_median": 1.06
+      },
+      {
+       "day": "2026-11-14",
+       "kwh": 9.03,
+       "error_minutes": 0,
+       "warning_minutes": 210,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 9,
+       "magnetic_flag_minutes": 104,
+       "neutral_ratio_median": 1.07
+      },
+      {
+       "day": "2026-11-15",
+       "kwh": 9.18,
+       "error_minutes": 37,
+       "warning_minutes": 210,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "magnetic_flag_minutes": 23,
+       "neutral_ratio_median": 1.04
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 11,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 226.0,
+      "v_max": 245.0,
+      "error_minutes": 11,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": -24.0
+     }
+    }
+   }
+  ],
+  "validator": {},
+  "latency_s": 0.129,
+  "cause_description": "A voltage surge on the network destroyed the meter's electronics.",
+  "runner_up_description": "The meter reached the end of its service life and failed on its own.",
+  "suggested_family_name": null
+ },
+ "messages": null,
+ "usage": null
+}

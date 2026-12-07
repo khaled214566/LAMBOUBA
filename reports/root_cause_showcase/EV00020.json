@@ -1,0 +1,508 @@
+{
+ "event": {
+  "episode_key": "MS212-TN-0142@2026-11-21T03:24:00+00:00",
+  "event_id": "EV00020",
+  "meter": "MS212-TN-0142",
+  "anchor_ts": "2026-11-21T03:24:00+00:00",
+  "true_label": "undervoltage",
+  "true_family": "F3",
+  "true_cause": "tap_misset",
+  "is_trap": false,
+  "trap_kind": null,
+  "cross_family": false,
+  "predicted_label": "undervoltage",
+  "predicted_family": "F3"
+ },
+ "llm_verdict": {
+  "cause": "tap_misset",
+  "runner_up": "feeder_overload",
+  "confidence": 0.86,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "maintenance",
+    "fact": "tap changed to position -5 at 2026-11-21T02:48:00+00:00"
+   },
+   {
+    "tool": "feeder_head",
+    "fact": "head voltage 202.1 V"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "floating_neutral",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "light_load_night",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "upstream_supply",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports tap_misset most, then feeder_overload.",
+  "source": "rule_fallback",
+  "tool_trail": [
+   {
+    "tool": "substation",
+    "args": {
+     "substation_id": "S2",
+     "minutes": 30
+    },
+    "output": {
+     "substation": "S2",
+     "window_min": 30,
+     "feeders": [
+      "feeder_07",
+      "feeder_08",
+      "feeder_09",
+      "feeder_10",
+      "feeder_11",
+      "feeder_12"
+     ],
+     "mv_kv_min": 29.91,
+     "mv_kv_mean": 30.0,
+     "mv_kv_max": 30.09,
+     "mv_nominal_kv": 30.0,
+     "total_kw_mean": 39.0,
+     "zero_kw_minutes": 0,
+     "total_kw_prev_hour_mean": 45.0,
+     "tap_positions": [
+      0
+     ]
+    }
+   },
+   {
+    "tool": "other_feeders",
+    "args": {
+     "minutes": 30,
+     "substation": "S2"
+    },
+    "output": {
+     "window_min": 30,
+     "feeders": [
+      {
+       "feeder": "feeder_07",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 230.8,
+       "kw_mean": 4.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_08",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 233.5,
+       "kw_mean": 7.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 7,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_09",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 230.8,
+       "kw_mean": 9.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_10",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 202.1,
+       "kw_mean": 3.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 16
+      },
+      {
+       "feeder": "feeder_11",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 233.1,
+       "kw_mean": 7.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 6,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_12",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 231.0,
+       "kw_mean": 9.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "feeder_head",
+    "args": {
+     "feeder": "feeder_10",
+     "minutes": 30
+    },
+    "output": {
+     "feeder": "feeder_10",
+     "window_min": 30,
+     "window_end": "2026-11-21T03:24:00+00:00",
+     "head_v_min": 201.4,
+     "head_v_mean": 202.1,
+     "head_v_max": 202.7,
+     "current_mean_A": 15.8,
+     "current_max_A": 17.7,
+     "delivered_kw_mean": 3.5,
+     "delivered_kw_min": 3.1,
+     "delivered_kw_prev_hour_mean": 3.9,
+     "breaker_open_minutes": 0,
+     "first_open_ts": null,
+     "tap_positions": [
+      -5
+     ]
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0142",
+     "scope": "segment",
+     "minutes": 30
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_10_seg01",
+     "window_min": 30,
+     "meters": [
+      {
+       "meter": "MS212-TN-0094",
+       "distance_m": 163.0,
+       "comm": "G3-PLC",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 11,
+       "v_min": 176.1,
+       "v_max": 205.0,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -7.0
+      },
+      {
+       "meter": "MS212-TN-0166",
+       "distance_m": 100.0,
+       "comm": "G3-PLC",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 11,
+       "v_min": 175.4,
+       "v_max": 205.0,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -7.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "feeder_10",
+     "days": 1
+    },
+    "output": {
+     "asset_id": "feeder_10",
+     "days": 1,
+     "n_records": 2,
+     "records": [
+      {
+       "ts": "2026-11-20T08:57:00+00:00",
+       "asset_kind": "feeder",
+       "action": "planned outage 2026-11-21 16:53\u201317:27"
+      },
+      {
+       "ts": "2026-11-21T02:48:00+00:00",
+       "asset_kind": "feeder",
+       "action": "tap changed to position -5"
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {
+   "ok": false,
+   "problems": [
+    "Groq unavailable after 3 attempt(s): rate limited (429)"
+   ],
+   "note": "LLM unavailable"
+  },
+  "latency_s": 95.706,
+  "cause_description": "A transformer or regulator tap was set to the wrong position.",
+  "runner_up_description": "The feeder is overloaded, so voltage sags more the further a house is.",
+  "suggested_family_name": null
+ },
+ "rule_verdict": {
+  "cause": "tap_misset",
+  "runner_up": "feeder_overload",
+  "confidence": 0.86,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "maintenance",
+    "fact": "tap changed to position -5 at 2026-11-21T02:48:00+00:00"
+   },
+   {
+    "tool": "feeder_head",
+    "fact": "head voltage 202.1 V"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "floating_neutral",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "light_load_night",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "upstream_supply",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports tap_misset most, then feeder_overload.",
+  "source": "rule",
+  "tool_trail": [
+   {
+    "tool": "substation",
+    "args": {
+     "substation_id": "S2",
+     "minutes": 30
+    },
+    "output": {
+     "substation": "S2",
+     "window_min": 30,
+     "feeders": [
+      "feeder_07",
+      "feeder_08",
+      "feeder_09",
+      "feeder_10",
+      "feeder_11",
+      "feeder_12"
+     ],
+     "mv_kv_min": 29.91,
+     "mv_kv_mean": 30.0,
+     "mv_kv_max": 30.09,
+     "mv_nominal_kv": 30.0,
+     "total_kw_mean": 39.0,
+     "zero_kw_minutes": 0,
+     "total_kw_prev_hour_mean": 45.0,
+     "tap_positions": [
+      0
+     ]
+    }
+   },
+   {
+    "tool": "other_feeders",
+    "args": {
+     "minutes": 30,
+     "substation": "S2"
+    },
+    "output": {
+     "window_min": 30,
+     "feeders": [
+      {
+       "feeder": "feeder_07",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 230.8,
+       "kw_mean": 4.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_08",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 233.5,
+       "kw_mean": 7.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 7,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_09",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 230.8,
+       "kw_mean": 9.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_10",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 202.1,
+       "kw_mean": 3.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 16
+      },
+      {
+       "feeder": "feeder_11",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 233.1,
+       "kw_mean": 7.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 6,
+       "under": 0
+      },
+      {
+       "feeder": "feeder_12",
+       "substation": "S2",
+       "breaker_open_min": 0,
+       "head_v_mean": 231.0,
+       "kw_mean": 9.0,
+       "dead": 0,
+       "silent": 0,
+       "over": 0,
+       "under": 0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "feeder_head",
+    "args": {
+     "feeder": "feeder_10",
+     "minutes": 30
+    },
+    "output": {
+     "feeder": "feeder_10",
+     "window_min": 30,
+     "window_end": "2026-11-21T03:24:00+00:00",
+     "head_v_min": 201.4,
+     "head_v_mean": 202.1,
+     "head_v_max": 202.7,
+     "current_mean_A": 15.8,
+     "current_max_A": 17.7,
+     "delivered_kw_mean": 3.5,
+     "delivered_kw_min": 3.1,
+     "delivered_kw_prev_hour_mean": 3.9,
+     "breaker_open_minutes": 0,
+     "first_open_ts": null,
+     "tap_positions": [
+      -5
+     ]
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0142",
+     "scope": "segment",
+     "minutes": 30
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_10_seg01",
+     "window_min": 30,
+     "meters": [
+      {
+       "meter": "MS212-TN-0094",
+       "distance_m": 163.0,
+       "comm": "G3-PLC",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 11,
+       "v_min": 176.1,
+       "v_max": 205.0,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -7.0
+      },
+      {
+       "meter": "MS212-TN-0166",
+       "distance_m": 100.0,
+       "comm": "G3-PLC",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "over_v_minutes": 0,
+       "under_v_minutes": 11,
+       "v_min": 175.4,
+       "v_max": 205.0,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -7.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "maintenance",
+    "args": {
+     "asset_id": "feeder_10",
+     "days": 1
+    },
+    "output": {
+     "asset_id": "feeder_10",
+     "days": 1,
+     "n_records": 2,
+     "records": [
+      {
+       "ts": "2026-11-20T08:57:00+00:00",
+       "asset_kind": "feeder",
+       "action": "planned outage 2026-11-21 16:53\u201317:27"
+      },
+      {
+       "ts": "2026-11-21T02:48:00+00:00",
+       "asset_kind": "feeder",
+       "action": "tap changed to position -5"
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {},
+  "latency_s": 0.41,
+  "cause_description": "A transformer or regulator tap was set to the wrong position.",
+  "runner_up_description": "The feeder is overloaded, so voltage sags more the further a house is.",
+  "suggested_family_name": null
+ },
+ "messages": null,
+ "usage": null
+}

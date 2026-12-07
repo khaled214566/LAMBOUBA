@@ -437,3 +437,18 @@ input:checked + .slider:before { transform: translateX(16px); }
 .replay-episode-info { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; }
 #anomalySuccessBanner { cursor: pointer; }
 .empty-note { color: var(--text-muted); font-size: 0.85rem; padding: 1rem; }
+
+/* 3D GRID MAP PAGE (embedded web/ console) */
+.grid-map-actions { display: flex; align-items: center; gap: 0.65rem; }
+.btn-outline-subtle {
+    display: inline-flex; align-items: center; gap: 0.45rem;
+    padding: 0.5rem 0.9rem; border-radius: 8px; font-size: 0.82rem; font-weight: 600;
+    background: var(--bg-dark-card); color: var(--text-main);
+    border: 1px solid var(--border-dark); cursor: pointer; text-decoration: none;
+}
+.btn-outline-subtle:hover { background: var(--bg-dark-card-hover); border-color: var(--blue-primary); }
+.grid-map-frame-box { padding: 0; overflow: hidden; }
+.grid-map-iframe {
+    display: block; width: 100%; height: calc(100vh - 185px); min-height: 560px;
+    border: 0; background: var(--bg-dark-core);
+}

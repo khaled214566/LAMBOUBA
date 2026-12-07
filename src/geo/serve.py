@@ -262,6 +262,11 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
         url = urlparse(self.path)
+        if url.path == "/":
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "/frontend/")
+            self.end_headers()
+            return
         if url.path == "/api/health":
             from src.rootcause.llm_client import GroqClient
 

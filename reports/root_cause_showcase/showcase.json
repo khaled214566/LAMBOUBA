@@ -1,0 +1,246 @@
+{
+ "generated_at": "2026-12-07T10:07:40.806137+00:00",
+ "model": "openai/gpt-oss-120b",
+ "runs": [
+  {
+   "event_id": "EV00001",
+   "meter": "MS212-TN-0144",
+   "anchor_ts": "2026-11-16T03:00:00+00:00",
+   "predicted_label": "power_cut",
+   "true_family": "F4",
+   "true_cause": "cable_fault",
+   "is_trap": true,
+   "trap_kind": "cross_family_power_comms",
+   "cross_family": true,
+   "llm": {
+    "cause": "cable_fault",
+    "runner_up": null,
+    "suggested_family": null,
+    "confidence": 0.92,
+    "source": "llm",
+    "validator": {
+     "ok": true,
+     "problems": [],
+     "retried": false
+    }
+   },
+   "rule": {
+    "cause": "cable_fault",
+    "runner_up": null,
+    "suggested_family": null
+   },
+   "tool_calls": 7,
+   "tool_trail": [
+    "report",
+    "meter_history",
+    "neighbours",
+    "feeder_head",
+    "asset",
+    "maintenance",
+    "substation"
+   ],
+   "latency_s": 49.35,
+   "audit_file": "EV00001.json"
+  },
+  {
+   "event_id": "EV00020",
+   "meter": "MS212-TN-0142",
+   "anchor_ts": "2026-11-21T03:24:00+00:00",
+   "predicted_label": "undervoltage",
+   "true_family": "F3",
+   "true_cause": "tap_misset",
+   "is_trap": false,
+   "trap_kind": null,
+   "cross_family": false,
+   "llm": {
+    "cause": "tap_misset",
+    "runner_up": "feeder_overload",
+    "suggested_family": null,
+    "confidence": 0.86,
+    "source": "rule_fallback",
+    "validator": {
+     "ok": false,
+     "problems": [
+      "Groq unavailable after 3 attempt(s): rate limited (429)"
+     ],
+     "note": "LLM unavailable"
+    }
+   },
+   "rule": {
+    "cause": "tap_misset",
+    "runner_up": "feeder_overload",
+    "suggested_family": null
+   },
+   "tool_calls": 5,
+   "tool_trail": [
+    "substation",
+    "other_feeders",
+    "feeder_head",
+    "neighbours",
+    "maintenance"
+   ],
+   "latency_s": 95.71,
+   "audit_file": "EV00020.json"
+  },
+  {
+   "event_id": "EV00093",
+   "meter": "MS212-TN-0144",
+   "anchor_ts": "2026-11-16T17:34:00+00:00",
+   "predicted_label": "dropout",
+   "true_family": "F5",
+   "true_cause": "dcu_failure",
+   "is_trap": true,
+   "trap_kind": "old_meter_dcu_failure",
+   "cross_family": false,
+   "llm": {
+    "cause": "dcu_failure",
+    "runner_up": "plc_noise",
+    "suggested_family": null,
+    "confidence": 0.78,
+    "source": "llm",
+    "validator": {
+     "ok": true,
+     "problems": [],
+     "retried": false
+    }
+   },
+   "rule": {
+    "cause": "dcu_failure",
+    "runner_up": "comms_module_fault",
+    "suggested_family": null
+   },
+   "tool_calls": 6,
+   "tool_trail": [
+    "report",
+    "meter_history",
+    "neighbours",
+    "dcu",
+    "feeder_head",
+    "weather"
+   ],
+   "latency_s": 80.48,
+   "audit_file": "EV00093.json"
+  },
+  {
+   "event_id": "EV00203",
+   "meter": "MS212-TN-0094",
+   "anchor_ts": "2026-11-15T23:11:00+00:00",
+   "predicted_label": "device_fault",
+   "true_family": "F1",
+   "true_cause": "surge_damage",
+   "is_trap": false,
+   "trap_kind": null,
+   "cross_family": false,
+   "llm": {
+    "cause": "surge_damage",
+    "runner_up": "end_of_life",
+    "suggested_family": null,
+    "confidence": 0.38,
+    "source": "rule_fallback",
+    "validator": {
+     "ok": false,
+     "problems": [
+      "Groq unavailable after 3 attempt(s): rate limited (429)"
+     ],
+     "note": "LLM unavailable"
+    }
+   },
+   "rule": {
+    "cause": "surge_damage",
+    "runner_up": "end_of_life",
+    "suggested_family": null
+   },
+   "tool_calls": 6,
+   "tool_trail": [
+    "asset",
+    "weather",
+    "neighbours",
+    "meters_like",
+    "maintenance",
+    "meter_history"
+   ],
+   "latency_s": 60.13,
+   "audit_file": "EV00203.json"
+  },
+  {
+   "event_id": "EV00249",
+   "meter": "MS212-TN-0051",
+   "anchor_ts": "2026-11-20T03:58:00+00:00",
+   "predicted_label": "constant_bias",
+   "true_family": "F2",
+   "true_cause": "loose_terminal",
+   "is_trap": false,
+   "trap_kind": null,
+   "cross_family": false,
+   "llm": {
+    "cause": "loose_terminal",
+    "runner_up": "sensor_ageing",
+    "suggested_family": null,
+    "confidence": 0.33,
+    "source": "rule_fallback",
+    "validator": {
+     "ok": false,
+     "problems": [
+      "no answer within 90 s"
+     ],
+     "note": "LLM unavailable (deadline exceeded)"
+    }
+   },
+   "rule": {
+    "cause": "loose_terminal",
+    "runner_up": "sensor_ageing",
+    "suggested_family": null
+   },
+   "tool_calls": 5,
+   "tool_trail": [
+    "asset",
+    "weather",
+    "maintenance",
+    "meter_history",
+    "meters_like"
+   ],
+   "latency_s": 116.62,
+   "audit_file": "EV00249.json"
+  },
+  {
+   "event_id": "EV00263",
+   "meter": "MS212-TN-0114",
+   "anchor_ts": "2026-11-17T20:14:00+00:00",
+   "predicted_label": "tamper_magnetic",
+   "true_family": "F6",
+   "true_cause": "external_field_false_alarm",
+   "is_trap": false,
+   "trap_kind": null,
+   "cross_family": false,
+   "llm": {
+    "cause": "external_field_false_alarm",
+    "runner_up": "device_sensor_glitch",
+    "suggested_family": null,
+    "confidence": 0.55,
+    "source": "rule_fallback",
+    "validator": {
+     "ok": false,
+     "problems": [
+      "Groq unavailable after 3 attempt(s): rate limited (429)"
+     ],
+     "note": "LLM unavailable"
+    }
+   },
+   "rule": {
+    "cause": "external_field_false_alarm",
+    "runner_up": "device_sensor_glitch",
+    "suggested_family": null
+   },
+   "tool_calls": 4,
+   "tool_trail": [
+    "neighbours",
+    "meter_history",
+    "customer",
+    "meters_like"
+   ],
+   "latency_s": 104.77,
+   "audit_file": "EV00263.json"
+  }
+ ],
+ "note": "A demonstration of the investigation end to end; no accuracy is claimed from these runs."
+}

@@ -24,8 +24,30 @@ from src.data.config import PROJECT_ROOT
 logger = logging.getLogger(__name__)
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"
 MAX_RETRY_AFTER_S = 20.0
+
+
+def load_dotenv(env_path: Path = PROJECT_ROOT / ".env") -> bool:
+    """Populate unset environment variables from a local .env file."""
+    path = Path(env_path)
+    if not path.is_file():
+        return False
+    loaded = False
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        key = key.strip()
+        val = val.strip().strip('"').strip("'")
+        if key:
+            os.environ.setdefault(key, val)
+            loaded = True
+    return loaded
+
+
+load_dotenv()
 
 
 class LLMUnavailable(RuntimeError):

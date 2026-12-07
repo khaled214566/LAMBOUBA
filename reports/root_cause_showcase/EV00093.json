@@ -1,0 +1,783 @@
+{
+ "event": {
+  "episode_key": "MS212-TN-0144@2026-11-16T17:34:00+00:00",
+  "event_id": "EV00093",
+  "meter": "MS212-TN-0144",
+  "anchor_ts": "2026-11-16T17:34:00+00:00",
+  "true_label": "dropout",
+  "true_family": "F5",
+  "true_cause": "dcu_failure",
+  "is_trap": true,
+  "trap_kind": "old_meter_dcu_failure",
+  "cross_family": false,
+  "predicted_label": "dropout",
+  "predicted_family": "F5"
+ },
+ "llm_verdict": {
+  "cause": "dcu_failure",
+  "runner_up": "plc_noise",
+  "confidence": 0.78,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "dcu",
+    "fact": "DCU-05 reported a link_down event at 2026-11-16T17:24:00+00:00 and all 30 member meters were silent in the last 15\u202fmin"
+   },
+   {
+    "tool": "neighbours",
+    "fact": "Three neighbouring meters on the same segment each logged many zero\u2011voltage minutes (116, 52, 71) and high error minutes (102, 43, 56) during the same 24\u2011h window"
+   },
+   {
+    "tool": "meter_history",
+    "fact": "Meter MS212\u2011TN\u20110144 showed 41 missing minutes, 22 zero\u2011voltage minutes and 55 error minutes on the alarm day"
+   },
+   {
+    "tool": "feeder_head",
+    "fact": "Feeder head voltage remained stable (min\u202f228.3\u202fV, mean\u202f228.9\u202fV) with no breaker opening"
+   }
+  ],
+  "discarded": [
+   {
+    "cause": "gprs_outage",
+    "why": "The DCU link_down event already explains loss of connectivity; no separate evidence of a broader cellular outage"
+   },
+   {
+    "cause": "comms_module_fault",
+    "why": "Neighbouring meters experienced the same symptoms, indicating a shared cause rather than a single meter fault"
+   },
+   {
+    "cause": "family_looks_wrong",
+    "why": "The dropout classification matches the observed loss of data and voltage; no evidence points to a different problem family"
+   }
+  ],
+  "explanation": "The simultaneous loss of voltage and communication on several meters, combined with a DCU\u2011wide link_down event and all members being silent, points to a failure of the data concentrator (DCU-05). Power\u2011line noise could also contribute, but the DCU outage explains the complete silence of the segment.",
+  "source": "llm",
+  "tool_trail": [
+   {
+    "tool": "report",
+    "args": {},
+    "output": {
+     "label": "dropout"
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "days": 3,
+     "meter": "MS212-TN-0144"
+    },
+    "output": {
+     "meter": "MS212-TN-0144",
+     "history_minutes": 4321,
+     "first_ts": "2026-11-13T17:34:00+00:00",
+     "last_ts": "2026-11-16T17:34:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-13",
+       "kwh": 8.03,
+       "error_minutes": 5,
+       "warning_minutes": 36,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 0,
+       "magnetic_flag_minutes": 19,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-14",
+       "kwh": 23.05,
+       "error_minutes": 0,
+       "warning_minutes": 111,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 16,
+       "magnetic_flag_minutes": 1,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-15",
+       "kwh": 26.86,
+       "error_minutes": 8,
+       "warning_minutes": 14,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 8,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-16",
+       "kwh": 18.63,
+       "error_minutes": 55,
+       "warning_minutes": 53,
+       "missing_minutes": 41,
+       "zero_voltage_minutes": 22,
+       "magnetic_flag_minutes": 2,
+       "neutral_ratio_median": 1.04
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 11,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 221.6,
+      "v_max": 224.0,
+      "error_minutes": 1,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": -35.0
+     }
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0144",
+     "minutes": 1440,
+     "scope": "segment"
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_12_seg03",
+     "window_min": 1440,
+     "meters": [
+      {
+       "meter": "MS212-TN-0048",
+       "distance_m": 277.0,
+       "comm": "W-Mbus",
+       "minutes": 1440,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 116,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 215.8,
+       "v_max": 244.0,
+       "error_minutes": 102,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 41,
+       "kwh_vs_own_history_pct": 303.0
+      },
+      {
+       "meter": "MS212-TN-0060",
+       "distance_m": 327.0,
+       "comm": "W-Mbus",
+       "minutes": 1440,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 52,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 214.1,
+       "v_max": 242.7,
+       "error_minutes": 43,
+       "magnetic_flag_minutes": 19,
+       "breaker_open_minutes": 41,
+       "kwh_vs_own_history_pct": 335.0
+      },
+      {
+       "meter": "MS212-TN-0192",
+       "distance_m": 331.0,
+       "comm": "W-Mbus",
+       "minutes": 1440,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 71,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 214.0,
+       "v_max": 242.6,
+       "error_minutes": 56,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 41,
+       "kwh_vs_own_history_pct": 338.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "dcu",
+    "args": {
+     "dcu_id": "DCU-05",
+     "hours": 24
+    },
+    "output": {
+     "dcu": "DCU-05",
+     "window_hours": 24,
+     "n_members": 30,
+     "member_feeders": [
+      "feeder_10",
+      "feeder_12"
+     ],
+     "members_silent_last_15min": 30,
+     "events": [
+      {
+       "ts": "2026-11-16T17:24:00+00:00",
+       "event": "link_down",
+       "value": 0.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "feeder_head",
+    "args": {
+     "feeder": "feeder_12",
+     "minutes": 60
+    },
+    "output": {
+     "feeder": "feeder_12",
+     "window_min": 60,
+     "window_end": "2026-11-16T17:34:00+00:00",
+     "head_v_min": 228.3,
+     "head_v_mean": 228.9,
+     "head_v_max": 229.8,
+     "current_mean_A": 37.0,
+     "current_max_A": 43.2,
+     "delivered_kw_mean": 7.4,
+     "delivered_kw_min": 5.9,
+     "delivered_kw_prev_hour_mean": 7.9,
+     "breaker_open_minutes": 0,
+     "first_open_ts": null,
+     "tap_positions": [
+      0
+     ]
+    }
+   },
+   {
+    "tool": "weather",
+    "args": {
+     "hours": 12
+    },
+    "output": {
+     "window_hours": 12,
+     "hours": 12,
+     "temp_max_C": 25.0,
+     "hours_at_or_above_30C": 0,
+     "rain_total_mm": 0.0,
+     "heavy_rain_hours": 0,
+     "storm_hours": [],
+     "last_hours": [
+      {
+       "hour": "2026-11-16T14:00:00+00:00",
+       "temp_C": 24.7,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-16T15:00:00+00:00",
+       "temp_C": 24.6,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-16T16:00:00+00:00",
+       "temp_C": 23.5,
+       "rain_mm": 0.0,
+       "storm": false
+      },
+      {
+       "hour": "2026-11-16T17:00:00+00:00",
+       "temp_C": 23.8,
+       "rain_mm": 0.0,
+       "storm": false
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {
+   "ok": true,
+   "problems": [],
+   "retried": false
+  },
+  "latency_s": 80.48,
+  "cause_description": "The data concentrator that relays these meters stopped working.",
+  "runner_up_description": "Electrical noise on the feeder disturbs power-line communication.",
+  "suggested_family_name": null
+ },
+ "rule_verdict": {
+  "cause": "dcu_failure",
+  "runner_up": "comms_module_fault",
+  "confidence": 0.69,
+  "suggested_family": null,
+  "evidence": [
+   {
+    "tool": "dcu",
+    "fact": "DCU DCU-05 link down at 2026-11-16T17:24:00+00:00"
+   },
+   {
+    "tool": "dcu",
+    "fact": "30 of 30 DCU meters silent"
+   },
+   {
+    "tool": "neighbours",
+    "fact": "no feeder neighbour is silent"
+   },
+   {
+    "tool": "asset",
+    "fact": "meter is 11.3 years old"
+   }
+  ],
+  "discarded": [
+   {
+    "source": "gprs_outage",
+    "why": "no supporting evidence found"
+   },
+   {
+    "source": "plc_noise",
+    "why": "no supporting evidence found"
+   }
+  ],
+  "explanation": "Rule baseline: the evidence supports dcu_failure most, then comms_module_fault.",
+  "source": "rule",
+  "tool_trail": [
+   {
+    "tool": "feeder_head",
+    "args": {
+     "feeder": "feeder_12",
+     "minutes": 30
+    },
+    "output": {
+     "feeder": "feeder_12",
+     "window_min": 30,
+     "window_end": "2026-11-16T17:34:00+00:00",
+     "head_v_min": 228.3,
+     "head_v_mean": 229.0,
+     "head_v_max": 229.6,
+     "current_mean_A": 35.8,
+     "current_max_A": 40.5,
+     "delivered_kw_mean": 7.5,
+     "delivered_kw_min": 6.0,
+     "delivered_kw_prev_hour_mean": 7.4,
+     "breaker_open_minutes": 0,
+     "first_open_ts": null,
+     "tap_positions": [
+      0
+     ]
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0144",
+     "scope": "segment",
+     "minutes": 30
+    },
+    "output": {
+     "scope": "segment",
+     "segment": "feeder_12_seg03",
+     "window_min": 30,
+     "meters": [
+      {
+       "meter": "MS212-TN-0048",
+       "distance_m": 277.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 224.6,
+       "v_max": 225.6,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -44.0
+      },
+      {
+       "meter": "MS212-TN-0060",
+       "distance_m": 327.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 224.1,
+       "v_max": 225.2,
+       "error_minutes": 1,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -36.0
+      },
+      {
+       "meter": "MS212-TN-0192",
+       "distance_m": 331.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 11,
+       "over_v_minutes": 0,
+       "under_v_minutes": 0,
+       "v_min": 223.9,
+       "v_max": 225.2,
+       "error_minutes": 0,
+       "magnetic_flag_minutes": 0,
+       "breaker_open_minutes": 0,
+       "kwh_vs_own_history_pct": -54.0
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0144",
+     "days": 1
+    },
+    "output": {
+     "meter": "MS212-TN-0144",
+     "history_minutes": 1441,
+     "first_ts": "2026-11-15T17:34:00+00:00",
+     "last_ts": "2026-11-16T17:34:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-15",
+       "kwh": 9.03,
+       "error_minutes": 8,
+       "warning_minutes": 1,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 8,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-16",
+       "kwh": 18.63,
+       "error_minutes": 55,
+       "warning_minutes": 53,
+       "missing_minutes": 41,
+       "zero_voltage_minutes": 22,
+       "magnetic_flag_minutes": 2,
+       "neutral_ratio_median": 1.04
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 11,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 221.6,
+      "v_max": 224.0,
+      "error_minutes": 1,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": -35.0
+     }
+    }
+   },
+   {
+    "tool": "asset",
+    "args": {
+     "meter": "MS212-TN-0144"
+    },
+    "output": {
+     "meter": "MS212-TN-0144",
+     "model": "MS212-C",
+     "batch": "B3",
+     "firmware": "4.3",
+     "install_date": "2015-07-24",
+     "age_years": 11.3,
+     "location": "indoor",
+     "comm": "W-Mbus",
+     "dcu": "DCU-05",
+     "segment": "feeder_12_seg03",
+     "feeder": "feeder_12",
+     "substation": "S2",
+     "distance_m": 750.0
+    }
+   },
+   {
+    "tool": "neighbours",
+    "args": {
+     "meter": "MS212-TN-0144",
+     "scope": "feeder",
+     "minutes": 30
+    },
+    "output": {
+     "scope": "feeder",
+     "feeder": "feeder_12",
+     "window_min": 30,
+     "n_meters": 15,
+     "n_zero_voltage": 0,
+     "n_missing": 0,
+     "n_over_v": 0,
+     "n_under_v": 0,
+     "n_errors": 4,
+     "n_magnetic_flag": 0,
+     "most_abnormal": [
+      {
+       "meter": "MS212-TN-0060",
+       "segment": "feeder_12_seg03",
+       "distance_m": 327.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "zero_voltage_minutes": 11,
+       "v_min": 224.1,
+       "v_max": 225.2,
+       "error_minutes": 1
+      },
+      {
+       "meter": "MS212-TN-0108",
+       "segment": "feeder_12_seg01",
+       "distance_m": 93.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "zero_voltage_minutes": 11,
+       "v_min": 227.0,
+       "v_max": 227.5,
+       "error_minutes": 1
+      },
+      {
+       "meter": "MS212-TN-0132",
+       "segment": "feeder_12_seg04",
+       "distance_m": 589.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "zero_voltage_minutes": 11,
+       "v_min": 222.6,
+       "v_max": 224.0,
+       "error_minutes": 1
+      },
+      {
+       "meter": "MS212-TN-0156",
+       "segment": "feeder_12_seg02",
+       "distance_m": 243.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "zero_voltage_minutes": 11,
+       "v_min": 225.0,
+       "v_max": 225.9,
+       "error_minutes": 1
+      },
+      {
+       "meter": "MS212-TN-0012",
+       "segment": "feeder_12_seg01",
+       "distance_m": 107.0,
+       "comm": "W-Mbus",
+       "minutes": 30,
+       "zero_voltage_minutes": 11,
+       "v_min": 226.8,
+       "v_max": 227.4
+      }
+     ]
+    }
+   },
+   {
+    "tool": "meter_history",
+    "args": {
+     "meter": "MS212-TN-0144",
+     "days": 1
+    },
+    "output": {
+     "meter": "MS212-TN-0144",
+     "history_minutes": 1441,
+     "first_ts": "2026-11-15T17:34:00+00:00",
+     "last_ts": "2026-11-16T17:34:00+00:00",
+     "days": [
+      {
+       "day": "2026-11-15",
+       "kwh": 9.03,
+       "error_minutes": 8,
+       "warning_minutes": 1,
+       "missing_minutes": 0,
+       "zero_voltage_minutes": 8,
+       "magnetic_flag_minutes": 0,
+       "neutral_ratio_median": 1.05
+      },
+      {
+       "day": "2026-11-16",
+       "kwh": 18.63,
+       "error_minutes": 55,
+       "warning_minutes": 53,
+       "missing_minutes": 41,
+       "zero_voltage_minutes": 22,
+       "magnetic_flag_minutes": 2,
+       "neutral_ratio_median": 1.04
+      }
+     ],
+     "last_60_min": {
+      "minutes": 60,
+      "missing_minutes": 0,
+      "zero_voltage_minutes": 11,
+      "over_v_minutes": 0,
+      "under_v_minutes": 0,
+      "v_min": 221.6,
+      "v_max": 224.0,
+      "error_minutes": 1,
+      "magnetic_flag_minutes": 0,
+      "breaker_open_minutes": 0,
+      "kwh_vs_own_history_pct": -35.0
+     }
+    }
+   },
+   {
+    "tool": "dcu",
+    "args": {
+     "dcu_id": "DCU-05",
+     "hours": 2
+    },
+    "output": {
+     "dcu": "DCU-05",
+     "window_hours": 2,
+     "n_members": 30,
+     "member_feeders": [
+      "feeder_10",
+      "feeder_12"
+     ],
+     "members_silent_last_15min": 30,
+     "events": [
+      {
+       "ts": "2026-11-16T17:24:00+00:00",
+       "event": "link_down",
+       "value": 0.0
+      }
+     ]
+    }
+   }
+  ],
+  "validator": {},
+  "latency_s": 0.079,
+  "cause_description": "The data concentrator that relays these meters stopped working.",
+  "runner_up_description": "The meter's own communication module failed.",
+  "suggested_family_name": null
+ },
+ "messages": [
+  {
+   "role": "system",
+   "content": "You are a distribution-grid engineer investigating why a smart meter raised an alarm.\nThe detector classified the episode as 'dropout' (family F5: communications (dropout / missing data)).\nUse the tools to gather evidence from the meter, its neighbours, the feeder head, the substation, assets, customers, maintenance, the DCU and the weather. Compare candidates; look for the clue that separates them, and for coincidences that only look like a cause.\nRules:\n- Cite only numbers you saw in tool output. Never invent or estimate a value.\n- Choose 'cause' and 'runner_up' from the candidate ids below, exactly as written.\n- Use 'family_looks_wrong' only if the evidence shows a different kind of problem; then set 'suggested_family' to one of F1-F6, otherwise null.\n- Write 'fact', 'why' and 'explanation' in English; keep ids in English.\nCandidates:\n- dcu_failure: The data concentrator that relays these meters stopped working.\n- plc_noise: Electrical noise on the feeder disturbs power-line communication.\n- gprs_outage: The cellular network serving the area is down.\n- comms_module_fault: The meter's own communication module failed.\n- family_looks_wrong: The anomaly class itself looks wrong: the evidence points to a different family of problem.\nWhen you have finished, answer with one JSON object and nothing else:\n{\"cause\": \"<id>\", \"runner_up\": \"<id or null>\", \"confidence\": <0..1>, \"suggested_family\": null, \"evidence\": [{\"tool\": \"<tool name>\", \"fact\": \"<what it showed>\"}], \"discarded\": [{\"cause\": \"<id>\", \"why\": \"<reason>\"}], \"explanation\": \"<two or three sentences>\"}"
+  },
+  {
+   "role": "user",
+   "content": "Meter MS212-TN-0144, alarm at 2026-11-16T17:34:00+00:00. Feeder feeder_12, segment feeder_12_seg03, substation S2, DCU DCU-05. The detector's report is available from the 'report' tool."
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_2541e798-abb5-41d0-9337-31a3b47f3158",
+     "type": "function",
+     "function": {
+      "name": "report",
+      "arguments": "{}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_2541e798-abb5-41d0-9337-31a3b47f3158",
+   "content": "{\"label\": \"dropout\"}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_ed1e3d5c-3e19-4135-a32c-91e9e5ad0ce9",
+     "type": "function",
+     "function": {
+      "name": "meter_history",
+      "arguments": "{\"days\":3,\"meter\":\"MS212-TN-0144\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_ed1e3d5c-3e19-4135-a32c-91e9e5ad0ce9",
+   "content": "{\"meter\": \"MS212-TN-0144\", \"history_minutes\": 4321, \"first_ts\": \"2026-11-13T17:34:00+00:00\", \"last_ts\": \"2026-11-16T17:34:00+00:00\", \"days\": [{\"day\": \"2026-11-13\", \"kwh\": 8.03, \"error_minutes\": 5, \"warning_minutes\": 36, \"missing_minutes\": 0, \"zero_voltage_minutes\": 0, \"magnetic_flag_minutes\": 19, \"neutral_ratio_median\": 1.05}, {\"day\": \"2026-11-14\", \"kwh\": 23.05, \"error_minutes\": 0, \"warning_minutes\": 111, \"missing_minutes\": 0, \"zero_voltage_minutes\": 16, \"magnetic_flag_minutes\": 1, \"neutral_ratio_median\": 1.05}, {\"day\": \"2026-11-15\", \"kwh\": 26.86, \"error_minutes\": 8, \"warning_minutes\": 14, \"missing_minutes\": 0, \"zero_voltage_minutes\": 8, \"magnetic_flag_minutes\": 0, \"neutral_ratio_median\": 1.05}, {\"day\": \"2026-11-16\", \"kwh\": 18.63, \"error_minutes\": 55, \"warning_minutes\": 53, \"missing_minutes\": 41, \"zero_voltage_minutes\": 22, \"magnetic_flag_minutes\": 2, \"neutral_ratio_median\": 1.04}], \"last_60_min\": {\"minutes\": 60, \"missing_minutes\": 0, \"zero_voltage_minutes\": 11, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 221.6, \"v_max\": 224.0, \"error_minutes\": 1, \"magnetic_flag_minutes\": 0, \"breaker_open_minutes\": 0, \"kwh_vs_own_history_pct\": -35.0}}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_16b9eaa3-06e5-4a76-969c-05e7bddf4505",
+     "type": "function",
+     "function": {
+      "name": "neighbours",
+      "arguments": "{\"meter\":\"MS212-TN-0144\",\"minutes\":1440,\"scope\":\"segment\"}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_16b9eaa3-06e5-4a76-969c-05e7bddf4505",
+   "content": "{\"scope\": \"segment\", \"segment\": \"feeder_12_seg03\", \"window_min\": 1440, \"meters\": [{\"meter\": \"MS212-TN-0048\", \"distance_m\": 277.0, \"comm\": \"W-Mbus\", \"minutes\": 1440, \"missing_minutes\": 0, \"zero_voltage_minutes\": 116, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 215.8, \"v_max\": 244.0, \"error_minutes\": 102, \"magnetic_flag_minutes\": 0, \"breaker_open_minutes\": 41, \"kwh_vs_own_history_pct\": 303.0}, {\"meter\": \"MS212-TN-0060\", \"distance_m\": 327.0, \"comm\": \"W-Mbus\", \"minutes\": 1440, \"missing_minutes\": 0, \"zero_voltage_minutes\": 52, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 214.1, \"v_max\": 242.7, \"error_minutes\": 43, \"magnetic_flag_minutes\": 19, \"breaker_open_minutes\": 41, \"kwh_vs_own_history_pct\": 335.0}, {\"meter\": \"MS212-TN-0192\", \"distance_m\": 331.0, \"comm\": \"W-Mbus\", \"minutes\": 1440, \"missing_minutes\": 0, \"zero_voltage_minutes\": 71, \"over_v_minutes\": 0, \"under_v_minutes\": 0, \"v_min\": 214.0, \"v_max\": 242.6, \"error_minutes\": 56, \"magnetic_flag_minutes\": 0, \"breaker_open_minutes\": 41, \"kwh_vs_own_history_pct\": 338.0}]}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_eca7c588-846f-4504-8c10-0be36d959f7b",
+     "type": "function",
+     "function": {
+      "name": "dcu",
+      "arguments": "{\"dcu_id\":\"DCU-05\",\"hours\":24}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_eca7c588-846f-4504-8c10-0be36d959f7b",
+   "content": "{\"dcu\": \"DCU-05\", \"window_hours\": 24, \"n_members\": 30, \"member_feeders\": [\"feeder_10\", \"feeder_12\"], \"members_silent_last_15min\": 30, \"events\": [{\"ts\": \"2026-11-16T17:24:00+00:00\", \"event\": \"link_down\", \"value\": 0.0}]}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_235c9cb0-b06a-4d41-bb8f-ff07667b89ee",
+     "type": "function",
+     "function": {
+      "name": "feeder_head",
+      "arguments": "{\"feeder\":\"feeder_12\",\"minutes\":60}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_235c9cb0-b06a-4d41-bb8f-ff07667b89ee",
+   "content": "{\"feeder\": \"feeder_12\", \"window_min\": 60, \"window_end\": \"2026-11-16T17:34:00+00:00\", \"head_v_min\": 228.3, \"head_v_mean\": 228.9, \"head_v_max\": 229.8, \"current_mean_A\": 37.0, \"current_max_A\": 43.2, \"delivered_kw_mean\": 7.4, \"delivered_kw_min\": 5.9, \"delivered_kw_prev_hour_mean\": 7.9, \"breaker_open_minutes\": 0, \"first_open_ts\": null, \"tap_positions\": [0]}"
+  },
+  {
+   "role": "assistant",
+   "content": null,
+   "tool_calls": [
+    {
+     "id": "fc_9a002c44-2f1d-4312-82e6-e07657efb9e4",
+     "type": "function",
+     "function": {
+      "name": "weather",
+      "arguments": "{\"hours\":12}"
+     }
+    }
+   ]
+  },
+  {
+   "role": "tool",
+   "tool_call_id": "fc_9a002c44-2f1d-4312-82e6-e07657efb9e4",
+   "content": "{\"window_hours\": 12, \"hours\": 12, \"temp_max_C\": 25.0, \"hours_at_or_above_30C\": 0, \"rain_total_mm\": 0.0, \"heavy_rain_hours\": 0, \"storm_hours\": [], \"last_hours\": [{\"hour\": \"2026-11-16T14:00:00+00:00\", \"temp_C\": 24.7, \"rain_mm\": 0.0, \"storm\": false}, {\"hour\": \"2026-11-16T15:00:00+00:00\", \"temp_C\": 24.6, \"rain_mm\": 0.0, \"storm\": false}, {\"hour\": \"2026-11-16T16:00:00+00:00\", \"temp_C\": 23.5, \"rain_mm\": 0.0, \"storm\": false}, {\"hour\": \"2026-11-16T17:00:00+00:00\", \"temp_C\": 23.8, \"rain_mm\": 0.0, \"storm\": false}]}"
+  },
+  {
+   "role": "assistant",
+   "content": "{\n  \"cause\": \"dcu_failure\",\n  \"runner_up\": \"plc_noise\",\n  \"confidence\": 0.78,\n  \"suggested_family\": null,\n  \"evidence\": [\n    {\n      \"tool\": \"dcu\",\n      \"fact\": \"DCU-05 reported a link_down event at 2026-11-16T17:24:00+00:00 and all 30 member meters were silent in the last 15\u202fmin\"\n    },\n    {\n      \"tool\": \"neighbours\",\n      \"fact\": \"Three neighbouring meters on the same segment each logged many zero\u2011voltage minutes (116, 52, 71) and high error minutes (102, 43, 56) during the same 24\u2011h window\"\n    },\n    {\n      \"tool\": \"meter_history\",\n      \"fact\": \"Meter MS212\u2011TN\u20110144 showed 41 missing minutes, 22 zero\u2011voltage minutes and 55 error minutes on the alarm day\"\n    },\n    {\n      \"tool\": \"feeder_head\",\n      \"fact\": \"Feeder head voltage remained stable (min\u202f228.3\u202fV, mean\u202f228.9\u202fV) with no breaker opening\"\n    }\n  ],\n  \"discarded\": [\n    {\n      \"cause\": \"gprs_outage\",\n      \"why\": \"The DCU link_down event already explains loss of connectivity; no separate evidence of a broader cellular outage\"\n    },\n    {\n      \"cause\": \"comms_module_fault\",\n      \"why\": \"Neighbouring meters experienced the same symptoms, indicating a shared cause rather than a single meter fault\"\n    },\n    {\n      \"cause\": \"family_looks_wrong\",\n      \"why\": \"The dropout classification matches the observed loss of data and voltage; no evidence points to a different problem family\"\n    }\n  ],\n  \"explanation\": \"The simultaneous loss of voltage and communication on several meters, combined with a DCU\u2011wide link_down event and all members being silent, points to a failure of the data concentrator (DCU-05). Power\u2011line noise could also contribute, but the DCU outage explains the complete silence of the segment.\"\n}"
+  }
+ ],
+ "usage": {
+  "queue_time": 0.049118679,
+  "prompt_tokens": 2685,
+  "prompt_time": 0.129895143,
+  "completion_tokens": 1037,
+  "completion_time": 2.178995133,
+  "total_tokens": 3722,
+  "total_time": 2.308890276,
+  "completion_tokens_details": {
+   "reasoning_tokens": 570
+  }
+ }
+}
