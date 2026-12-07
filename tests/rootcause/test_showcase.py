@@ -37,11 +37,13 @@ def test_cap_enforced(capsys):
     with pytest.raises(SystemExit) as ei:
         showcase.main(["--limit", "7"])
     assert ei.value.code == 2
-    assert "Showcase is capped at 6 Groq runs; pass --allow-more to exceed it." in capsys.readouterr().err
+    assert "Showcase is capped at 6 LLM runs; pass --allow-more to exceed it." in capsys.readouterr().err
 
 
 def test_requires_key(monkeypatch, capsys):
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("AGENTROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
     with pytest.raises(SystemExit) as ei:
         showcase.main([])
-    assert ei.value.code == 3 and "GROQ_API_KEY" in capsys.readouterr().err
+    assert ei.value.code == 3 and "AGENTROUTER_API_KEY" in capsys.readouterr().err

@@ -75,12 +75,12 @@ class StubReports:
 
 
 @pytest.fixture()
-def base(monkeypatch):
+def base(monkeypatch, tmp_path):
     mon = StubMonitor()
     monkeypatch.setattr(Handler, "monitor", mon)
     monkeypatch.setattr(Handler, "backend", StubReports())
     monkeypatch.setattr(Handler, "rc_backend", None)
-    srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory="."))
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=str(tmp_path)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     yield f"http://127.0.0.1:{srv.server_address[1]}", mon
     srv.shutdown()
@@ -127,7 +127,7 @@ def test_xai_uses_the_episode_report_in_the_chosen_language(base):
     url, _ = base
     x = json.loads(_req(url + "/api/xai?alert_id=M1%40t&lang=fr")[2])
     assert x["subtitle"] == "summary-fr" and x["top_features"][0]["impact_pct"] == 100.0
-    assert json.loads(_req(url + "/api/xai?lang=tn")[2])["subtitle"] == "summary-fr"  # Tunisian reads French
+    assert json.loads(_req(url + "/api/xai?lang=ar")[2])["subtitle"] == "summary-en"  # only EN and FR are served
     assert _req(url + "/api/xai?alert_id=nope")[0] == 404
 
 
@@ -155,3 +155,15 @@ def test_missing_static_file_is_a_clean_404(base):
     url, _ = base
     status, _, _ = _req(url + "/no-such-file.ico")
     assert status == 404
+
+
+def test_static_server_keeps_dotenv_private(base, tmp_path):
+    url, _ = base
+    (tmp_path / "frontend").mkdir()
+    (tmp_path / "frontend" / "index.html").write_text("Console", encoding="utf-8")
+    (tmp_path / "src").mkdir()
+    for path in (".env", "src/.env"):
+        (tmp_path / path).write_text("OPENAI_API_KEY=test-key\n", encoding="utf-8")
+        assert _req(f"{url}/{path}")[0] == 404
+        assert _req(f"{url}/{path}", method="HEAD")[0] == 404
+    assert _req(url + "/frontend/")[2] == "Console"

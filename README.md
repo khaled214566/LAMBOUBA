@@ -15,13 +15,19 @@ Pre-trained **v5** models (`models/hybrid_xgb_ewma_v5/`), the **v5** Sfax geo bu
 pip install pandas numpy pyarrow scikit-learn scipy xgboost requests matplotlib pytest
 ```
 
-### 2. (Optional) Configure Groq API for On-Click LLM Root-Cause Investigation
-The app works **100% offline** using the deterministic rule baseline (`rule_baseline.py`). To enable the live Groq tool-using investigator on the **Generate root cause** button, create `.env` in the repository root:
+### 2. (Optional) Configure On-Click LLM Root-Cause Investigation
+**Investigate root cause** uses GPT-6.2 Sol by default. For [AgentRouter](https://agentrouter.org/), add or replace these lines in `.env` in the repository root (next to `README.md`):
 ```env
-GROQ_API_KEY=gsk_your_key_here
-GROQ_MODEL=openai/gpt-oss-120b
+AGENTROUTER_API_KEY=your_agentrouter_api_key
+AGENTROUTER_MODEL=gpt-6.2-sol
 ```
-`src/rootcause/llm_client.py` automatically loads `.env` at startup (without overriding already-exported shell variables).
+Replace `your_agentrouter_api_key` with your AgentRouter token. If you previously saved that token under `OPENAI_API_KEY`, rename it to `AGENTROUTER_API_KEY`. Restart the server after editing `.env` and look for `LLM: AgentRouter/gpt-6.2-sol` in the terminal. The result shows which provider answered, and repeat clicks reuse successful investigations.
+
+AgentRouter requests go to `https://agentrouter.org/v1/chat/completions`. For direct OpenAI, use `OPENAI_API_KEY` with an OpenAI-issued key and leave `AGENTROUTER_API_KEY` unset. `AGENTROUTER_MODEL` and `OPENAI_MODEL` override the default for their respective providers.
+
+`.env` is ignored by Git and is outside the server's public asset directories. Existing environment variables take precedence over `.env`. To opt into Groq fallback, set `ROOTCAUSE_GROQ_FALLBACK=1` and `GROQ_API_KEY`.
+
+If you see **Rule baseline — AI unavailable**, check the server terminal for the provider error. HTTP 401 means the provider rejected its key; replace it with a valid key. HTTP 429 means you hit a rate or quota limit. `/api/health` reports `llm: true` when a key is configured; it does not validate the key.
 
 ### 3. Prepare the Test Replay and Start the Server
 ```powershell
@@ -30,6 +36,7 @@ python -m src.geo.serve
 ```
 * Build the replay once, and rebuild after changing the v5 test splits or detector. It scores the two test splits over their shared November 25–26 window and stores the result in `data/v5/monitor_cache/test_replay.sqlite3`.
 * Open **<http://127.0.0.1:8777/>** and click **Enter console**. The console starts at November 25, 00:00 UTC and reads one recorded minute per second. All 200 meters are included in each minute, and **Replayed days** shows daily averages for the minutes played so far.
+* Open an alert and select **Investigate root cause**. When it finishes, choose **EN**, **FR**, or **AR** under **Field report** to open the report with the completed investigation.
 * **3D Grid Map** follows the console's replay position, including in fullscreen. The standalone map at <http://127.0.0.1:8777/web/> has its own timeline.
 * Optional flags: `--port 8778`, `--dataset v5` (default follows `data/geo/manifest.json`), `--replay-speed 60` (data seconds per real second, also the default).
 
@@ -43,7 +50,7 @@ python -m src.geo.serve
 | **Data Layer & Partitioner** | Whole-segment spatial hold-out (44 unseen meters), 50-column causal feature matrix, leak-free splits. | `src/data/` |
 | **Hybrid Detector (`v5`)** | 25-class XGBoost + per-meter Causal EWMA monitor + temperature calibration. | `src/models/` + `models/hybrid_xgb_ewma_v5/` |
 | **Exact Explainability & Reports** | Native XGBoost TreeSHAP (`pred_contribs=True`), `option_2_decision_tree` path shifts, `ThresholdProvenance`, counterfactual margins, `SimilarCaseIndex`, and EN/FR/AR technician reports. | `src/models/explainability.py`, `technician_report.py`, `escalation_service.py` |
-| **Root-Cause Investigator** | Read-only grid tools (`V5Store`), deterministic `rule_baseline`, grounding validator, and on-click `GroqClient` with disk cache (`data/v5/llm_cache/`). | `src/rootcause/` |
+| **Root-Cause Investigator** | Read-only grid tools (`V5Store`), deterministic `rule_baseline`, grounding validator, and on-click GPT-6.2 Sol requests with disk cache (`data/v5/llm_cache/`). | `src/rootcause/` |
 | **Live Replay & Geo Server** | Serves the console, map, and on-demand reports; `/api/replay/frame` reads one indexed minute of held-out test telemetry. | `src/geo/serve.py`, `src/monitor/` |
 | **Unified Frontend** | Single-page operations console (Dashboard, Real-Time Monitoring, **3D Grid Map**, Alerts, XAI Explanation, Anomaly Generator, Reports & History). | `frontend/` + `web/` |
 | **Isolated Legacy Artifacts** | Superseded v1–v4 models, historical reports, old design drafts, and `Agentic Rag/` prototype. | `archive/` |
@@ -78,7 +85,7 @@ python -m src.models.build_report_bundle --dataset v5
 # 6. Build and score the 200-episode root-cause evaluation set
 python -m src.rootcause.evaluate --build-eval-set
 
-# 7. (Optional) Run the capped 6-episode Groq showcase
+# 7. (Optional) Run the capped 6-episode LLM showcase
 python -m src.rootcause.showcase
 
 # 8. Build the Sfax 3D GeoJSON bundle for v5 (uses cached Overpass OSM data)
@@ -112,7 +119,7 @@ TSYP 2/
 │   ├── data_gen/v5/        # Cause-driven v5 grid + telemetry generator
 │   ├── data/               # Partitioners, loader, 50-col feature matrix
 │   ├── models/             # Hybrid detector, TreeSHAP explainability, white-box escalators, EN/FR/AR reports
-│   ├── rootcause/          # V5Store tools, rule baseline, Groq LLM investigator, validator, showcase
+│   ├── rootcause/          # V5Store tools, rule baseline, LLM investigator, validator, showcase
 │   ├── monitor/            # Live operational-day replay engine
 │   └── geo/                # OSM/Sfax GeoJSON builder + unified HTTP/API server (serve.py)
 ├── data/
@@ -120,7 +127,7 @@ TSYP 2/
 │   └── geo/                # Sfax GeoJSON layers, status.json, manifest.json
 ├── models/
 │   └── hybrid_xgb_ewma_v5/ # Active v5 detector, deployed_escalator.joblib, case_index.joblib
-├── reports/                # v5 evaluation reports, Groq showcase, sample EN/FR/AR reports
+├── reports/                # v5 evaluation reports, LLM showcase, sample EN/FR/AR reports
 ├── schemas/                # Data contract YAML schemas
 ├── docs/                   # Architecture docs & v5 root-cause design spec
 ├── tests/                  # Pytest suite (281 tests)

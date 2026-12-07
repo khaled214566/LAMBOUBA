@@ -7,13 +7,15 @@ The console reads one prepared test minute per frame request:
     GET /api/replay/frame?seq=0
     GET /api/health
     GET /api/report?meter=MS212-TN-0005&time=2026-11-26T00:01:00Z&lang=fr[&format=html|md|json][&root_cause=1]
+        (root_cause=1 adds the finished investigation, in the report's language)
     GET /api/root_cause?meter=...&time=...&lang=fr      (v5 only; on click)
 
 Reports are generated on click, from the deployed white-box escalator and the
-same held-out telemetry the map shows. Nothing is pre-rendered. A language
-model (Groq, key from ``GROQ_API_KEY``) is called only when the operator
-clicks "Generate root cause"; without a key the rule baseline answers. The detector loads on the first report request, so the
-console itself starts instantly.
+same held-out telemetry the map shows. The language model is called only when
+the operator clicks "Investigate root cause" (and once more to translate the
+finished investigation when the other-language report is opened). The default
+model is gpt-6.2-sol via AgentRouter, else the OpenAI API (see llm_client). Without a working provider, the rule
+baseline answers. The detector loads on the first report request.
 
 Usage::
 
@@ -28,12 +30,13 @@ import argparse
 import json
 import logging
 import math
+import re
 import threading
 from functools import partial
 from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, BinaryIO, Dict, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 import pandas as pd
@@ -43,8 +46,9 @@ from src.monitor.archive import ReplayArchive, ReplayUnavailable
 
 logger = logging.getLogger(__name__)
 
-LANGS = ("en", "fr", "ar")
+LANGS = ("en", "fr")
 FORMATS = ("html", "md", "json")
+STATIC_DIRS = (Path("frontend"), Path("web"), Path("data/geo"))
 OUT_OF_SCOPE = ("Root-cause investigation covers device_fault, meter drift/bias, over/undervoltage, power_cut, "
                 "dropout/missing_data and tamper_magnetic.")
 
@@ -142,6 +146,13 @@ def _no_nan(x: Any) -> Any:
     return x
 
 
+def _utc_anchor(value: str) -> pd.Timestamp:
+    ts = pd.to_datetime(value, utc=True)
+    if pd.isna(ts):
+        raise ValueError("time must be an ISO timestamp")
+    return ts
+
+
 def default_dataset(manifest_path: Path = PROJECT_ROOT / "data" / "geo" / "manifest.json") -> str:
     """The dataset the built map shows, so reports match the episodes on screen (v5 if unknown)."""
     try:
@@ -167,17 +178,21 @@ class RootCauseBackend:
     """On-click root-cause investigation for the v5 dataset."""
 
     def __init__(self, report_backend: ReportBackend, store: Any = None, client: Any = "auto", cache: Any = "auto"):
-        from src.rootcause.llm_client import GroqClient, InvestigationCache
+        from src.rootcause.llm_client import InvestigationCache, configured_clients
 
         self.reports = report_backend
         self._store = store
+        self.fallback_clients = ()
         if client == "auto":
-            client = GroqClient() if GroqClient.available() else None
+            clients = configured_clients()
+            client = clients[0] if clients else None
+            self.fallback_clients = clients[1:]
         self.client = client
         self.cache = InvestigationCache() if cache == "auto" else cache
         self._lock = threading.Lock()
-        self._verdicts: Dict[Tuple[str, str, str], Dict[str, Any]] = {}
+        self._verdicts: Dict[Tuple[str, str], Dict[str, Dict[str, Any]]] = {}
         self._key_locks: Dict[Tuple[str, str, str], threading.Lock] = {}
+        self._translations: Dict[Tuple[str, ...], Dict[str, Any]] = {}
 
     @property
     def store(self):
@@ -194,7 +209,39 @@ class RootCauseBackend:
                 and (self._store is not None or (DEFAULT_ROOT / "telemetry.parquet").exists()))
 
     def cached(self, meter: str, time: str, lang: str) -> Optional[Dict[str, Any]]:
-        return self._verdicts.get((meter, time, lang))
+        """A repeatable answer for this language; a retry may replace a fallback."""
+        key = (meter, _utc_anchor(time).isoformat())
+        with self._lock:
+            hit = self._verdicts.get(key, {}).get(lang)
+            return hit if hit and hit["source"] != "rule_fallback" else None
+
+    def report_result(self, meter: str, time: str, investigation_lang: Optional[str] = None,
+                      report_lang: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """A completed investigation for the report; never runs the investigator again.
+
+        With ``report_lang``, the investigation run in that language is preferred; otherwise the
+        latest one is translated into it (one short model request, cached).
+        """
+        key = (meter, _utc_anchor(time).isoformat())
+        with self._lock:
+            results = self._verdicts.get(key, {})
+            if investigation_lang is not None:
+                return results.get(investigation_lang)
+            if report_lang is not None and report_lang in results:
+                return results[report_lang]
+            latest = next(reversed(results.values()), None)
+        if latest is None or report_lang is None or latest.get("lang") in (None, report_lang):
+            return latest
+        tkey = (*key, report_lang, json.dumps(latest, sort_keys=True, default=str))
+        with self._lock:
+            hit = self._translations.get(tkey)
+        if hit is None:
+            from src.rootcause.investigator import translate_verdict
+
+            hit = translate_verdict(latest, report_lang, [self.client, *self.fallback_clients])
+            with self._lock:
+                self._translations[tkey] = hit
+        return hit
 
     def investigate(self, meter: str, time: str, lang: str) -> Dict[str, Any]:
         from src.data_gen.v5.causes import LABEL_FAMILY
@@ -205,23 +252,36 @@ class RootCauseBackend:
             return hit
         if not self.store.has_meter(meter):
             raise UnknownMeter(f"Unknown meter {meter!r}.")
-        rep = self.reports.report_dict(meter, time, lang)
-        label = rep["section_1_verdict"]["final_label_25"]
-        if label not in LABEL_FAMILY:
-            raise OutOfFamily(OUT_OF_SCOPE)
-        anchor = pd.Timestamp(time)
-        anchor = anchor.tz_localize("UTC") if anchor.tzinfo is None else anchor.tz_convert("UTC")
-        ctx = CaseContext(meter=meter, anchor=anchor, predicted_label=label, report=_compact_report(rep),
-                          lang=lang, episode_key=f"{meter}@{anchor.isoformat()}")
+        anchor = _utc_anchor(time)
+        key = (meter, anchor.isoformat())
         with self._lock:
-            key_lock = self._key_locks.setdefault((meter, time, lang), threading.Lock())
+            key_lock = self._key_locks.setdefault((*key, lang), threading.Lock())
         with key_lock:  # one investigation per episode at a time; other episodes are not blocked
             hit = self.cached(meter, time, lang)
             if hit is not None:
                 return hit
-            v = investigate(ctx, self.store, self.client, cache=self.cache).to_dict()
-            if v.get("source") != "rule_fallback":  # a failure is never remembered
-                self._verdicts[(meter, time, lang)] = v
+            rep = self.reports.report_dict(meter, time, lang)
+            label = rep["section_1_verdict"]["final_label_25"]
+            if label not in LABEL_FAMILY:
+                raise OutOfFamily(OUT_OF_SCOPE)
+            ctx = CaseContext(meter=meter, anchor=anchor, predicted_label=label, report=_compact_report(rep),
+                              lang=lang, episode_key=f"{meter}@{key[1]}")
+            v = investigate(ctx, self.store, self.client, cache=self.cache,
+                            fallback_clients=self.fallback_clients).to_dict()
+            v["lang"] = lang
+            if lang != "en":
+                from src.rootcause.verdict import describe
+
+                v["cause_description"] = describe(v.get("cause"), lang)
+                if v.get("runner_up"):
+                    v["runner_up_description"] = describe(v["runner_up"], lang)
+                m = re.fullmatch(r"Rule baseline: the evidence supports (\S+) most, then (\S+)\.", v.get("explanation") or "")
+                if m and lang == "fr":
+                    v["explanation"] = f"Règles de référence : les éléments soutiennent surtout {m[1]}, puis {m[2]}."
+            with self._lock:
+                results = self._verdicts.setdefault(key, {})
+                results.pop(lang, None)
+                results[lang] = v  # reports can include the latest result even when AI fell back
         return v
 
 
@@ -256,6 +316,17 @@ class Handler(SimpleHTTPRequestHandler):
     monitor: Any = None
     replay: Optional[ReplayArchive] = None
 
+    def send_head(self) -> Optional[BinaryIO]:
+        """Serve only console assets; the repository also contains server secrets."""
+        try:
+            path = Path(self.translate_path(self.path)).resolve().relative_to(Path(self.directory).resolve())
+        except (OSError, RuntimeError, ValueError):
+            path = None
+        if path is None or not any(path.is_relative_to(directory) for directory in STATIC_DIRS):
+            self.send_error(HTTPStatus.NOT_FOUND)
+            return None
+        return super().send_head()
+
     def _send(self, status: int, ctype: str, body: str) -> None:
         data = body.encode("utf-8")
         self.send_response(status)
@@ -273,17 +344,16 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         if url.path == "/api/health":
-            from src.rootcause.llm_client import GroqClient
-
             b = self.backend
             rc = self.rc_backend
+            rc_available = bool(rc and rc.available())
             self._send(HTTPStatus.OK, "application/json", json.dumps({
                 "ok": True,
                 "reports": bool(b and b.available()),
                 "dataset": b.dataset if b else None,
                 "langs": list(LANGS),
-                "root_cause": bool(rc and rc.available()),
-                "llm": GroqClient.available(),
+                "root_cause": rc_available,
+                "llm": rc_available and rc.client is not None,
             }))
             return
         if url.path == "/api/report":
@@ -375,7 +445,7 @@ class Handler(SimpleHTTPRequestHandler):
     def _xai(self, mon: Any, alert_id: str, lang: str, **position: int) -> None:
         from src.monitor.replay import xai_view
 
-        lang = "fr" if lang == "tn" else (lang if lang in LANGS else "en")
+        lang = lang if lang in LANGS else "en"
         alert = mon.alert(alert_id, **position) if alert_id else mon.latest_alert(**position)
         if alert is None:
             self._json({"title": "", "subtitle": "", "top_features": [], "actions": [], "alert_id": None})
@@ -401,6 +471,11 @@ class Handler(SimpleHTTPRequestHandler):
                        f"Required: meter, time (ISO). Optional: lang in {LANGS}.")
             return
         try:
+            _utc_anchor(time)
+        except ValueError:
+            self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", "time must be an ISO timestamp.")
+            return
+        try:
             verdict = rc.investigate(meter, time, lang)
         except OutOfFamily as exc:
             self._send(HTTPStatus.UNPROCESSABLE_ENTITY, "text/plain; charset=utf-8", str(exc))
@@ -421,18 +496,30 @@ class Handler(SimpleHTTPRequestHandler):
         time = (qs.get("time") or [""])[0]
         lang = (qs.get("lang") or ["en"])[0]
         fmt = (qs.get("format") or ["html"])[0]
+        investigation_lang = (qs.get("investigation_lang") or [None])[0]
         if b is None or not b.available():
             self._send(HTTPStatus.SERVICE_UNAVAILABLE, "text/plain; charset=utf-8",
                        "No deployed escalator. Run: python -m src.models.build_report_bundle --dataset "
                        + (b.dataset if b else "v5"))
             return
-        if not meter or not time or lang not in LANGS or fmt not in FORMATS:
+        if (not meter or not time or lang not in LANGS or fmt not in FORMATS
+                or (investigation_lang is not None and investigation_lang not in LANGS)):
             self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8",
-                       f"Required: meter, time (ISO). Optional: lang in {LANGS}, format in {FORMATS}.")
+                       f"Required: meter, time (ISO). Optional: lang and investigation_lang in {LANGS}, format in {FORMATS}.")
+            return
+        try:
+            _utc_anchor(time)
+        except ValueError:
+            self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", "time must be an ISO timestamp.")
             return
         rc_verdict = None
-        if (qs.get("root_cause") or ["0"])[0] == "1" and self.rc_backend is not None:
-            rc_verdict = self.rc_backend.cached(meter, time, lang)
+        include_investigation = investigation_lang is not None or (qs.get("root_cause") or ["0"])[0] == "1"
+        if include_investigation and self.rc_backend is not None:
+            rc_verdict = self.rc_backend.report_result(meter, time, investigation_lang, report_lang=lang)
+        if investigation_lang is not None and rc_verdict is None:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8",
+                       "This investigation is no longer available. Run it again to include it in the report.")
+            return
         try:
             ctype, body = b.report(meter, time, lang, fmt, root_cause=rc_verdict)
         except KeyError as exc:
@@ -471,10 +558,12 @@ def main() -> None:
         logger.info("PowerSense console: http://%s:%d/frontend/", args.host, args.port)
     handler = partial(Handler, directory=str(PROJECT_ROOT))
     srv = ThreadingHTTPServer((args.host, args.port), handler)
+    rc = Handler.rc_backend
+    providers = ", ".join(getattr(c, "name", f"{c.provider}/{c.model}")
+                          for c in (rc.client, *rc.fallback_clients) if c is not None)
     logger.info("Serving %s at http://%s:%d/web/ (reports: %s, root cause: %s, LLM: %s)", PROJECT_ROOT, args.host,
                 args.port, "on" if Handler.backend.available() else "off, no deployed escalator",
-                "on" if Handler.rc_backend.available() else "off",
-                "Groq" if Handler.rc_backend.client is not None else "none (rule baseline)")
+                "on" if rc.available() else "off", providers or "none (rule baseline)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

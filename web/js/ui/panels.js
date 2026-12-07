@@ -69,39 +69,41 @@ function reportTime(ep) {
 
 function reportLinks(ep) {
   if (!REPORTS_ON || !ep.meter_id) return "";
+  const eligible = ROOT_CAUSE_ON && ep.rc_eligible !== false;
   const q = (lang) =>
-    `/api/report?meter=${encodeURIComponent(ep.meter_id)}&time=${encodeURIComponent(reportTime(ep))}&lang=${lang}`;
-  const rc = ROOT_CAUSE_ON && ep.rc_eligible !== false
+    `/api/report?meter=${encodeURIComponent(ep.meter_id)}&time=${encodeURIComponent(reportTime(ep))}&lang=${lang}${eligible ? "&root_cause=1" : ""}`;
+  const rc = eligible
     ? `<div class="rc-box" data-meter="${esc(ep.meter_id)}" data-time="${esc(reportTime(ep))}">` +
       `<button type="button" class="rc-btn">Generate root cause</button>` +
       `<select class="rc-lang" aria-label="Root-cause language">` +
-      `<option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select>` +
+      `<option value="en">EN</option><option value="fr">FR</option></select>` +
       `<div class="rc-result"></div></div>`
     : "";
   return (
     `<div class="ep-report">Field report: ` +
     `<a data-lang="en" href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
-    `<a data-lang="fr" href="${q("fr")}" target="_blank" rel="noopener">FR</a>` +
-    `<a data-lang="ar" href="${q("ar")}" target="_blank" rel="noopener">AR</a></div>` +
+    `<a data-lang="fr" href="${q("fr")}" target="_blank" rel="noopener">FR</a></div>` +
     rc
   );
 }
 
 const RC_SOURCE = {
-  llm: ["AI investigator (Groq)", "rc-llm"],
+  llm: ["AI investigator", "rc-llm"],
   rule: ["Rule baseline", "rc-rule"],
   rule_fallback: ["Rule baseline — LLM unavailable", "rc-fallback"],
 };
 
 function rcHTML(v) {
   const [srcText, srcCls] = RC_SOURCE[v.source] ?? [v.source, "rc-rule"];
+  const who = [v.provider, v.model].filter(Boolean).join(" · ");
+  const source = v.source === "llm" && who ? `${srcText} (${who})` : srcText;
   const conf = v.confidence == null ? "—" : `${Math.round(Number(v.confidence) * 100)} %`;
   const trail = (v.evidence ?? [])
     .map((e) => `<li><b>${esc(e.tool)}</b> — ${esc(e.fact)}</li>`).join("");
   return (
     `<div class="rc-cause"><b>${esc(v.cause_description ?? v.cause)}</b></div>` +
     `<div class="ep-meta"><code>${esc(v.cause)}</code> · confidence ${conf} ` +
-    `<span class="rc-src ${srcCls}">${esc(srcText)}</span></div>` +
+    `<span class="rc-src ${srcCls}">${esc(source)}</span></div>` +
     (v.suggested_family
       ? `<div class="ep-meta">Class looks wrong — suggested family <b>${esc(v.suggested_family)}</b>` +
         (v.suggested_family_name ? ` (${esc(v.suggested_family_name)})` : "") + `</div>`
@@ -130,9 +132,9 @@ document.addEventListener("click", async (ev) => {
       out.innerHTML = `<div class="rc-msg">${esc(await res.text())}</div>`;
       return;
     }
+    // The EN and FR report links already ask for the finished investigation (root_cause=1);
+    // the server translates it when the report language differs.
     out.innerHTML = rcHTML(await res.json());
-    const link = box.previousElementSibling?.querySelector(`a[data-lang="${lang}"]`);
-    if (link && !link.href.includes("root_cause=1")) link.href += "&root_cause=1";
   } catch (err) {
     out.innerHTML = `<div class="rc-msg">Root-cause request failed: ${esc(String(err))}</div>`;
   } finally {

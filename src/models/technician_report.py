@@ -228,21 +228,44 @@ def _bar(share: float, width: int = 20) -> str:
     return "█" * n + "░" * (width - n)
 
 
-def _rc_source(src: str, lang: str) -> str:
-    return t({"llm": "rc_source_llm", "rule_fallback": "rc_source_fallback"}.get(src, "rc_source_rule"), lang)
+def _rc_source(src: str, lang: str, provider: Optional[str] = None, model: Optional[str] = None) -> str:
+    label = t({"llm": "rc_source_llm", "rule_fallback": "rc_source_fallback"}.get(src, "rc_source_rule"), lang)
+    who = " · ".join(x for x in (provider, model) if x)
+    return f"{label} ({who})" if src == "llm" and who else label
+
+
+def _rc_text(rc: Dict[str, Any], field: str, lang: str) -> str:
+    """The cause or runner-up description in the report's language."""
+    from src.rootcause.verdict import CAUSE_TEXT_FR
+
+    cid = rc.get("cause" if field == "cause" else "runner_up")
+    if lang == "fr" and cid in CAUSE_TEXT_FR:
+        return CAUSE_TEXT_FR[cid]
+    return str(rc.get(f"{field}_description") or cid or "")
+
+
+def _rc_headline(rc: Optional[Dict[str, Any]], lang: str) -> str:
+    """One line for the top of the report: the investigated cause, or nothing."""
+    if not rc:
+        return ""
+    return (f"{t('s_root_cause', lang)}: {_rc_text(rc, 'cause', lang)} "
+            f"({float(rc.get('confidence') or 0) * 100:.0f} %)")
 
 
 def _rc_markdown(rc: Dict[str, Any], lang: str) -> List[str]:
+    source = _rc_source(rc.get("source", ""), lang, rc.get("provider"), rc.get("model"))
     L = ["", f"## {t('s_root_cause', lang)}",
-         f"**{rc.get('cause_description') or rc.get('cause', '')}** (`{rc.get('cause', '')}`) · "
-         f"**{t('rc_confidence', lang)}:** {float(rc.get('confidence') or 0) * 100:.0f} % · *{_rc_source(rc.get('source', ''), lang)}*"]
+         f"**{_rc_text(rc, 'cause', lang)}** (`{rc.get('cause', '')}`) · "
+         f"**{t('rc_confidence', lang)}:** {float(rc.get('confidence') or 0) * 100:.0f} % · *{source}*"]
     if rc.get("suggested_family"):
         name = rc.get("suggested_family_name") or ""
         L.append(f"- {t('rc_family_wrong', lang)}: **{rc['suggested_family']}**{' (' + name + ')' if name else ''}")
     if rc.get("runner_up"):
-        L.append(f"- {t('rc_runner_up', lang)}: {rc.get('runner_up_description') or rc['runner_up']} (`{rc['runner_up']}`)")
+        L.append(f"- {t('rc_runner_up', lang)}: {_rc_text(rc, 'runner_up', lang)} (`{rc['runner_up']}`)")
     if rc.get("explanation"):
         L += ["", str(rc["explanation"])]
+    if rc.get("translated_from"):
+        L += ["", f"*{t('rc_translated', lang)} ({str(rc['translated_from']).upper()})*"]
     ev = rc.get("evidence") or []
     if ev:
         L += ["", f"**{t('rc_trail', lang)}:**"]
@@ -250,7 +273,7 @@ def _rc_markdown(rc: Dict[str, Any], lang: str) -> List[str]:
     dis = rc.get("discarded") or []
     if dis:
         L += ["", f"**{t('rc_discarded', lang)}:**"]
-        L += [f"- `{d.get('cause', '')}` — {d.get('why', '')}" for d in dis]
+        L += [f"- `{d.get('cause') or d.get('source', '')}` — {d.get('why', '')}" for d in dis]
     return L
 
 
@@ -259,25 +282,29 @@ def _rc_html(rc: Optional[Dict[str, Any]], lang: str) -> str:
         return ""
     e = html.escape
     src = rc.get("source", "")
+    source = _rc_source(src, lang, rc.get("provider"), rc.get("model"))
     parts = [f"<h2>{e(t('s_root_cause', lang))}</h2>",
-             f"<p><b>{e(str(rc.get('cause_description') or rc.get('cause', '')))}</b> <code>{e(str(rc.get('cause', '')))}</code>"
+             f"<p><b>{e(_rc_text(rc, 'cause', lang))}</b> <code>{e(str(rc.get('cause', '')))}</code>"
              f" · {e(t('rc_confidence', lang))} {float(rc.get('confidence') or 0) * 100:.0f} %"
-             f" · <span class=\"rc-src rc-{e(src)}\">{e(_rc_source(src, lang))}</span></p>"]
+             f" · <span class=\"rc-src rc-{e(src)}\">{e(source)}</span></p>"]
     if rc.get("suggested_family"):
         name = rc.get("suggested_family_name") or ""
         parts.append(f"<p>{e(t('rc_family_wrong', lang))}: <b>{e(rc['suggested_family'])}</b>{' (' + e(name) + ')' if name else ''}</p>")
     if rc.get("runner_up"):
-        parts.append(f"<p>{e(t('rc_runner_up', lang))}: {e(str(rc.get('runner_up_description') or rc['runner_up']))}"
+        parts.append(f"<p>{e(t('rc_runner_up', lang))}: {e(_rc_text(rc, 'runner_up', lang))}"
                      f" <code>{e(str(rc['runner_up']))}</code></p>")
     if rc.get("explanation"):
         parts.append(f"<p>{e(str(rc['explanation']))}</p>")
+    if rc.get("translated_from"):
+        parts.append(f"<p class=\"small muted\">{e(t('rc_translated', lang))} ({e(str(rc['translated_from']).upper())})</p>")
     ev = rc.get("evidence") or []
     if ev:
         items = "".join(f"<li><b>{e(str(x.get('tool', '')))}</b> — {e(str(x.get('fact', '')))}</li>" for x in ev)
         parts.append(f"<p class=\"small\"><b>{e(t('rc_trail', lang))}</b></p><ol>{items}</ol>")
     dis = rc.get("discarded") or []
     if dis:
-        items = "".join(f"<li><code>{e(str(d.get('cause', '')))}</code> — {e(str(d.get('why', '')))}</li>" for d in dis)
+        items = "".join(f"<li><code>{e(str(d.get('cause') or d.get('source', '')))}</code> — "
+                        f"{e(str(d.get('why', '')))}</li>" for d in dis)
         parts.append(f"<p class=\"small\"><b>{e(t('rc_discarded', lang))}</b></p><ul>{items}</ul>")
     return "\n".join(parts) + "\n"
 
@@ -296,6 +323,7 @@ def render_report_markdown(report: Dict[str, Any]) -> str:
         f"**{t('meter', lang)}:** `{report['meter_id']}` | **{t('time', lang)}:** `{report['timestamp']}` | **Episode:** `{report['episode_id']}`",
         "",
         f"> {report['executive_note']}",
+        *([">", f"> **{_rc_headline(tech['root_cause'], lang)}**"] if tech.get("root_cause") else []),
         "",
         f"## {t('s_severity', lang)}",
         f"| {t('safety', lang)} | {t('revenue', lang)} | {t('customer', lang)} | {t('urgency', lang)} |",
@@ -631,7 +659,7 @@ code {{ background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; 
 <h1>{e(v.get('name', s1['final_label_25']))}</h1>
 <span class="tier">{e(v.get('tier1_name', ''))}</span>
 <span class="meta"> · {e(t('meter', lang))} <b>{e(report['meter_id'])}</b> · {e(t('time', lang))} {e(report['timestamp'])}</span>
-<div class="summary">{e(report['executive_note'])}</div>
+<div class="summary">{e(report['executive_note'])}{f"<br><b>{e(_rc_headline(tech.get('root_cause'), lang))}</b>" if tech.get('root_cause') else ''}</div>
 
 <h2>{e(t('s_severity', lang))}</h2>
 <div class="chips">{chips}</div>

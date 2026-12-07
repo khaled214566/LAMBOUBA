@@ -243,7 +243,8 @@ def test_report_with_root_cause_after_summary():
     assert md.index("## What happened") < md.index("## Likely root cause") < md.index("## " + t("s_why", "en"))
     assert "A loose terminal heats and arcs." in md and "1. asset" in md and "no peers on the same firmware" in md
     html_out = render_report_html(rep)
-    assert html_out.index("What happened") < html_out.index("Likely root cause") < html_out.index(t("s_why", "en"))
+    assert html_out.index("What happened") < html_out.index("<h2>Likely root cause") < html_out.index(t("s_why", "en"))
+    assert html_out.index("Likely root cause: A loose terminal") < html_out.index("What happened")  # headline on top
     fb = render_report_markdown(generate_technician_report(_detail(), root_cause={**_VERDICT, "source": "rule_fallback"}))
     assert "Rule baseline — LLM unavailable" in fb
 
