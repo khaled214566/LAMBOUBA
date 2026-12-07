@@ -43,7 +43,7 @@ from src.monitor.archive import ReplayArchive, ReplayUnavailable
 
 logger = logging.getLogger(__name__)
 
-LANGS = ("en", "fr", "ar")
+LANGS = ("en", "fr")
 FORMATS = ("html", "md", "json")
 OUT_OF_SCOPE = ("Root-cause investigation covers device_fault, meter drift/bias, over/undervoltage, power_cut, "
                 "dropout/missing_data and tamper_magnetic.")

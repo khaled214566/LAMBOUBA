@@ -59,7 +59,7 @@ async function api(path, options) {
 
 // Report languages the backend serves; Tunisian reads the French report.
 function backendLang() {
-    return state.lang === "tn" ? "fr" : state.lang;
+    return state.lang === "tn" ? "fr" : state.lang === "ar" ? "en" : state.lang;
 }
 
 function reportUrl(meterId, reportTime, lang, rcEligible) {
@@ -244,7 +244,7 @@ function clearXai() {
 }
 
 function setReportLinks(alert) {
-    [["reportLinkEn", "en"], ["reportLinkFr", "fr"], ["reportLinkAr", "ar"]].forEach(([id, lang]) => {
+    [["reportLinkEn", "en"], ["reportLinkFr", "fr"]].forEach(([id, lang]) => {
         const a = $(id);
         if (!a) return;
         if (alert) {

@@ -470,7 +470,8 @@ class ShallowDecisionTreeEscalator:
             mode = "override"
             final_25, final_t1, conf = pred_cls, _tier1_of(pred_cls), purity
         else:
-            mode = "confirm" if pred_cls == base_label_25 else "abstain_keep_baseline"
+            # A weak leaf that happens to agree is not a confirmation.
+            mode = "confirm" if pred_cls == base_label_25 and purity >= self.min_override_purity_ else "abstain_keep_baseline"
             final_25, final_t1, conf = base_label_25, base_label_tier1, base_25_conf
 
         return WhiteBoxDecision(

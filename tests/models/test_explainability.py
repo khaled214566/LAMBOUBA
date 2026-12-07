@@ -76,6 +76,6 @@ def test_deployed_service_end_to_end_and_latency():
 
         md = svc.generate_report(summaries[0]["episode_id"], output_format="markdown")
         html_out = svc.generate_report(summaries[0]["episode_id"], output_format="html")
-        assert "TreeSHAP by domain" in md
-        assert "Key readings: measured vs. expected" in md
-        assert "Decision-tree path" in html_out
+        # The audit trail lives in the JSON report; the field report stays short.
+        assert "TreeSHAP" not in md and "TreeSHAP" not in html_out
+        assert "## What we saw" in md

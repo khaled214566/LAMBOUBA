@@ -188,3 +188,15 @@ def test_escalation_service_two_tier_and_persistence(tmp_path: Path):
     saved_path = svc.save_escalator(tmp_path / "opt1.joblib")
     reloaded = EscalationService.from_saved(MODELS_DIR / "hybrid_xgb_ewma", saved_path)
     assert reloaded.detector.escalator.name == "option_1_physics_rules"
+
+
+def test_low_purity_leaf_never_claims_confirmation():
+    from sklearn.tree import DecisionTreeClassifier
+    from src.models.whitebox_escalators import ShallowDecisionTreeEscalator
+
+    esc = ShallowDecisionTreeEscalator()
+    esc.tree = DecisionTreeClassifier(max_depth=1).fit([[0], [0], [0], [1]], ["constant_bias", "normal", "meter_drift", "normal"])
+    esc.feature_names_ = ["x"]
+    esc.min_override_purity_ = 0.75
+    d = esc.predict_episode(pd.Series({"x": 0.0}), "constant_bias", "DATA_QUALITY_ISSUE", 1.0, 1.0, [], [])
+    assert d.decision_mode == "abstain_keep_baseline"

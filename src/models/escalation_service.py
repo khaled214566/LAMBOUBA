@@ -68,7 +68,7 @@ class EscalationService:
     ) -> Any:
         """
         On-demand full TechnicianReport for a cached episode_id.
-        `output_format` in {"json", "markdown", "html"}; `lang` in {"en", "fr", "ar"}.
+        `output_format` in {"json", "markdown", "html"}; `lang` in {"en", "fr"}.
         """
         if episode_id not in self._episode_cache:
             raise KeyError(f"Episode '{episode_id}' not found in service cache.")

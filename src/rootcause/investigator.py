@@ -31,7 +31,7 @@ from src.rootcause.verdict import Verdict, candidate_list
 
 logger = logging.getLogger(__name__)
 
-LANG_NAMES = {"en": "English", "fr": "French", "ar": "Arabic"}
+LANG_NAMES = {"en": "English", "fr": "French"}
 OUT_OF_SCOPE = ("Root-cause investigation covers device_fault, meter drift/bias, over/undervoltage, power_cut, "
                 "dropout/missing_data and tamper_magnetic.")
 

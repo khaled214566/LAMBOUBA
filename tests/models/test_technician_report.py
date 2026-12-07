@@ -185,7 +185,7 @@ def test_similar_case_index_roundtrip(tmp_path):
     assert res["neighbors"][0]["meter_id"] == "M"
 
 
-@pytest.mark.parametrize("lang", ["en", "fr", "ar"])
+@pytest.mark.parametrize("lang", ["en", "fr"])
 def test_full_report_renders_in_every_language(lang):
     rep = generate_technician_report(_detail(), lang=lang)
     tech = rep["technician"]
@@ -198,7 +198,6 @@ def test_full_report_renders_in_every_language(lang):
     md = render_report_markdown(rep)
     html_out = render_report_html(rep)
     assert "<svg" in html_out
-    assert ('dir="rtl"' in html_out) == (lang == "ar")
     assert "MS212-TN-0001" in md
 
 
@@ -240,17 +239,117 @@ def test_report_without_root_cause_unchanged():
 def test_report_with_root_cause_after_summary():
     rep = generate_technician_report(_detail(), root_cause=_VERDICT)
     md = render_report_markdown(rep)
-    assert md.index("## What happened") < md.index("## Likely root cause") < md.index("## " + t("s_why", "en"))
+    assert md.index("## What we saw") < md.index("## Likely root cause")
     assert "A loose terminal heats and arcs." in md and "1. asset" in md and "no peers on the same firmware" in md
     html_out = render_report_html(rep)
-    assert html_out.index("What happened") < html_out.index("Likely root cause") < html_out.index(t("s_why", "en"))
+    assert html_out.index("What we saw") < html_out.index("Likely root cause")
     fb = render_report_markdown(generate_technician_report(_detail(), root_cause={**_VERDICT, "source": "rule_fallback"}))
     assert "Rule baseline — LLM unavailable" in fb
 
 
-def test_report_root_cause_family_wrong_and_arabic():
+def test_report_root_cause_family_wrong_and_french():
     v = {**_VERDICT, "cause": "family_looks_wrong", "suggested_family": "F4", "suggested_family_name": "Supply interruption"}
-    md = render_report_markdown(generate_technician_report(_detail(), lang="ar", root_cause=v))
-    assert "السبب الجذري المرجح" in md and "F4" in md
+    md = render_report_markdown(generate_technician_report(_detail(), lang="fr", root_cause=v))
+    assert "Cause racine probable" in md and "F4" in md
     fr = render_report_html(generate_technician_report(_detail(), lang="fr", root_cause=_VERDICT))
     assert "Cause racine probable" in fr
+
+
+# ── Short field report: evidence must be visible before a visit is ordered ───
+def _spike_window():
+    w = _window(resid=0.0)
+    w["top_cover_opened"] = 0
+    w.loc[w.index[-1], "residual_power_kW"] = 0.8
+    return w
+
+
+def test_single_odd_minute_means_monitor_not_visit():
+    rep = generate_technician_report(_detail(window=_spike_window()))
+    tech = rep["technician"]
+    assert tech["severity"]["urgency"] == "monitor"
+    assert tech["severity"]["revenue_estimate"] is None
+    md = render_report_markdown(rep)
+    assert "Keep monitoring" in md and "1 of 15 minutes" in md
+    assert "kWh" not in md and "## On site" not in md
+
+
+def test_persistent_signal_keeps_the_visit():
+    w = _window(resid=-0.4)
+    w["top_cover_opened"] = 0
+    rep = generate_technician_report(_detail(window=w))
+    assert rep["technician"]["severity"]["urgency"] != "monitor"
+    md = render_report_markdown(rep)
+    assert "15 of 15 minutes" in md and "## On site" in md
+
+
+def test_sensor_flag_alone_is_enough_and_is_dated():
+    rep = generate_technician_report(_detail("tamper_top_cover", window=_window()))
+    assert rep["technician"]["severity"]["urgency"] != "monitor"
+    assert "10:13–10:14" in render_report_markdown(rep)
+
+
+def test_register_shortfall_is_shown_with_numbers():
+    w = _window(load=1.2)
+    w["top_cover_opened"] = 0
+    w["active_import_kWh"] = 100 + 0.01 * np.arange(len(w))  # half of 1.2 kW per minute
+    rep = generate_technician_report(_detail("energy_power_mismatch", window=w))
+    md = render_report_markdown(rep)
+    assert "0.010 kWh" in md and "0.020 kWh" in md
+
+
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_report_drops_internal_model_detail(lang):
+    rep = generate_technician_report(_detail(), lang=lang)
+    for out in (render_report_markdown(rep), render_report_html(rep)):
+        for banned in ("TreeSHAP", "SPLIT:", "B_ewma", "option_2_decision_tree", "Tightest split"):
+            assert banned not in out
+        assert t("s_why", lang) not in out
+    assert render_report_html(rep).count("<svg") == 1
+    assert "<table" not in render_report_html(rep)
+
+
+@pytest.mark.parametrize("label", ["constant_bias", "meter_drift", "energy_power_mismatch"])
+def test_metering_faults_are_described_as_power_not_current(label):
+    w = _window(resid=0.8)
+    w["derived_phase_current_A"] = 13.0  # derived from the metered power, not measured
+    md = render_report_markdown(generate_technician_report(_detail(label, window=w)))
+    assert "Metered power does not match" in md and "A phase" not in md
+
+
+def test_arabic_is_not_a_report_language():
+    assert LANGUAGES == ("en", "fr")
+    rep = generate_technician_report(_detail(), lang="ar")
+    assert rep["technician"]["lang"] == "en"
+    out = render_report_html(rep)
+    assert 'dir="rtl"' not in out and not any("\u0600" <= c <= "\u06ff" for c in out)
+
+
+def test_unrelated_evidence_never_orders_a_visit():
+    # Overvoltage verdict, voltage normal, neutral current wrong for the whole window.
+    w = _window(neutral=2.0)
+    w["top_cover_opened"] = 0
+    rep = generate_technician_report(_detail("overvoltage", window=w))
+    assert rep["technician"]["severity"]["urgency"] == "monitor"
+    md = render_report_markdown(rep)
+    assert "Neutral and phase current differ" in md and "Nothing seen matches this verdict" in md
+
+
+def test_voltage_in_the_wrong_direction_does_not_match():
+    w = _window(volt=190.0)
+    w["top_cover_opened"] = 0
+    assert generate_technician_report(_detail("overvoltage", window=w))["technician"]["severity"]["urgency"] == "monitor"
+    assert generate_technician_report(_detail("undervoltage", window=w))["technician"]["severity"]["urgency"] != "monitor"
+
+
+def test_one_matching_minute_of_a_dangerous_fault_keeps_the_visit():
+    w = _window()
+    w["top_cover_opened"] = 0
+    w.loc[w.index[-1], "voltage_V"] = 265.0
+    assert generate_technician_report(_detail("overvoltage", window=w))["technician"]["severity"]["urgency"] != "monitor"
+
+
+def test_measured_overcurrent_is_acted_on_whatever_the_verdict():
+    w = _window()
+    w["top_cover_opened"] = 0
+    w.loc[w.index[-1], "neutral_current_A"] = 78.0
+    assert generate_technician_report(_detail("meter_drift", window=w))["technician"]["severity"]["urgency"] != "monitor"

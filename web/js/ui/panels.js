@@ -75,14 +75,14 @@ function reportLinks(ep) {
     ? `<div class="rc-box" data-meter="${esc(ep.meter_id)}" data-time="${esc(reportTime(ep))}">` +
       `<button type="button" class="rc-btn">Generate root cause</button>` +
       `<select class="rc-lang" aria-label="Root-cause language">` +
-      `<option value="en">EN</option><option value="fr">FR</option><option value="ar">AR</option></select>` +
+      `<option value="en">EN</option><option value="fr">FR</option></select>` +
       `<div class="rc-result"></div></div>`
     : "";
   return (
     `<div class="ep-report">Field report: ` +
     `<a data-lang="en" href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
     `<a data-lang="fr" href="${q("fr")}" target="_blank" rel="noopener">FR</a>` +
-    `<a data-lang="ar" href="${q("ar")}" target="_blank" rel="noopener">AR</a></div>` +
+    `</div>` +
     rc
   );
 }

@@ -23,6 +23,16 @@
       "theft_note": null,
       "raised_because": []
     },
+    "observations": {
+      "bullets": [
+        "Metered power does not match the current: 1 of 1 minutes (00:00). 00:00 = 0.00 kW, expected 2.03 kW."
+      ],
+      "confirmed": false,
+      "off_minutes": 0,
+      "recent_minutes": 0,
+      "hazard": false,
+      "chart": "power"
+    },
     "narrative": {
       "cause": "The meter and supply behave as expected.",
       "signature": "Voltage in band, metered power consistent with the neutral current, no sensor alarms.",
@@ -197,6 +207,10 @@
         "metered_kW": 0.0,
         "implied_kW": 2.026,
         "gap_kW": -2.026,
+        "phase_A": 0.0,
+        "frequency_Hz": 50.02,
+        "register_step": null,
+        "register_due": null,
         "neutral_A": 9.77,
         "score": 0.0,
         "score_alarm": false,

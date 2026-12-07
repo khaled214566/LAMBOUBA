@@ -11,7 +11,7 @@ EnergyMind detects, classifies and investigates anomalies in Sagemcom **MS212** 
 1. **Generator** (`src/data_gen/v5/`): seeded synthetic data driven by 28 hidden root causes in 6 families, with about 15% decoy traps.
 2. **Data layer** (`src/data/`): data contracts, validation, SQLite storage and leak-free splits.
 3. **Detector** (`models/hybrid_xgb_ewma_v5/`): XGBoost with a causal per-meter EWMA monitor.
-4. **Explainability** (`src/models/`): TreeSHAP attributions, a white-box escalator and technician reports in EN/FR/AR.
+4. **Explainability** (`src/models/`): TreeSHAP attributions, a white-box escalator and technician reports in EN/FR.
 5. **Root-cause investigator** (`src/rootcause/`): a deterministic rule baseline and an on-click Groq LLM.
 6. **Console** (`src/geo/`, `src/monitor/`, `frontend/`, `web/`): replay of held-out test data with a 3D map of Sfax.
 
@@ -152,7 +152,7 @@ Do not present this as six LLM successes. It supports no accuracy claim.
 | EWMA monitor | Closed-form statistic with a recorded threshold |
 | Escalator | Decision-tree path and counterfactual margin |
 | Thresholds | Stored as `ThresholdProvenance` records |
-| Technician report | Verdict, trace, thresholds, timeline, counterfactual, field checklist, and root cause on request |
+| Technician report | HTML/Markdown: verdict, visit or "keep monitoring", what is visible in the readings, one chart, on-site steps, and root cause on request. The JSON keeps the rule trace, thresholds, TreeSHAP values and timeline. |
 
 ---
 
