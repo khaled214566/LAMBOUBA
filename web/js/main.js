@@ -27,7 +27,8 @@ function fail(message) {
 }
 
 async function boot() {
-  const store = new Store();
+  const followReplay = window.parent !== window && new URLSearchParams(location.search).get("mode") === "replay";
+  const store = new Store({ followReplay });
 
   try {
     await store.load((msg) => { $("loading-text").textContent = msg; });
@@ -61,7 +62,14 @@ async function boot() {
   let shell = null;
   let selection = null;
 
-  map.on("style.load", () => {
+  if (followReplay) {
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin || event.source !== window.parent) return;
+      if (event.data?.type === "powersense-replay-frame") shell?.setReplayFrame(event.data);
+    });
+  }
+
+  map.on("style.load", async () => {
     applySeverity(store, null);
     addLayers(map, store);
 
@@ -86,6 +94,7 @@ async function boot() {
     });
     await probeReports();
     shell.init();
+    if (followReplay) window.parent.postMessage({ type: "powersense-map-ready" }, window.location.origin);
 
     addMarkers(map, store, (quarterId, feature) => {
       selection.select("quarter", quarterId, "hoods");

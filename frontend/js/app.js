@@ -1,18 +1,18 @@
-// PowerSense console controller. Talks to src/geo/serve.py (same origin), which replays the
-// v5 operational day: python -m src.geo.serve --dataset v5  ->  http://127.0.0.1:8777/frontend/
+// PowerSense console controller. The v5 test replay advances one frame at a time.
 "use strict";
 
 const API_BASE = "";
-const POLL_DASHBOARD_MS = 3000;
-const POLL_MONITORING_MS = 2000;
-const POLL_ALERTS_MS = 5000;
 
 const state = {
     lang: "en",
     alertId: null,      // alert shown in the XAI view
     alert: null,        // its xai payload
     meterId: null,      // meter followed in the monitoring view
-    timers: [],
+    replay: null,
+    replayTimer: null,
+    replayStatus: "replayRunning",
+    mapReady: false,
+    reportSeq: null,
 };
 
 let consumptionChartInstance = null;
@@ -35,11 +35,15 @@ function t(key) {
 
 function setText(id, value) {
     const el = $(id);
-    if (el) el.textContent = value;
+    if (el && el.textContent !== String(value ?? "")) el.textContent = value;
 }
 
 function fmt(value, unit) {
     return value === null || value === undefined ? "--" : `${value} ${unit}`;
+}
+
+function recordedTime(timestamp) {
+    return `${timestamp.slice(0, 10)} ${timestamp.slice(11, 16)} UTC`;
 }
 
 async function api(path, options) {
@@ -71,53 +75,52 @@ function severityStyle(severity) {
 }
 
 // ---------- dashboard ----------
-async function loadFeedersFromApi() {
-    const data = await api("/api/feeders");
+function loadFeeders(feeders) {
     [["monitoringFeederSelect", "All Feeders"], ["dashboardFeederSelect", "All Neighborhoods (All Feeders)"]]
         .forEach(([selId, allLabel]) => {
             const sel = $(selId);
-            if (!sel) return;
-            const keep = sel.value || "ALL";
-            sel.replaceChildren(new Option(allLabel, "ALL"), ...data.feeders.map((f) => new Option(f, f)));
-            sel.value = data.feeders.includes(keep) ? keep : "ALL";
+            sel.replaceChildren(new Option(allLabel, "ALL"), ...feeders.map((f) => new Option(f, f)));
         });
 }
 
-async function loadDashboardFromApi() {
-    const days = parseInt($("consumptionFilter")?.value ?? "0", 10);
-    const feederId = $("dashboardFeederSelect")?.value || "ALL";
-    try {
-        const q = new URLSearchParams({ days, feeder_id: feederId });
-        const data = await api(`/api/dashboard?${q}`);
+function renderDashboard() {
+    const replay = state.replay;
+    if (!replay) return;
+    const { timestamp, loads, alerts, substations } = replay.current;
+    const feederId = $("dashboardFeederSelect").value;
+    const allFeeders = feederId === "ALL";
+    const data = loads[feederId];
+    const active = alerts.filter((a) => a.active && (allFeeders || a.feeder_id === feederId));
+    setText("kpiConsumptionVal", fmt(data.total_load_kw.toFixed(1), "kW"));
+    setText("kpiAvgVoltageVal", fmt(data.avg_voltage_v, "V"));
+    setText("kpiActiveAlerts", active.length);
+    setText("kpiActiveMetersVal", `${data.active_meters} / ${data.total_meters}`);
+    setText("kpiSolarExportVal", `Export : ${replay.exportKwh[feederId].toFixed(1)} kWh`);
 
-        setText("kpiConsumptionVal", fmt(data.total_load_kw, "kW"));
-        setText("kpiAvgVoltageVal", fmt(data.avg_voltage_v, "V"));
-        setText("kpiActiveAlerts", data.active_alerts);
-        setText("kpiActiveMetersVal", `${data.active_meters} / ${data.total_meters}`);
-        setText("kpiSolarExportVal", `Export : ${data.export_kwh} kWh`);
-        setText("modelF1Display", `Macro-F1 : ${data.model_f1_pct ?? "--"}%`);
+    const vStatus = $("kpiVoltageStatus");
+    const ok = data.avg_voltage_v >= 207 && data.avg_voltage_v <= 253;
+    vStatus.textContent = data.avg_voltage_v === null ? "—" : ok ? "✓ EN 50160 (207–253 V)" : "⚠ 207–253 V";
+    vStatus.className = `kpi-trend ${data.avg_voltage_v === null ? "" : ok ? "positive" : "negative"}`;
+    setText("dashboardLiveClock", `${allFeeders ? t("allFeeders") : feederId} • ${recordedTime(timestamp)}`);
 
-        const vStatus = $("kpiVoltageStatus");
-        if (vStatus && data.avg_voltage_v !== null) {
-            const ok = data.avg_voltage_v >= 207 && data.avg_voltage_v <= 253;
-            vStatus.textContent = ok ? "✓ EN 50160 (207–253 V)" : "⚠ 207–253 V";
-            vStatus.className = `kpi-trend ${ok ? "positive" : "negative"}`;
-        }
-        setText("dashboardLiveClock", `${feederId === "ALL" ? "All feeders" : feederId} • ${data.live_timestamp}`);
+    if (consumptionChartInstance) {
+        const daily = $("consumptionFilter").value === "daily";
+        const trend = replay.loadTrend(feederId, daily);
+        consumptionChartInstance.data.labels = trend.labels;
+        consumptionChartInstance.data.datasets[0].label = `${daily ? "Mean load" : "Load"} (${feederId}) kW`;
+        consumptionChartInstance.data.datasets[0].data = trend.values;
+        consumptionChartInstance.update("none");
+    }
+    renderGridTopology(allFeeders ? substations : substations.map((s) => ({
+        ...s, feeders: s.feeders.filter((f) => f.feeder_id === feederId),
+    })).filter((s) => s.feeders.length));
+}
 
-        if (consumptionChartInstance) {
-            consumptionChartInstance.data.labels = data.trend_labels;
-            consumptionChartInstance.data.datasets[0].label = `Load (${feederId}) kW`;
-            consumptionChartInstance.data.datasets[0].data = data.trend_values;
-            consumptionChartInstance.update("none");
-        }
-        if (gaugeChartInstance && data.model_f1_pct !== null) {
-            gaugeChartInstance.data.datasets[0].data = [data.model_f1_pct, Math.max(0, 100 - data.model_f1_pct)];
-            gaugeChartInstance.update("none");
-        }
-        renderGridTopology(data.substations || []);
-    } catch (err) {
-        console.error("Dashboard API:", err);
+function renderModelScore(f1) {
+    setText("modelF1Display", `Macro-F1 : ${f1 ?? "--"}%`);
+    if (gaugeChartInstance) {
+        gaugeChartInstance.data.datasets[0].data = [f1 ?? 0, 100 - (f1 ?? 0)];
+        gaugeChartInstance.update("none");
     }
 }
 
@@ -149,57 +152,65 @@ function renderGridTopology(substations) {
 }
 
 // ---------- alerts ----------
-async function loadAlertsFromApi() {
-    const severity = $("alertSeverityFilter")?.value || "ALL";
-    try {
-        const data = await api(`/api/alerts?severity=${encodeURIComponent(severity)}`);
-        setText("sidebarAlertBadge", data.unread_count);
-        setText("topbarAlertBadge", data.unread_count);
-        setText("alertsTitleCount", data.total);
+function renderAlertCounts() {
+    const replay = state.replay;
+    const unread = replay.alerts.size - replay.readCount;
+    setText("sidebarAlertBadge", unread);
+    setText("topbarAlertBadge", unread);
+    setText("alertsTitleCount", replay.alerts.size);
+}
 
-        const container = $("alertsListContainer");
-        if (!container) return;
-        if (!data.alerts.length) {
-            container.innerHTML = `<p class="empty-note">${esc(t("noAlerts"))}</p>`;
-            return;
-        }
-        container.innerHTML = data.alerts.map((a) => {
-            const st = severityStyle(a.severity);
-            return `
-                <div class="alert-entry-card ${a.is_read ? "is-read" : ""}" data-alert-id="${esc(a.id)}" data-severity="${esc(a.severity)}">
-                    <div class="alert-icon-square ${st.color}"><i data-lucide="${st.icon}"></i></div>
-                    <div class="alert-content">
-                        <h4>${esc(a.title)}</h4>
-                        <p>${esc(a.description)}</p>
-                    </div>
-                    <div class="alert-timing">
-                        <span class="time-text">${esc(a.timestamp)}</span>
-                        <span class="tag-pill ${st.color}">${esc(a.active ? a.severity : "RESOLVED")}</span>
-                    </div>
-                </div>`;
-        }).join("");
-        lucide.createIcons();
-    } catch (err) {
-        console.error("Alerts API:", err);
+function renderAlerts() {
+    const replay = state.replay;
+    if (!replay) return;
+    const severity = $("alertSeverityFilter").value;
+    const alerts = [...replay.alerts.values()].reverse()
+        .filter((a) => severity === "ALL" || a.severity === severity).slice(0, 200);
+    const container = $("alertsListContainer");
+    if (!alerts.length) {
+        container.innerHTML = `<p class="empty-note">${esc(t("noAlerts"))}</p>`;
+        return;
     }
+    container.innerHTML = alerts.map((a) => {
+        const st = severityStyle(a.severity);
+        const isRead = a.report_time <= replay.readThrough;
+        return `
+            <div class="alert-entry-card ${isRead ? "is-read" : ""}" data-alert-id="${esc(a.id)}" data-severity="${esc(a.severity)}">
+                <div class="alert-icon-square ${st.color}"><i data-lucide="${st.icon}"></i></div>
+                <div class="alert-content">
+                    <h4>${esc(a.title)}</h4>
+                    <p>${esc(a.description)}</p>
+                </div>
+                <div class="alert-timing">
+                    <span class="time-text">${esc(recordedTime(a.report_time))}</span>
+                    <span class="tag-pill ${st.color}">${esc(a.active ? a.severity : "RESOLVED")}</span>
+                </div>
+            </div>`;
+    }).join("");
+    lucide.createIcons();
 }
 
 // ---------- XAI, root cause, field reports ----------
 async function loadXaiFromApi(alertId = state.alertId) {
-    const q = new URLSearchParams({ lang: state.lang });
+    const replay = state.replay;
+    if (!replay) return;
+    const lang = state.lang;
+    const currentRequest = () => state.replay === replay && state.lang === lang && state.alertId === alertId;
+    if (state.alert?.alert_id !== alertId) {
+        clearXai();
+        $("rootCauseResult").innerHTML = "";
+    }
+    if (!replay.alerts.size) return;
+
+    const q = new URLSearchParams({ seq: replay.current.seq, lang });
     if (alertId) q.set("alert_id", alertId);
     try {
         const data = await api(`/api/xai?${q}`);
+        if (!currentRequest()) return;
         if (!data.alert_id) {
-            setText("xaiTitle", t("xaiEmptyTitle"));
-            setText("xaiSubtitle", t("xaiEmptySub"));
-            $("shapBars").innerHTML = "";
-            $("xaiActions").innerHTML = "";
-            state.alert = null;
-            setReportLinks(null);
+            clearXai();
             return;
         }
-        if (data.alert_id !== state.alertId) $("rootCauseResult").innerHTML = "";
         state.alertId = data.alert_id;
         state.alert = data;
         setText("xaiTitle", data.title);
@@ -217,10 +228,19 @@ async function loadXaiFromApi(alertId = state.alertId) {
         setReportLinks(data);
         lucide.createIcons();
     } catch (err) {
-        setText("xaiTitle", t("xaiEmptyTitle"));
+        if (!currentRequest()) return;
+        clearXai();
         setText("xaiSubtitle", err.message);
-        console.error("XAI API:", err);
     }
+}
+
+function clearXai() {
+    setText("xaiTitle", t("xaiEmptyTitle"));
+    setText("xaiSubtitle", t("xaiEmptySub"));
+    $("shapBars").innerHTML = "";
+    $("xaiActions").innerHTML = "";
+    state.alert = null;
+    setReportLinks(null);
 }
 
 function setReportLinks(alert) {
@@ -248,12 +268,16 @@ async function runRootCause() {
         box.innerHTML = `<p class="text-muted">${esc(t("rcNotEligible"))}</p>`;
         return;
     }
+    const replay = state.replay;
+    const lang = backendLang();
+    const currentRequest = () => state.replay === replay && state.alert?.alert_id === a.alert_id && backendLang() === lang;
     const btn = $("btnRootCause");
     btn.disabled = true;
     box.innerHTML = `<p class="text-muted">${esc(t("rcRunning"))}</p>`;
     try {
-        const q = new URLSearchParams({ meter: a.meter_id, time: a.report_time, lang: backendLang() });
+        const q = new URLSearchParams({ meter: a.meter_id, time: a.report_time, lang });
         const v = await api(`/api/root_cause?${q}`);
+        if (!currentRequest()) return;
         const conf = Math.round((Number(v.confidence) || 0) * 100);
         box.innerHTML = `
             <h4>${esc(v.cause_description || v.cause)} <span class="tag-pill blue">${conf}%</span>
@@ -263,18 +287,29 @@ async function runRootCause() {
             ${(v.evidence || []).length ? `<ul class="rc-evidence">${v.evidence.map((e) =>
                 `<li>${esc(Object.values(e).join(" — "))}</li>`).join("")}</ul>` : ""}`;
     } catch (err) {
-        box.innerHTML = `<p class="text-red">${esc(err.message)}</p>`;
+        if (currentRequest()) box.innerHTML = `<p class="text-red">${esc(err.message)}</p>`;
     } finally {
-        btn.disabled = !a.rc_eligible;
+        if (currentRequest()) btn.disabled = false;
     }
 }
 
 // ---------- reports ----------
 async function loadReportsFromApi() {
+    const replay = state.replay;
+    if (!replay) return;
+    const { seq, timestamp } = replay.current;
+    const lang = state.lang;
+    const download = $("btnDownloadCsv");
+    const status = $("reportsReplayTime");
+    const tbody = document.querySelector("#scadaReportsTable tbody");
+    const currentRequest = () => state.replay === replay && state.lang === lang && state.reportSeq === seq;
+    state.reportSeq = seq;
+    download.disabled = true;
+    status.textContent = recordedTime(timestamp);
+    tbody.replaceChildren();
     try {
-        const data = await api("/api/reports");
-        const tbody = document.querySelector("#scadaReportsTable tbody");
-        if (!tbody) return;
+        const data = await api(`/api/reports?seq=${seq}`);
+        if (!currentRequest()) return;
         tbody.innerHTML = data.reports.map((r) => `
             <tr>
                 <td class="font-mono">${esc(r.event_id)}</td>
@@ -288,77 +323,79 @@ async function loadReportsFromApi() {
                 <td><a class="btn-link" target="_blank" rel="noopener"
                        href="${esc(reportUrl(r.meter_id, r.report_time, backendLang(), r.rc_eligible))}">${esc(t("thReport"))}</a></td>
             </tr>`).join("");
+        download.disabled = false;
     } catch (err) {
-        console.error("Reports API:", err);
+        if (currentRequest()) status.textContent = err.message;
     }
 }
 
 // ---------- live monitoring ----------
-async function refreshTelemetryData(switchMeter = false) {
+function renderTelemetry(switchMeter = false) {
+    const replay = state.replay;
+    if (!replay) return;
     const refreshBtn = $("btnRefreshTelemetry");
-    if (switchMeter && refreshBtn) {
+    if (switchMeter) {
         refreshBtn.classList.add("spinning");
         setTimeout(() => refreshBtn.classList.remove("spinning"), 600);
     }
-    const q = new URLSearchParams({
-        feeder_id: $("monitoringFeederSelect")?.value || "ALL",
-        switch_meter: String(switchMeter),
-    });
-    if (state.meterId) q.set("meter_id", state.meterId);
-    try {
-        const d = await api(`/api/monitoring/live?${q}`);
-        state.meterId = d.meter_id;
-        setText("liveClockDisplay", `${d.meter_id} • ${d.feeder_id} • ${d.substation_id} | ${d.dataset_timestamp}`);
-        setText("liveValVolt", fmt(d.voltage_V, "V"));
-        setText("liveValCurr", fmt(d.neutral_current_A, "A"));
-        setText("liveValFreq", fmt(d.frequency_Hz, "Hz"));
-        setText("liveValPower", fmt(d.active_power_kW, "kW"));
-        setText("liveBreakerState", `Breaker : ${d.breaker_state ?? "--"}`);
+    const feederId = $("monitoringFeederSelect").value;
+    const meters = replay.metadata.meters;
+    const pool = feederId === "ALL" ? replay.meterIds : replay.meterIds.filter((id) => meters[id].feeder_id === feederId);
+    const index = pool.indexOf(state.meterId);
+    const meterId = pool[index < 0 ? 0 : (index + Number(switchMeter)) % pool.length];
+    state.meterId = meterId;
 
-        const strip = $("livePrediction");
-        if (strip) {
-            const p = d.prediction;
-            if (!p) {
-                strip.innerHTML = "";
-            } else {
-                const st = p.severity === "OK" ? { color: "green" } : severityStyle(p.severity);
-                const conf = p.confidence === null ? "--" : `${Math.round(p.confidence * 100)}%`;
-                strip.innerHTML = `<span class="tag-pill ${st.color}">${esc(p.severity)}</span>
-                    <span>Detector v5: <strong>${esc(p.label)}</strong> (${esc(p.tier1)}, ${esc(conf)})</span>`;
-            }
-        }
-        if (voltageTrendChartInstance) {
-            voltageTrendChartInstance.data.labels = d.chart_labels;
-            voltageTrendChartInstance.data.datasets[0].data = d.chart_voltages;
-            voltageTrendChartInstance.update("none");
-        }
-    } catch (err) {
-        console.error("Monitoring API:", err);
+    const m = meters[meterId];
+    const d = replay.current.meters[meterId];
+    setText("liveClockDisplay", `${meterId} • ${m.feeder_id} • ${m.substation_id} | ${recordedTime(replay.current.timestamp)}`);
+    setText("liveValVolt", fmt(d.voltage_V, "V"));
+    setText("liveValCurr", fmt(d.neutral_current_A, "A"));
+    setText("liveValFreq", fmt(d.frequency_Hz, "Hz"));
+    setText("liveValPower", fmt(d.active_power_kW, "kW"));
+    setText("liveBreakerState", `Breaker : ${d.breaker_state ?? "--"}`);
+
+    const p = d.prediction;
+    const color = p.severity === "OK" ? "green" : severityStyle(p.severity).color;
+    const conf = p.confidence === null ? "--" : `${Math.round(p.confidence * 100)}%`;
+    $("livePrediction").innerHTML = `<span class="tag-pill ${color}">${esc(p.severity)}</span>
+        <span>Detector v5: <strong>${esc(p.label)}</strong> (${esc(p.tier1)}, ${esc(conf)})</span>`;
+
+    if (voltageTrendChartInstance) {
+        voltageTrendChartInstance.data.labels = replay.recent.map((frame) => frame.timestamp.slice(11, 16));
+        voltageTrendChartInstance.data.datasets[0].data = replay.recent.map((frame) => frame.meters[meterId].voltage_V);
+        voltageTrendChartInstance.update("none");
     }
 }
 
 // ---------- episode replay ----------
-async function loadReplayClasses() {
-    try {
-        const data = await api("/api/replay-classes");
-        const sel = $("simType");
-        sel.replaceChildren(...data.classes.map((c) => new Option(`${c.label} (${c.count})`, c.label)));
-        $("btnGenerateAnomaly").disabled = !data.classes.length;
-    } catch (err) {
-        console.error("Replay classes API:", err);
-    }
+function renderReplayClasses() {
+    const replay = state.replay;
+    if (!replay) return;
+    const sel = $("simType");
+    const selected = sel.value;
+    const classes = [...replay.episodeCounts.keys()].sort();
+    sel.replaceChildren(...classes.map((label) => new Option(`${label} (${replay.episodeCounts.get(label)})`, label)));
+    if (replay.episodeCounts.has(selected)) sel.value = selected;
+    $("btnGenerateAnomaly").disabled = !classes.length || replay.loadingEpisode;
 }
 
 async function replayEpisode() {
+    const replay = state.replay;
     const label = $("simType").value;
-    if (!label) return;
+    if (!replay || !label || replay.loadingEpisode) return;
     const banner = $("anomalySuccessBanner");
+    const index = replay.episodeIndices.get(label) ?? 0;
+    const q = new URLSearchParams({ seq: replay.current.seq, index });
+    replay.loadingEpisode = true;
+    $("btnGenerateAnomaly").disabled = true;
     try {
-        const ep = await api("/api/replay-episode", {
+        const ep = await api(`/api/replay-episode?${q}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ label }),
         });
+        if (state.replay !== replay) return;
+        replay.episodeIndices.set(label, ep.episode_index);
         if (anomalySimChartInstance) {
             anomalySimChartInstance.data.labels = ep.labels;
             anomalySimChartInstance.data.datasets[0].data = ep.normal_series;
@@ -371,8 +408,13 @@ async function replayEpisode() {
         banner.dataset.alertId = ep.alert_id;
         banner.classList.remove("hidden");
     } catch (err) {
+        if (state.replay !== replay) return;
+        delete banner.dataset.alertId;
         setText("anomalyFeedbackMsg", err.message);
         banner.classList.remove("hidden");
+    } finally {
+        replay.loadingEpisode = false;
+        if (state.replay === replay) renderReplayClasses();
     }
 }
 
@@ -406,11 +448,12 @@ function applyLanguage(lang) {
 
 function onLanguageChange(lang) {
     applyLanguage(lang);
-    if (consoleRunning()) {   // re-render what the server writes in the chosen language
-        loadXaiFromApi();
-        loadAlertsFromApi();
-        loadReportsFromApi();
-    }
+    if (!state.replay) return;
+    renderReplayStatus();
+    if (isActive("dashboard")) renderDashboard();
+    if (isActive("alerts")) renderAlerts();
+    if (isActive("xai")) loadXaiFromApi();
+    if (isActive("reports")) loadReportsFromApi();
 }
 
 function switchView(viewName) {
@@ -419,67 +462,143 @@ function switchView(viewName) {
     $(`view-${viewName}`)?.classList.add("active");
     document.querySelector(`.sidebar-nav [data-view="${viewName}"]`)?.classList.add("active");
 
-    if (viewName === "monitoring") refreshTelemetryData(false);
+    if (!state.replay) return;
+    if (viewName === "monitoring") renderTelemetry();
     if (viewName === "grid-map") ensureGridMapLoaded();
-    if (viewName === "dashboard") loadDashboardFromApi();
-    if (viewName === "alerts") loadAlertsFromApi();
+    if (viewName === "dashboard") renderDashboard();
+    if (viewName === "alerts") renderAlerts();
     if (viewName === "xai") loadXaiFromApi();
     if (viewName === "reports") loadReportsFromApi();
+    if (viewName === "anomaly-gen") renderReplayClasses();
 }
 
 function ensureGridMapLoaded(forceReload = false) {
     const frame = $("gridMapFrame");
-    if (!frame) return;
-    const targetSrc = frame.dataset.src || "/web/";
     if (forceReload || !frame.getAttribute("src")) {
-        frame.setAttribute("src", targetSrc);
+        state.mapReady = false;
+        frame.src = frame.dataset.src;
+    } else {
+        sendMapFrame();
     }
+}
+
+function sendMapFrame() {
+    const replay = state.replay;
+    if (!replay || !state.mapReady) return;
+    const { timestamp, meters, alerts } = replay.current;
+    $("gridMapFrame").contentWindow.postMessage({
+        type: "powersense-replay-frame", timestamp, meters, alerts, unseenMeters: replay.unseenMeters,
+    }, window.location.origin);
 }
 
 function isActive(viewName) {
     return $(`view-${viewName}`)?.classList.contains("active");
 }
 
-function consoleRunning() {
-    return state.timers.length > 0;
+function renderReplayStatus() {
+    setText("replayStatus", t(state.replayStatus));
+    $("btnRestartReplay").classList.toggle("hidden", !state.replay.current.finished);
+}
+
+function renderReplayPosition() {
+    const { finished, timestamp } = state.replay.current;
+    state.replayStatus = finished ? "replayComplete" : "replayRunning";
+    renderReplayStatus();
+    $("replayTime").dateTime = timestamp;
+    setText("replayTime", recordedTime(timestamp));
+    renderAlertCounts();
 }
 
 function stopConsole() {
-    state.timers.forEach(clearInterval);
-    state.timers = [];
+    clearTimeout(state.replayTimer);
+    state.replayTimer = null;
+    state.replay = null;
+}
+
+function fetchFrame(seq) {
+    return api(`/api/replay/frame?seq=${seq}`, { signal: AbortSignal.timeout(8000) });
+}
+
+function scheduleNext(replay, startedAt = performance.now()) {
+    if (replay.current.finished) return;
+    const interval = replay.metadata.interval_ms;
+    const elapsed = performance.now() - startedAt;
+    // Compensate for normal request/render time without rushing after a slow frame.
+    const delay = elapsed < interval / 2 ? interval - elapsed : interval;
+    state.replayTimer = setTimeout(() => advanceReplay(replay), delay);
+}
+
+async function advanceReplay(replay) {
+    const startedAt = performance.now();
+    const seq = replay.current.seq + 1;
+    let alertsChanged;
+    try {
+        const frame = await fetchFrame(seq);
+        if (state.replay !== replay) return;
+        alertsChanged = replay.append(frame);
+    } catch {
+        if (state.replay !== replay) return;
+        state.replayStatus = "replayRetrying";
+        renderReplayStatus();
+        scheduleNext(replay);
+        return;
+    }
+    renderReplayPosition();
+    if (isActive("dashboard")) renderDashboard();
+    if (isActive("monitoring")) renderTelemetry();
+    if (isActive("grid-map")) sendMapFrame();
+    if (alertsChanged && isActive("alerts")) renderAlerts();
+    if (alertsChanged && isActive("anomaly-gen")) renderReplayClasses();
+    scheduleNext(replay, startedAt);
 }
 
 async function enterConsole() {
     const status = $("splashStatus");
     const btn = $("btnEnterConsole");
+    const restart = $("btnRestartReplay");
+    if (btn.disabled) return;
     btn.disabled = true;
+    restart.disabled = true;
     status.textContent = t("waiting");
+    let replay;
     try {
-        await loadFeedersFromApi();   // first call builds the day replay on the server
+        const frame = await fetchFrame(0);
+        replay = new ReplayState(frame.metadata);
+        replay.append(frame);
     } catch (err) {
-        status.textContent = err.status === 503 ? err.message : t("apiDown");
-        btn.disabled = false;
+        status.textContent = err.status ? err.message : t("apiDown");
+        $("authModal").classList.remove("hidden");
         return;
+    } finally {
+        btn.disabled = false;
+        restart.disabled = false;
+    }
+
+    stopConsole();
+    state.replay = replay;
+    state.meterId = null;
+    state.alertId = null;
+    state.reportSeq = null;
+    clearXai();
+    $("rootCauseResult").replaceChildren();
+    $("anomalySuccessBanner").classList.add("hidden");
+    delete $("anomalySuccessBanner").dataset.alertId;
+    setText("simEpisodeInfo", "—");
+    if (anomalySimChartInstance) {
+        anomalySimChartInstance.data.labels = [];
+        for (const series of anomalySimChartInstance.data.datasets) series.data = [];
+        anomalySimChartInstance.update("none");
     }
     status.textContent = "";
-    btn.disabled = false;
     $("authModal").classList.add("hidden");
 
     initAllCharts();
-    loadDashboardFromApi();
-    loadAlertsFromApi();
-    loadXaiFromApi();
-    loadReportsFromApi();
-    loadReplayClasses();
-    stopConsole();
-    state.timers.push(
-        setInterval(() => { if (isActive("dashboard")) loadDashboardFromApi(); }, POLL_DASHBOARD_MS),
-        setInterval(() => { if (isActive("monitoring")) refreshTelemetryData(false); }, POLL_MONITORING_MS),
-        setInterval(() => {
-            loadAlertsFromApi();                       // keeps the badges current on every view
-            if (isActive("reports")) loadReportsFromApi();
-        }, POLL_ALERTS_MS),
-    );
+    loadFeeders(replay.metadata.feeders);
+    $("consumptionFilter").value = "0";
+    renderModelScore(replay.metadata.model_f1_pct);
+    renderReplayPosition();
+    switchView("dashboard");
+    scheduleNext(replay);
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -499,6 +618,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     $("btnEnterConsole")?.addEventListener("click", enterConsole);
+    $("btnRestartReplay").addEventListener("click", enterConsole);
     $("logoutBtn")?.addEventListener("click", () => {
         stopConsole();
         $("authModal").classList.remove("hidden");
@@ -509,19 +629,26 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     document.querySelector(".alert-bell-box")?.addEventListener("click", () => switchView("alerts"));
 
-    $("consumptionFilter")?.addEventListener("change", loadDashboardFromApi);
+    $("consumptionFilter")?.addEventListener("change", renderDashboard);
     $("dashboardFeederSelect")?.addEventListener("change", (e) => {
         const monSel = $("monitoringFeederSelect");
         if (monSel) monSel.value = e.target.value;
         state.meterId = null;
-        loadDashboardFromApi();
+        renderDashboard();
     });
     $("monitoringFeederSelect")?.addEventListener("change", () => {
         state.meterId = null;
-        refreshTelemetryData(false);
+        renderTelemetry();
     });
-    $("btnRefreshTelemetry")?.addEventListener("click", () => refreshTelemetryData(true));
+    $("btnRefreshTelemetry")?.addEventListener("click", () => renderTelemetry(true));
     $("btnReloadGridMap")?.addEventListener("click", () => ensureGridMapLoaded(true));
+    $("btnFullscreenGridMap").addEventListener("click", () => $("gridMapFrame").requestFullscreen());
+    window.addEventListener("message", (event) => {
+        if (event.origin !== window.location.origin || event.source !== $("gridMapFrame").contentWindow) return;
+        if (event.data?.type !== "powersense-map-ready") return;
+        state.mapReady = true;
+        sendMapFrame();
+    });
 
     $("alertsListContainer")?.addEventListener("click", (e) => {
         const card = e.target.closest("[data-alert-id]");
@@ -529,15 +656,13 @@ document.addEventListener("DOMContentLoaded", () => {
         state.alertId = card.dataset.alertId;
         switchView("xai");
     });
-    $("btnMarkAllRead")?.addEventListener("click", async () => {
-        try {
-            await api("/api/alerts/mark-read", { method: "POST" });
-        } catch (err) {
-            console.error("Mark-read API:", err);
-        }
-        loadAlertsFromApi();
+    $("btnMarkAllRead")?.addEventListener("click", () => {
+        if (!state.replay) return;
+        state.replay.markAllRead();
+        renderAlertCounts();
+        renderAlerts();
     });
-    $("alertSeverityFilter")?.addEventListener("change", loadAlertsFromApi);
+    $("alertSeverityFilter")?.addEventListener("change", renderAlerts);
 
     $("btnRootCause")?.addEventListener("click", runRootCause);
     $("btnGenerateAnomaly")?.addEventListener("click", replayEpisode);
@@ -549,8 +674,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     $("btnDownloadPdf")?.addEventListener("click", () => window.print());
+    $("btnRefreshReports").addEventListener("click", loadReportsFromApi);
     $("btnDownloadCsv")?.addEventListener("click", () => {
-        window.location.href = `${API_BASE}/api/reports/csv`;
+        if (state.reportSeq !== null) window.location.href = `${API_BASE}/api/reports/csv?seq=${state.reportSeq}`;
     });
 
     initAllCharts();
@@ -600,7 +726,7 @@ function initAllCharts() {
         voltageTrendChartInstance = new Chart(ctxVolt, {
             type: "line",
             data: { labels: [], datasets: [{
-                label: "Voltage (V)", data: [], borderColor: "#00a3ff", borderWidth: 2, tension: 0.3, pointRadius: 0,
+                label: "Voltage (V)", data: [], borderColor: "#00a3ff", borderWidth: 2, tension: 0.3, pointRadius: 2,
             }] },
             options: { ...base, scales: axes({ grace: "5%" }) },
         });

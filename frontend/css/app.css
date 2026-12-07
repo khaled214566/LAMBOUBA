@@ -172,6 +172,9 @@ body {
     width: 15px; height: 15px; color: var(--text-muted);
 }
 .topbar-user-area { display: flex; align-items: center; gap: 1.5rem; }
+.replay-controls { display: flex; align-items: center; gap: 0.75rem; }
+.replay-readout { display: flex; flex-direction: column; color: var(--text-muted); font-size: 0.75rem; }
+.replay-readout time { color: var(--text-main); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
 .alert-bell-box { position: relative; cursor: pointer; color: var(--text-muted); }
 .bell-badge {
     position: absolute; top: -5px; right: -6px; background: var(--red-status);

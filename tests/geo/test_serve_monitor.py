@@ -5,6 +5,7 @@ import urllib.error
 import urllib.request
 from functools import partial
 from http.server import ThreadingHTTPServer
+from types import SimpleNamespace
 
 import pytest
 
@@ -135,6 +136,19 @@ def test_unknown_feeder_is_404_and_no_monitor_is_503(base, monkeypatch):
     assert _req(url + "/api/monitoring/live?feeder_id=nope")[0] == 404
     monkeypatch.setattr(Handler, "monitor", None)
     assert _req(url + "/api/dashboard")[0] == 503
+
+
+def test_indexed_replay_does_not_use_the_full_day_monitor(base, monkeypatch):
+    url, _ = base
+    monkeypatch.setattr(Handler, "monitor", None)
+    monkeypatch.setattr(Handler, "replay", SimpleNamespace(
+        frame=lambda seq: {"seq": seq},
+        reports=lambda seq: {"reports": [{"seq": seq}]},
+    ))
+    assert json.loads(_req(url + "/api/replay/frame")[2]) == {"seq": 0}
+    assert json.loads(_req(url + "/api/replay/frame?seq=1")[2]) == {"seq": 1}
+    assert json.loads(_req(url + "/api/reports?seq=1")[2]) == {"reports": [{"seq": 1}]}
+    assert _req(url + "/api/reports?seq=")[0] == 400
 
 
 def test_missing_static_file_is_a_clean_404(base):

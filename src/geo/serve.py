@@ -1,10 +1,10 @@
 """
 EnergyMind Tunisia — Console Server with On-Demand Field Reports
 ================================================================
-Serves the repository root exactly like ``python -m http.server`` (so the map
-console stays at ``/web/``), and adds one endpoint that builds a technician
-report when an operator clicks "Field report":
+Serves the PowerSense console at ``/frontend/`` and the map at ``/web/``.
+The console reads one prepared test minute per frame request:
 
+    GET /api/replay/frame?seq=0
     GET /api/health
     GET /api/report?meter=MS212-TN-0005&time=2026-11-26T00:01:00Z&lang=fr[&format=html|md|json][&root_cause=1]
     GET /api/root_cause?meter=...&time=...&lang=fr      (v5 only; on click)
@@ -17,6 +17,7 @@ console itself starts instantly.
 
 Usage::
 
+    python -m src.monitor.build_replay     # prepare the v5 test replay once
     python -m src.geo.serve                # v5, port 8777
     python -m src.geo.serve --dataset v3 --port 8000
 """
@@ -26,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import math
 import threading
 from functools import partial
 from http import HTTPStatus
@@ -37,6 +39,7 @@ from urllib.parse import parse_qs, urlparse
 import pandas as pd
 
 from src.data.config import MODELS_DIR, PROJECT_ROOT
+from src.monitor.archive import ReplayArchive, ReplayUnavailable
 
 logger = logging.getLogger(__name__)
 
@@ -242,14 +245,16 @@ class LazyMonitor:
 
 
 MONITOR_GET = {"/api/feeders", "/api/dashboard", "/api/monitoring/live", "/api/alerts", "/api/xai",
-               "/api/reports", "/api/reports/csv", "/api/replay-classes"}
+               "/api/reports", "/api/reports/csv", "/api/replay-classes", "/api/replay/frame"}
 MONITOR_POST = {"/api/alerts/mark-read", "/api/replay-episode"}
+REPLAY_POSITION = {"/api/xai", "/api/reports", "/api/reports/csv", "/api/replay-episode"}
 
 
 class Handler(SimpleHTTPRequestHandler):
     backend: Optional[ReportBackend] = None
     rc_backend: Optional[RootCauseBackend] = None
     monitor: Any = None
+    replay: Optional[ReplayArchive] = None
 
     def _send(self, status: int, ctype: str, body: str) -> None:
         data = body.encode("utf-8")
@@ -288,7 +293,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._root_cause(parse_qs(url.query))
             return
         if url.path in MONITOR_GET:
-            self._monitor(url.path, parse_qs(url.query), None)
+            self._monitor(url.path, parse_qs(url.query, keep_blank_values=True), None)
             return
         super().do_GET()
 
@@ -303,23 +308,27 @@ class Handler(SimpleHTTPRequestHandler):
             body = json.loads(raw.decode("utf-8")) if raw else None
         except ValueError:
             body = None
-        self._monitor(url.path, {}, body)
+        self._monitor(url.path, parse_qs(url.query, keep_blank_values=True), body)
 
     def _json(self, payload: Any) -> None:
         self._send(HTTPStatus.OK, "application/json; charset=utf-8", json.dumps(_no_nan(payload), default=str))
 
     def _monitor(self, path: str, qs: Dict[str, Any], body: Optional[Dict[str, Any]]) -> None:
-        mon = self.monitor
+        def q(name: str, default: str = "") -> str:
+            return (qs.get(name) or [default])[0]
+
+        use_replay = path == "/api/replay/frame" or (path in REPLAY_POSITION and "seq" in qs)
+        mon = self.replay if use_replay else self.monitor
         if mon is None:
             self._send(HTTPStatus.SERVICE_UNAVAILABLE, "text/plain; charset=utf-8",
                        "Live monitoring needs the v5 dataset: python -m src.geo.serve --dataset v5")
             return
 
-        def q(name: str, default: str = "") -> str:
-            return (qs.get(name) or [default])[0]
-
         try:
-            if path == "/api/feeders":
+            position = {"seq": int(q("seq", "0"))} if use_replay else {}
+            if path == "/api/replay/frame":
+                self._json(mon.frame(**position))
+            elif path == "/api/feeders":
                 self._json(mon.feeders_info())
             elif path == "/api/dashboard":
                 days = int(q("days", "0") or 0)
@@ -330,11 +339,11 @@ class Handler(SimpleHTTPRequestHandler):
             elif path == "/api/alerts":
                 self._json(mon.alerts(severity=q("severity", "ALL")))
             elif path == "/api/xai":
-                self._xai(mon, q("alert_id"), q("lang", "en"))
+                self._xai(mon, q("alert_id"), q("lang", "en"), **position)
             elif path == "/api/reports":
-                self._json(mon.reports())
+                self._json(mon.reports(**position))
             elif path == "/api/reports/csv":
-                data = mon.reports_csv().encode("utf-8")
+                data = mon.reports_csv(**position).encode("utf-8")
                 self.send_response(HTTPStatus.OK)
                 self.send_header("Content-Type", "text/csv; charset=utf-8")
                 self.send_header("Content-Disposition", 'attachment; filename="powersense_audit_log.csv"')
@@ -349,21 +358,25 @@ class Handler(SimpleHTTPRequestHandler):
                 if not isinstance(body, dict) or not body.get("label"):
                     self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", "Body must be {\"label\": ...}.")
                     return
-                self._json(mon.replay_episode(str(body["label"])))
+                if use_replay:
+                    position["index"] = int(q("index", "0"))
+                self._json(mon.replay_episode(str(body["label"]), **position))
+        except ReplayUnavailable as exc:
+            self._send(HTTPStatus.SERVICE_UNAVAILABLE, "text/plain; charset=utf-8", str(exc))
         except KeyError as exc:
             self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", str(exc).strip("'\""))
-        except ValueError as exc:
+        except (ValueError, OverflowError) as exc:
             self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", f"Bad request: {exc}")
         except Exception as exc:  # noqa: BLE001 - report the failure to the operator
             logger.exception("monitor endpoint %s failed", path)
             self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "text/plain; charset=utf-8",
                        f"Monitoring failed: {type(exc).__name__}")
 
-    def _xai(self, mon: Any, alert_id: str, lang: str) -> None:
+    def _xai(self, mon: Any, alert_id: str, lang: str, **position: int) -> None:
         from src.monitor.replay import xai_view
 
         lang = "fr" if lang == "tn" else (lang if lang in LANGS else "en")
-        alert = mon.alert(alert_id) if alert_id else mon.latest_alert()
+        alert = mon.alert(alert_id, **position) if alert_id else mon.latest_alert(**position)
         if alert is None:
             self._json({"title": "", "subtitle": "", "top_features": [], "actions": [], "alert_id": None})
             return
@@ -442,16 +455,19 @@ def main() -> None:
                    help="dataset whose operational day the map shows (default: the one data/geo was built from)")
     p.add_argument("--port", type=int, default=8777)
     p.add_argument("--host", default="127.0.0.1")
-    p.add_argument("--replay-speed", type=float, default=30.0,
-                   help="PowerSense console: data seconds replayed per wall second (default 30)")
+    p.add_argument("--replay-speed", type=float,
+                   help="PowerSense console: data seconds replayed per wall second (default 60)")
     args = p.parse_args()
+    if args.replay_speed is not None and (not math.isfinite(args.replay_speed) or args.replay_speed <= 0):
+        p.error("--replay-speed must be a positive finite number")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
     dataset = args.dataset or default_dataset()
     Handler.backend = ReportBackend(dataset)
     Handler.rc_backend = RootCauseBackend(Handler.backend)
     if dataset == "v5":
-        Handler.monitor = LazyMonitor(speed=args.replay_speed)
+        Handler.monitor = LazyMonitor(speed=args.replay_speed or 30.0)
+        Handler.replay = ReplayArchive(speed=args.replay_speed or 60.0)
         logger.info("PowerSense console: http://%s:%d/frontend/", args.host, args.port)
     handler = partial(Handler, directory=str(PROJECT_ROOT))
     srv = ThreadingHTTPServer((args.host, args.port), handler)

@@ -23,13 +23,15 @@ GROQ_MODEL=openai/gpt-oss-120b
 ```
 `src/rootcause/llm_client.py` automatically loads `.env` at startup (without overriding already-exported shell variables).
 
-### 3. Start the Server
+### 3. Prepare the Test Replay and Start the Server
 ```powershell
+python -m src.monitor.build_replay
 python -m src.geo.serve
 ```
-* Serves the unified **PowerSense** operations console at **<http://127.0.0.1:8777/>** (redirects `/` → `/frontend/`).
-* Inside the sidebar, click **3D Grid Map** to open the embedded Sfax 3D MapLibre console (also available standalone at <http://127.0.0.1:8777/web/>).
-* Optional flags: `--port 8778`, `--dataset v5` (default follows `data/geo/manifest.json`, which is `v5`), `--replay-speed 30`.
+* Build the replay once, and rebuild after changing the v5 test splits or detector. It scores the two test splits over their shared November 25–26 window and stores the result in `data/v5/monitor_cache/test_replay.sqlite3`.
+* Open **<http://127.0.0.1:8777/>** and click **Enter console**. The console starts at November 25, 00:00 UTC and reads one recorded minute per second. All 200 meters are included in each minute, and **Replayed days** shows daily averages for the minutes played so far.
+* **3D Grid Map** follows the console's replay position, including in fullscreen. The standalone map at <http://127.0.0.1:8777/web/> has its own timeline.
+* Optional flags: `--port 8778`, `--dataset v5` (default follows `data/geo/manifest.json`), `--replay-speed 60` (data seconds per real second, also the default).
 
 ---
 
@@ -42,7 +44,7 @@ python -m src.geo.serve
 | **Hybrid Detector (`v5`)** | 25-class XGBoost + per-meter Causal EWMA monitor + temperature calibration. | `src/models/` + `models/hybrid_xgb_ewma_v5/` |
 | **Exact Explainability & Reports** | Native XGBoost TreeSHAP (`pred_contribs=True`), `option_2_decision_tree` path shifts, `ThresholdProvenance`, counterfactual margins, `SimilarCaseIndex`, and EN/FR/AR technician reports. | `src/models/explainability.py`, `technician_report.py`, `escalation_service.py` |
 | **Root-Cause Investigator** | Read-only grid tools (`V5Store`), deterministic `rule_baseline`, grounding validator, and on-click `GroqClient` with disk cache (`data/v5/llm_cache/`). | `src/rootcause/` |
-| **Live Replay & Geo Server** | `ThreadingHTTPServer` serving `/frontend/`, `/web/`, `/api/health`, `/api/report`, `/api/root_cause`, and live `DayReplay` endpoints. | `src/geo/serve.py`, `src/monitor/replay.py` |
+| **Live Replay & Geo Server** | Serves the console, map, and on-demand reports; `/api/replay/frame` reads one indexed minute of held-out test telemetry. | `src/geo/serve.py`, `src/monitor/` |
 | **Unified Frontend** | Single-page operations console (Dashboard, Real-Time Monitoring, **3D Grid Map**, Alerts, XAI Explanation, Anomaly Generator, Reports & History). | `frontend/` + `web/` |
 | **Isolated Legacy Artifacts** | Superseded v1–v4 models, historical reports, old design drafts, and `Agentic Rag/` prototype. | `archive/` |
 
@@ -81,6 +83,9 @@ python -m src.rootcause.showcase
 
 # 8. Build the Sfax 3D GeoJSON bundle for v5 (uses cached Overpass OSM data)
 python -m src.geo.build --dataset v5
+
+# 9. Prepare the held-out test replay for the console
+python -m src.monitor.build_replay
 ```
 
 ---

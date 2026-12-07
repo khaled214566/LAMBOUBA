@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from src.monitor.archive import ReplayArchive
+from src.monitor.build_replay import write_replay
 from src.monitor.replay import DayReplay, ReplayClock, predicted_episodes, severity_of
 
 DAY = pd.Timestamp("2026-11-26", tz="UTC")
@@ -92,6 +94,36 @@ def test_alerts_only_after_confirmation(replay):
     replay.mark_read(at=DAY + pd.Timedelta(minutes=20))
     assert replay.alerts(at=DAY + pd.Timedelta(minutes=20))["unread_count"] == 0
     assert replay.alerts(severity="HIGH", at=DAY + pd.Timedelta(minutes=20))["alerts"] == []
+
+
+def test_test_archive_replays_individual_minutes_without_future_alert_details(tmp_path):
+    rows = _frame()
+    rows["unseen_in_training"] = rows["meter_id"] == "M2"
+    rows.loc[rows["event_timestamp"] == DAY + pd.Timedelta(minutes=12), "label_25_confidence"] = 0.2
+    path = tmp_path / "replay.sqlite3"
+    write_replay(path, rows, _heads(), _subs())
+    archive = ReplayArchive(path)
+
+    first = archive.frame(0)
+    assert first["timestamp"] == DAY.isoformat() and first["metadata"]["interval_ms"] == 1000
+    assert set(first["meters"]) == {"M1", "M2"} and first["alerts"] == []
+    assert first["metadata"]["meters"]["M2"]["unseen_in_training"] is True
+    assert archive.frame(1)["timestamp"] == (DAY + pd.Timedelta(minutes=1)).isoformat()
+    assert archive.frame(10)["alerts"] == []  # first prediction has not confirmed
+    assert archive.reports(10)["reports"] == []
+
+    confirmed = archive.frame(11)
+    assert archive.frame(11) == confirmed  # a repeated request has no side effects
+    alert, = confirmed["alerts"]
+    assert alert["active"] and alert["end"] == confirmed["timestamp"]
+    assert alert["confidence"] == 0.9 and alert["duration_min"] == 2
+    assert archive.replay_episode("overvoltage", 11)["labels"][-1] == "00:11"
+    assert archive.frame(16)["alerts"][0]["active"] is False
+    assert archive.frame(17)["alerts"] == []
+    assert archive.reports(16)["reports"][0]["status"] == "RESOLVED"
+    assert archive.frame(59)["finished"] is True
+    with pytest.raises(KeyError):
+        archive.frame(60)
 
 
 def test_dashboard_numbers_and_substations(replay):

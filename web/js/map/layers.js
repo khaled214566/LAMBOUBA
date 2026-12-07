@@ -47,8 +47,7 @@ export function applySeverity(store, atMs) {
     const id = f.properties.meter_id;
     f.properties.severity = store.meterSeverity(id, atMs);
     f.properties.active_episodes = store.episodesAt(id, atMs).length;
-    // unseen_in_training lives in status.json, not in meters.geojson; copy it
-    // onto the feature so the style expression can read it as a real boolean.
+    // Copy the holdout flag onto the feature for the style expression.
     f.properties.unseen_in_training =
       store.meterStatus.get(id)?.unseen_in_training === true;
   }

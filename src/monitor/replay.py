@@ -1,10 +1,9 @@
 """
-v5 monitoring replay for the PowerSense console
-===============================================
-The console watches one real day of the v5 network (the operational day, which
-the detector never trained on) as if it were live. A replay clock steps
-through that day; every number the console shows is read from the v5 data and
-the v5 detector's predictions at the clock's minute:
+v5 single-day replay and shared monitoring helpers
+==================================================
+The day-based API steps through the v5 operational day on a replay clock.
+The indexed PowerSense console replay in ``src.monitor.archive`` shares
+this module's alert, report, and grid formatting. The day replay uses:
 
 * meter telemetry and the detector's per-minute verdict (processed test splits)
 * feeder heads and substations (``feeder_head.parquet``, ``substation.parquet``)
@@ -12,8 +11,8 @@ the v5 detector's predictions at the clock's minute:
   detector confirms them (2 of 5 consecutive minutes), exactly like the
   episode evaluation. Ground-truth labels are never used.
 
-Everything here is pure pandas over injected frames, so it is testable without
-the model; ``DayReplay.load()`` builds the frames from the real v5 files.
+``DayReplay`` accepts injected frames for tests. ``DayReplay.load()`` builds
+them from the v5 files when a day-based endpoint is called.
 """
 
 from __future__ import annotations
@@ -91,6 +90,7 @@ def predicted_episodes(frame: pd.DataFrame, k: int = 2, n: int = 5) -> List[Dict
                         "pred_label_25": lab,
                         "pred_label_tier1": t1,
                         "confidence": _r(np.nanmean(c), 4) if np.isfinite(c).any() else None,
+                        "confirmation_confidence": _r(conf[confirm_idx], 4),
                         "severity": severity_of(t1),
                     })
             start = i if i < len(labels) else None
@@ -101,6 +101,73 @@ def predicted_episodes(frame: pd.DataFrame, k: int = 2, n: int = 5) -> List[Dict
 def _iso(t: Any) -> str:
     ts = pd.Timestamp(t)
     return (ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")).isoformat()
+
+
+def alert_view(episode: Dict[str, Any], meter: Any, at: str, is_read: bool = False) -> Dict[str, Any]:
+    e = episode
+    active = e["end"] >= at
+    confidence = _confidence_text(e["confidence"])
+    duration = "ongoing" if active else f"{e['duration_min']} min"
+    return {
+        "id": e["id"], "severity": e["severity"], "is_read": is_read,
+        "title": f"{e['pred_label_25']} — {e['meter_id']}",
+        "description": f"{meter['feeder_id']} · {meter['substation_id']} · {e['pred_label_tier1']}"
+                       f" · confidence {confidence} · {duration}",
+        "timestamp": e["confirmed_at"][11:16], "meter_id": e["meter_id"],
+        "feeder_id": meter["feeder_id"], "substation_id": meter["substation_id"],
+        "label": e["pred_label_25"], "tier1": e["pred_label_tier1"],
+        "confidence": e["confidence"], "start": e["start"], "end": e["end"],
+        "duration_min": e["duration_min"], "active": active, "report_time": e["confirmed_at"],
+        "rc_eligible": e["pred_label_25"] in SIX_FAMILY_LABELS,
+    }
+
+
+def _confidence_text(value: Optional[float]) -> str:
+    return f"{value * 100:.1f} %" if value is not None else "—"
+
+
+def audit_row(alert: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "event_id": alert["id"], "timestamp": alert["report_time"][:16].replace("T", " "),
+        "location": f"{alert['meter_id']} · {alert['feeder_id']} · {alert['substation_id']}",
+        "parameter": alert["label"], "norm": alert["tier1"],
+        "certainty": _confidence_text(alert["confidence"]), "operator": "Detector (auto)",
+        "status": "ACTIVE" if alert["active"] else "RESOLVED",
+        "meter_id": alert["meter_id"], "report_time": alert["report_time"], "rc_eligible": alert["rc_eligible"],
+    }
+
+
+def audit_csv(rows: List[Dict[str, Any]]) -> str:
+    cols = ["event_id", "timestamp", "location", "parameter", "norm", "certainty", "operator", "status"]
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(rows)
+    return buf.getvalue()
+
+
+def grid_snapshot(heads: pd.DataFrame, subs: pd.DataFrame, substations: Dict[str, List[str]],
+                  feeder_id: str = "ALL") -> List[Dict[str, Any]]:
+    out = []
+    for sid, feeders in substations.items():
+        s = subs[subs["substation_id"] == sid]
+        fl = []
+        for f in feeders:
+            if feeder_id not in ("", "ALL", None) and f != feeder_id:
+                continue
+            h = heads[heads["feeder_id"] == f]
+            if len(h):
+                r = h.iloc[0]
+                fl.append({"feeder_id": f, "head_voltage_V": _r(r["head_voltage_V"], 1),
+                           "total_current_A": _r(r["total_current_A"], 1), "delivered_kW": _r(r["delivered_kW"], 1),
+                           "breaker_state": str(r["breaker_state"]), "tap_position": _r(r["tap_position"], 0)})
+        if feeder_id not in ("", "ALL", None) and not fl:
+            continue
+        row = s.iloc[0] if len(s) else None
+        out.append({"substation_id": sid, "mv_voltage_kV": _r(row["mv_voltage_kV"], 2) if row is not None else None,
+                    "tap_position": _r(row["tap_position"], 0) if row is not None else None,
+                    "total_kW": _r(row["total_kW"], 1) if row is not None else None, "feeders": fl})
+    return sorted(out, key=lambda x: x["substation_id"])
 
 
 def xai_view(alert: Dict[str, Any], report: Dict[str, Any], lang: str = "en") -> Dict[str, Any]:
@@ -187,19 +254,7 @@ class DayReplay:
         return eps
 
     def _alert_view(self, e: Dict[str, Any], at: pd.Timestamp) -> Dict[str, Any]:
-        m = self.meters.loc[e["meter_id"]]
-        active = e["end"] >= at.isoformat()
-        conf = f"{e['confidence'] * 100:.1f} %" if e["confidence"] is not None else "—"
-        return {
-            "id": e["id"], "severity": e["severity"], "is_read": e["id"] in self._read,
-            "title": f"{e['pred_label_25']} — {e['meter_id']}",
-            "description": f"{m['feeder_id']} · {m['substation_id']} · {e['pred_label_tier1']} · confidence {conf}"
-                           f" · {'ongoing' if active else str(e['duration_min']) + ' min'}",
-            "timestamp": e["confirmed_at"][11:16], "meter_id": e["meter_id"], "feeder_id": m["feeder_id"],
-            "substation_id": m["substation_id"], "label": e["pred_label_25"], "tier1": e["pred_label_tier1"],
-            "confidence": e["confidence"], "start": e["start"], "end": e["end"], "active": active,
-            "report_time": e["confirmed_at"], "rc_eligible": e["pred_label_25"] in SIX_FAMILY_LABELS,
-        }
+        return alert_view(e, self.meters.loc[e["meter_id"]], at.isoformat(), e["id"] in self._read)
 
     # ── endpoints ────────────────────────────────────────────────────────────
     def feeders_info(self) -> Dict[str, Any]:
@@ -241,30 +296,8 @@ class DayReplay:
         }
 
     def _grid_snapshot(self, at: pd.Timestamp, feeder_id: str = "ALL") -> List[Dict[str, Any]]:
-        heads = self.heads[self.heads["ts"] == at]
-        subs = self.subs[self.subs["ts"] == at]
-        out = []
-        for sid, feeders in self.feeders_info()["substations"].items():
-            s = subs[subs["substation_id"] == sid]
-            fl = []
-            for f in feeders:
-                if feeder_id not in ("", "ALL", None) and f != feeder_id:
-                    continue
-                h = heads[heads["feeder_id"] == f]
-                if len(h):
-                    r = h.iloc[0]
-                    fl.append({"feeder_id": f, "head_voltage_V": _r(r["head_voltage_V"], 1),
-                               "total_current_A": _r(r["total_current_A"], 1), "delivered_kW": _r(r["delivered_kW"], 1),
-                               "breaker_state": str(r["breaker_state"]), "tap_position": _r(r["tap_position"], 0)})
-            if feeder_id not in ("", "ALL", None) and not fl:
-                continue
-            row = s.iloc[0] if len(s) else None
-            out.append({"substation_id": sid,
-                        "mv_voltage_kV": _r(row["mv_voltage_kV"], 2) if row is not None else None,
-                        "tap_position": _r(row["tap_position"], 0) if row is not None else None,
-                        "total_kW": _r(row["total_kW"], 1) if row is not None else None,
-                        "feeders": fl})
-        return sorted(out, key=lambda x: x["substation_id"])
+        return grid_snapshot(self.heads[self.heads["ts"] == at], self.subs[self.subs["ts"] == at],
+                             self.feeders_info()["substations"], feeder_id)
 
     def live(self, feeder_id: str = "ALL", meter_id: Optional[str] = None, switch_meter: bool = False,
              at: Optional[pd.Timestamp] = None) -> Dict[str, Any]:
@@ -330,28 +363,10 @@ class DayReplay:
 
     def reports(self, at: Optional[pd.Timestamp] = None) -> Dict[str, Any]:
         at = self._at(at)
-        rows = []
-        for e in reversed(self._confirmed(at)):
-            m = self.meters.loc[e["meter_id"]]
-            rows.append({
-                "event_id": e["id"], "timestamp": e["confirmed_at"][:16].replace("T", " "),
-                "location": f"{e['meter_id']} · {m['feeder_id']} · {m['substation_id']}",
-                "parameter": e["pred_label_25"], "norm": e["pred_label_tier1"],
-                "certainty": f"{e['confidence'] * 100:.1f} %" if e["confidence"] is not None else "—",
-                "operator": "Detector (auto)", "status": "ACTIVE" if e["end"] >= at.isoformat() else "RESOLVED",
-                "meter_id": e["meter_id"], "report_time": e["confirmed_at"],
-                "rc_eligible": e["pred_label_25"] in SIX_FAMILY_LABELS,
-            })
-        return {"reports": rows}
+        return {"reports": [audit_row(self._alert_view(e, at)) for e in reversed(self._confirmed(at))]}
 
     def reports_csv(self, at: Optional[pd.Timestamp] = None) -> str:
-        cols = ["event_id", "timestamp", "location", "parameter", "norm", "certainty", "operator", "status"]
-        buf = io.StringIO()
-        w = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore", lineterminator="\n")
-        w.writeheader()
-        for r in self.reports(at)["reports"]:
-            w.writerow(r)
-        return buf.getvalue()
+        return audit_csv(self.reports(at)["reports"])
 
     def replay_classes(self) -> List[Dict[str, Any]]:
         counts: Dict[str, int] = {}

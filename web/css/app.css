@@ -667,6 +667,10 @@ input:checked + .tgl::after { transform: translateX(11px); background: var(--vol
 }
 
 .tl-controls { grid-row: 1 / span 2; display: flex; align-items: center; gap: 11px; }
+#app.follow-replay { --bottom-h: 52px; }
+.follow-replay #bottom { grid-template-rows: auto; }
+.follow-replay .tl-controls { grid-row: 1; }
+.follow-replay :is(.tl-play, #btn-whole-day, .timeline-body) { display: none; }
 .tl-play {
   width: 32px; height: 32px; border-radius: 50%;
   background: var(--volt-dim); border: 1px solid #2d6a97;
