@@ -12,7 +12,7 @@ Pre-trained **v5** models (`models/hybrid_xgb_ewma_v5/`), the **v5** Sfax geo bu
 
 ### 1. Install Dependencies (Python 3.11+)
 ```powershell
-pip install pandas numpy pyarrow scikit-learn scipy xgboost requests matplotlib pytest
+pip install pandas numpy pyarrow scikit-learn scipy xgboost joblib pydantic pyyaml requests matplotlib pytest
 ```
 
 ### 2. (Optional) Configure Groq API for On-Click LLM Root-Cause Investigation
@@ -39,7 +39,7 @@ python -m src.geo.serve
 
 | Layer | Role | Location |
 |---|---|---|
-| **v5 Cause-Driven Generator** | 28 hidden root causes across 6 families (`F1`–`F6`) on 2 substations × 12 feeders, 200 meters, 14 days, with ~15% decoy traps and latched cover-tamper flags. | `src/data_gen/v5/` |
+| **v5 Cause-Driven Generator** | 28 hidden root causes across 6 families (`F1`–`F6`) on 2 substations and 12 feeders, 200 meters, 14 days, with ~15% decoy traps and latched cover-tamper flags. | `src/data_gen/v5/` |
 | **Data Layer & Partitioner** | Whole-segment spatial hold-out (44 unseen meters), 50-column causal feature matrix, leak-free splits. | `src/data/` |
 | **Hybrid Detector (`v5`)** | 25-class XGBoost + per-meter Causal EWMA monitor + temperature calibration. | `src/models/` + `models/hybrid_xgb_ewma_v5/` |
 | **Exact Explainability & Reports** | Native XGBoost TreeSHAP (`pred_contribs=True`), `option_2_decision_tree` path shifts, `ThresholdProvenance`, counterfactual margins, `SimilarCaseIndex`, and EN/FR/AR technician reports. | `src/models/explainability.py`, `technician_report.py`, `escalation_service.py` |
@@ -51,7 +51,9 @@ python -m src.geo.serve
 ### Key v5 Results
 * **Detector (`models/hybrid_xgb_ewma_v5/`, whole-segment `test_spatial`):** Tier-2 macro-F1 **0.9784** (up from 0.9756 in v4), Tier-1 macro-F1 **0.9844**, `NORMAL` false-alarm rate **0.38%**. Latched cover-tamper flags raised `tamper_top_cover` and `tamper_terminal_cover` validation F1 from 87.4%–89.5% to **97.9%**.
 * **Root-Cause Rule Baseline (200-episode eval set):** **66.5% top-1** / **87.0% top-2** (vs. 17.9% random chance).
-* **Test Suite:** `281 passed` (`python -m pytest -q`).
+* **LLM showcase:** 2 of 6 events were answered by the Groq model; 4 fell back to the rule baseline (rate limit or timeout).
+* Full results and open work: [PROJECT_STATUS.md](PROJECT_STATUS.md).
+* **Test Suite:** `283 passed` (`python -m pytest -q`).
 
 ---
 
@@ -93,7 +95,7 @@ python -m src.monitor.build_replay
 ## Running Tests & Health Check
 
 ```powershell
-# Run the full test suite (281 tests)
+# Run the full test suite (283 tests)
 python -m pytest -q
 
 # Verify server health while src.geo.serve is running
@@ -123,7 +125,7 @@ TSYP 2/
 ├── reports/                # v5 evaluation reports, Groq showcase, sample EN/FR/AR reports
 ├── schemas/                # Data contract YAML schemas
 ├── docs/                   # Architecture docs & v5 root-cause design spec
-├── tests/                  # Pytest suite (281 tests)
+├── tests/                  # Pytest suite (283 tests)
 └── archive/                # Isolated legacy v1–v4 models, historical docs/reports, Agentic Rag prototype
 ```
 

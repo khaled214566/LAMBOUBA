@@ -1,5 +1,7 @@
 # EnergyMind Tunisia — Training & Testing Dataset Partitioning Architecture
 
+> **Scope:** sections 1–3 and 5 describe the **v3** splits (`data/realistic/`). The deployed detector uses the **v5** splits, described in section 6.
+
 ## 1. Executive Overview
 
 The **EnergyMind Tunisia** platform requires robust machine learning models capable of operating in production across the STEG low-voltage distribution network. In real-world smart grids:
@@ -55,7 +57,7 @@ The 10 designated held-out meters in `HELD_OUT_METERS`:
 ## 4. Dual Target Label Hierarchy Contract
 
 Every observation record provides dual classification targets:
-1. **Granular Target (`label_25`):** All 25 original ground-truth classes.
+1. **Granular Target (`label_25`):** All 25 ground-truth classes. The Tier-1 map below also lists `voltage_interruption`, which the data does not contain.
 2. **Tier-1 Macro Target (`label_tier1`):** 5 operational macro categories:
    - `NORMAL`: `normal`, `normal_export_q2`, `normal_export_q3`, `normal_capacitive_q4`.
    - `FALSIFICATION_ATTACK`: `tamper_magnetic`, `tamper_top_cover`, `tamper_terminal_cover`, `tamper_io_swap`, `tamper_phase_neutral_swap`, `tamper_multiple`, `neutral_disturbance`.
@@ -91,3 +93,18 @@ For immediate high-throughput model training, compressed Apache Parquet feature 
 ```python
 df_test_spatial = loader.load_processed_split("test_spatial")
 ```
+
+---
+
+## 6. v5 Splits (current)
+
+Built by `python -m src.data.partition_v5` from `data/v5/telemetry.parquet` (200 meters, 14 days, 4,032,000 rows). The manifest is `data/v5/splits_manifest.json`.
+
+| Partition | Meters | Observation Count |
+|---|:---:|:---:|
+| `train` | 156 | 2,246,400 |
+| `val` | 156 | 449,280 |
+| `test_temporal` | 156 | 449,280 |
+| `test_spatial` | 44 (unseen) | 887,040 |
+
+Unlike v3, the held-out meters are **whole service-cable segments** spread over both substations. Neighbouring houses share a cable, so holding out part of a segment would let the model see the same event during training. The selection is deterministic.

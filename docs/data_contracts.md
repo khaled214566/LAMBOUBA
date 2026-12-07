@@ -1,5 +1,7 @@
 # EnergyMind Tunisia — Developer Guide: Data Contracts & Schemas
 
+> **Scope:** this document describes the 7-domain relational layer built on the **v3** dataset (`data/realistic/`, 50 meters, 7 days). The detector and console now use **v5** (`data/v5/`, 200 meters, 14 days); see [PROJECT_STATUS.md](../PROJECT_STATUS.md).
+
 Welcome to the **EnergyMind Tunisia** data schema and contract system. This guide enables developers, data engineers, and ML researchers to understand, query, validate, and extend smart-grid telemetry data.
 
 ---

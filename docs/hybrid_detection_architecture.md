@@ -1,51 +1,44 @@
-# EnergyMind Tunisia — Hybrid XGBoost + Causal CUSUM Detection Architecture
+# EnergyMind Tunisia — Hybrid XGBoost + Causal EWMA Detector
 
-## 1. Overview
+The deployed detector is `models/hybrid_xgb_ewma_v5/`. Results are in [PROJECT_STATUS.md](../PROJECT_STATUS.md).
 
-The **Hybrid XGBoost + Causal CUSUM** detector combines two complementary detection mechanisms in a single pass over the EnergyMind Parquet splits:
+## 1. Components
 
-1. **`CausalCUSUM` (`src/models/cusum.py`)**: Tracks cumulative two-sided deviations per meter on 3 stationary physics residuals (`residual_voltage_V`, `residual_power_kW`, `neutral_imbalance_ratio`), scaled using `1.4826 * MAD` fitted strictly on `NORMAL` rows in `train.parquet`.
-   - **Per-channel `NaN` freeze**: Missing packets freeze only the affected channel.
-   - **`mains_power_cut == 1` reset**: Resets accumulators on grid blackouts.
-   - **Capped accumulation (`s_max = 50.0`)**: Prevents multi-hour post-fault latching.
-2. **`HybridXGBoostDetector` (`src/models/xgboost_hybrid.py`)**: Owns `CausalCUSUM` and trains a 25-class `XGBClassifier` (`multi:softprob`, `tree_method="hist"`, `enable_categorical=True`) on all Parquet features plus `is_missing_telemetry` and the 6 continuous `{c}_cusum_pos`/`{c}_cusum_neg` features.
-   - `pred_label_tier1` is selected from summed subclass probabilities (`TIER1_TARGET_MAP`).
-   - `pred_label_25` is selected as the highest-probability subclass inside `pred_label_tier1`, guaranteeing hierarchical consistency.
+1. **`CausalEWMA`** (`src/models/ewma_monitor.py`): a two-sided, per-meter EWMA over three physics residuals (`residual_voltage_V`, `residual_power_kW`, `neutral_imbalance_ratio`). It is causal: a row only sees that meter's past. The v5 parameters are `λ = 0.3`, `h = 2.5205`, `z_clip = 4.0`, with alerts raised on the power and neutral channels.
+2. **`HybridXGBoostDetector`** (`src/models/xgboost_hybrid.py`): an `XGBClassifier` (`multi:softprob`, `hist`, up to 300 rounds, depth 6, learning rate 0.08) over the Parquet features plus the monitor's outputs (50 features in v5), with temperature calibration (`T = 0.92`).
+   - `pred_label_tier1` is the group with the highest summed class probability.
+   - `pred_label_25` is the most probable class inside that group, so the two tiers always agree.
+3. **White-box escalator** (`option_2_decision_tree`): low-confidence rows are re-checked by a depth-5 decision tree. See `deployed_manifest.json` in the model folder.
 
----
-
-## 2. Running Training & Evaluation
+## 2. Training and evaluation
 
 ```powershell
-python -m src.models.train_hybrid
+python -m src.models.train_v5
 ```
 
-This command:
-1. Loads `train.parquet`, `val.parquet`, `test_temporal.parquet`, and `test_spatial.parquet` once via `NeighborhoodDataLoader.load_processed_split()`.
-2. Fits `CausalCUSUM` baselines on `train` and tunes the standalone alert threshold `h` on `val`.
-3. Trains `HybridXGBoostDetector` with tempered balanced sample weights ($w_i^{0.5}$) and early stopping on `val`.
-4. Evaluates `val`, `test_temporal`, and `test_spatial` and saves the model bundle and `eval_report.json` to `models/hybrid_xgb_cusum/`.
+This reads `data/v5/processed/`, fits the monitor on `train`, tunes on `val`, and writes the model bundle to `models/hybrid_xgb_ewma_v5/` and the results to `reports/ewma_hybrid_results_v5.json`.
 
----
+## 3. Inference
 
-## 3. Running Inference on New Telemetry
+The processed splits are not stored in git. Build them first (see "Rebuilding v5 from Scratch" in the [README](../README.md)).
 
 ```python
+import pandas as pd
 from src.data.config import MODELS_DIR
-from src.data.loader import NeighborhoodDataLoader
 from src.models.xgboost_hybrid import HybridXGBoostDetector
 
-detector = HybridXGBoostDetector.load(MODELS_DIR / "hybrid_xgb_cusum")
-df_test = NeighborhoodDataLoader().load_processed_split("test_spatial")
-
-preds = detector.predict(df_test)
+detector = HybridXGBoostDetector.load(MODELS_DIR / "hybrid_xgb_ewma_v5")
+df = pd.read_parquet("data/v5/processed/test_spatial.parquet")
+preds = detector.predict(df)
 print(preds.head())
 ```
 
----
-
-## 4. Automated Tests
+## 4. Tests
 
 ```powershell
-pytest tests/models/ -v
+python -m pytest tests/models -q
 ```
+
+## 5. Earlier variants
+
+CUSUM (`src/models/cusum.py`) and Kalman + EWMA (`src/models/kalman_ewma.py`) were earlier experiments and are not deployed.

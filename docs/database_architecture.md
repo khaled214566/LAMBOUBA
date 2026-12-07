@@ -1,5 +1,7 @@
 # EnergyMind Tunisia — Relational Database Architecture
 
+> **Scope:** this document describes the 7-domain relational layer built on the **v3** dataset (`data/realistic/`, 50 meters, 7 days). The detector and console now use **v5** (`data/v5/`, 200 meters, 14 days); see [PROJECT_STATUS.md](../PROJECT_STATUS.md).
+
 ## 1. Overview & Technology Selection
 
 The **EnergyMind Tunisia** database layer implements a local, zero-configuration, high-performance relational database powered by **SQLite (WAL Mode)**.

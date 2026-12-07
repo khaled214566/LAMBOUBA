@@ -1,5 +1,7 @@
 # MS212 Smart Meter: Parameter Reference
 
+> **Scope:** an early parameter reference written before the generator. `ms212_sample_data.csv` is not in the repository, and the column and label lists differ from the current data: see [docs/data_dictionary.md](docs/data_dictionary.md) and [PROJECT_STATUS.md](PROJECT_STATUS.md).
+
 This document explains every column in `ms212_sample_data.csv`. The data model is based on the Sagemcom MS212 single-phase smart energy meter datasheet (120-240 V, 50/60 Hz, 5(60) A, Class 1 active / Class 2 reactive, DLMS/COSEM).
 
 > **Note:** The datasheet lists categories of data, not the full register list. Instantaneous values (voltage, current, frequency) and the exact column names in the CSV are illustrative choices made for classification purposes. Exact COSEM objects and OBIS codes must be confirmed with Sagemcom (the full list is available under NDA).
