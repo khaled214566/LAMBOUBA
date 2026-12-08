@@ -1,5 +1,5 @@
 """
-Root-cause showcase: a handful of real Groq investigations
+Root-cause showcase: a handful of live LLM investigations
 ==========================================================
 Runs the LLM investigator on at most six fixed eval-set episodes (≥ 4 families,
 ≥ 2 traps, ≥ 1 cross-family trap), next to the rule baseline and the true
@@ -9,7 +9,7 @@ to end; six runs support no accuracy claim.
 
 Usage::
 
-    set GROQ_API_KEY=...            (never put the key in a file)
+    Set AGENTROUTER_API_KEY (or OPENAI_API_KEY for direct OpenAI) in the repository-root .env file.
     python -m src.rootcause.showcase [--limit N] [--allow-more]
 """
 from __future__ import annotations
@@ -73,21 +73,21 @@ def _fail(code: int, msg: str) -> None:
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--limit", type=int, default=CAP, help=f"number of Groq investigations (default {CAP})")
+    ap.add_argument("--limit", type=int, default=CAP, help=f"number of LLM investigations (default {CAP})")
     ap.add_argument("--allow-more", action="store_true", help=f"allow more than {CAP} runs")
     args = ap.parse_args(argv)
 
     if args.limit > CAP and not args.allow_more:
-        _fail(2, f"Showcase is capped at {CAP} Groq runs; pass --allow-more to exceed it.")
+        _fail(2, f"Showcase is capped at {CAP} LLM runs; pass --allow-more to exceed it.")
 
-    from src.rootcause.llm_client import GroqClient
+    from src.rootcause.llm_client import InvestigationCache, configured_clients
 
-    if not GroqClient.available():
-        _fail(3, "Set the GROQ_API_KEY environment variable to run the showcase (it is never read from a file).")
+    clients = configured_clients()
+    if not clients:
+        _fail(3, "Set AGENTROUTER_API_KEY or OPENAI_API_KEY in the repository-root .env to run the showcase.")
 
     from src.rootcause.evaluate import EVAL_SET_PATH, REPORT_JSON
     from src.rootcause.investigator import CaseContext, investigate, system_prompt
-    from src.rootcause.llm_client import InvestigationCache
     from src.rootcause.rule_baseline import rule_investigate
     from src.rootcause.store import V5Store
     from src.rootcause.tools import InvestigationTools
@@ -98,7 +98,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     rule_ids = {r["event_id"] for r in json.loads(REPORT_JSON.read_text(encoding="utf-8"))["per_entry"]}
     picked = pick_showcase(entries, k=min(args.limit, len(entries)), with_rule_answer=rule_ids)
 
-    store, client, cache = V5Store(), GroqClient(), InvestigationCache()
+    store, cache = V5Store(), InvestigationCache()
+    models = {client.provider: client.model for client in clients}
     SHOWCASE_DIR.mkdir(parents=True, exist_ok=True)
     runs: List[Dict[str, Any]] = []
     for e in picked:
@@ -106,11 +107,12 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         ctx = CaseContext(meter=e["meter"], anchor=anchor, predicted_label=e["predicted_label"],
                           report={"label": e["predicted_label"]}, lang="en", episode_key=e["episode_key"])
         t0 = time.perf_counter()
-        llm = investigate(ctx, store, client, cache=cache)
+        llm = investigate(ctx, store, clients[0], cache=cache, fallback_clients=clients[1:])
         latency = round(time.perf_counter() - t0, 2)
         rule = rule_investigate(InvestigationTools(store, e["meter"], anchor), e["predicted_label"])
         audit_name = f"{e['event_id']}.json"
-        record = cache.get(cache.key(ctx.episode_key, system_prompt(ctx), client.model)) or {}
+        model = models.get(llm.provider) if llm.provider else None
+        record = (cache.get(cache.key(ctx.episode_key, system_prompt(ctx), model, llm.provider)) or {}) if model else {}
         (SHOWCASE_DIR / audit_name).write_text(json.dumps({
             "event": e, "llm_verdict": llm.to_dict(), "rule_verdict": rule.to_dict(),
             "messages": record.get("messages"), "usage": record.get("usage"),
@@ -120,7 +122,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             "predicted_label": e["predicted_label"], "true_family": e["true_family"], "true_cause": e["true_cause"],
             "is_trap": e["is_trap"], "trap_kind": e["trap_kind"], "cross_family": e["cross_family"],
             "llm": {"cause": llm.cause, "runner_up": llm.runner_up, "suggested_family": llm.suggested_family,
-                    "confidence": llm.confidence, "source": llm.source, "validator": llm.validator},
+                     "confidence": llm.confidence, "source": llm.source, "provider": llm.provider,
+                     "model": model, "validator": llm.validator},
             "rule": {"cause": rule.cause, "runner_up": rule.runner_up, "suggested_family": rule.suggested_family},
             "tool_calls": len(llm.tool_trail), "tool_trail": [t["tool"] for t in llm.tool_trail],
             "latency_s": latency, "audit_file": audit_name,
@@ -129,7 +132,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         print(f"{e['event_id']}: true={e['true_cause']} llm={llm.cause} ({llm.source}) rule={rule.cause} "
               f"tools={run['tool_calls']} {latency}s")
     (SHOWCASE_DIR / "showcase.json").write_text(json.dumps({
-        "generated_at": datetime.now(timezone.utc).isoformat(), "model": client.model, "runs": runs,
+        "generated_at": datetime.now(timezone.utc).isoformat(), "models": models, "runs": runs,
         "note": "A demonstration of the investigation end to end; no accuracy is claimed from these runs.",
     }, indent=1, default=str), encoding="utf-8")
     print(f"Wrote {SHOWCASE_DIR / 'showcase.json'}")

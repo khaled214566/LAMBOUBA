@@ -2,9 +2,11 @@
 import json
 import threading
 import urllib.error
+import urllib.parse
 import urllib.request
 from functools import partial
 from http.server import ThreadingHTTPServer
+from types import SimpleNamespace
 
 import pytest
 
@@ -18,6 +20,8 @@ VERDICT = {"cause": "loose_terminal", "runner_up": "firmware_glitch", "confidenc
 
 
 class StubRC:
+    client = None
+
     def available(self):
         return True
 
@@ -71,14 +75,73 @@ def test_bad_request_400(base_url):
     assert _get(base_url + "/api/root_cause?meter=X&time=2026-11-26T10:00:00Z&lang=de")[0] == 400
 
 
+def test_report_includes_the_completed_investigation(base_url, monkeypatch):
+    from src.rootcause import investigator
+
+    reports = serve.ReportBackend("v5")
+    monkeypatch.setattr(reports, "available", lambda: True)
+
+    def report_dict(meter, time, lang):
+        return {"meter_id": meter, "timestamp": time, "episode_id": "case-1", "executive_note": "Test episode",
+                "technician": {"lang": lang},
+                "section_1_verdict": {"final_label_25": "device_fault", "architecture_name": "test",
+                                      "decision_mode": "confirm", "triggers": [], "baseline_b_ewma": {}},
+                "section_2_why_classified": {"whitebox_trace": []},
+                "section_3_why_thresholds": [], "section_5_counterfactual_margin": {}}
+
+    monkeypatch.setattr(reports, "report_dict", report_dict)
+    calls = []
+
+    def investigate(ctx, *args, **kwargs):
+        calls.append(ctx.lang)
+        if ctx.lang == "en":
+            verdict = dict(VERDICT, source="rule_fallback", discarded=[{"source": "surge_damage", "why": "no surge"}])
+        else:
+            verdict = dict(VERDICT, source="llm", provider="Groq", explanation="New findings")
+        return SimpleNamespace(to_dict=lambda: verdict)
+
+    monkeypatch.setattr(investigator, "investigate", investigate)
+    monkeypatch.setattr(Handler, "backend", reports)
+    store = SimpleNamespace(has_meter=lambda meter: True)
+    monkeypatch.setattr(Handler, "rc_backend", serve.RootCauseBackend(reports, store=store, client=None, cache=None))
+
+    def url(path, lang, time="2026-11-26T11:00:00+01:00", **params):
+        q = urllib.parse.urlencode(dict(meter="MS212-TN-0005", time=time, lang=lang, **params))
+        return f"{base_url}/api/{path}?{q}"
+
+    latest = url("report", "fr", root_cause="1")
+    english_investigation = url("report", "fr", investigation_lang="en")
+    assert "Cause racine probable" not in _get(latest)[1]
+    assert _get(english_investigation)[0] == 404
+
+    status, body = _get(url("root_cause", "en", time="2026-11-26T10:00:00Z"))
+    assert status == 200 and json.loads(body)["source"] == "rule_fallback"
+    status, body = _get(latest)
+    assert status == 200 and "Cause racine probable" in body and "old meter" in body
+    assert "surge_damage" in body
+
+    assert _get(url("root_cause", "fr"))[0] == 200
+    assert "New findings" in _get(latest)[1]
+    status, body = _get(english_investigation)
+    assert status == 200 and "Local fault." in body and "New findings" not in body
+    assert calls == ["en", "fr"]  # Opening a report never runs the investigator.
+
+
 def test_health_reports_llm_flag(base_url, monkeypatch):
-    monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
+    monkeypatch.delenv("AGENTROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY", "openai_x")
+    monkeypatch.setenv("GROQ_API_KEY", "groq_x")
+    monkeypatch.delenv("ROOTCAUSE_GROQ_FALLBACK", raising=False)
+    reports = SimpleNamespace(dataset="v5", available=lambda: True)
+    monkeypatch.setattr(Handler, "rc_backend", serve.RootCauseBackend(reports, store=object()))
     d = json.loads(_get(base_url + "/api/health")[1])
     assert d["root_cause"] is True and d["llm"] is True
-    monkeypatch.delenv("GROQ_API_KEY")
+    assert "openai_x" not in json.dumps(d)
+
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setattr(Handler, "rc_backend", serve.RootCauseBackend(reports, store=object()))
     d = json.loads(_get(base_url + "/api/health")[1])
     assert d["llm"] is False
-    assert "gsk_x" not in json.dumps(d)
 
 
 def test_no_root_cause_backend_is_503(base_url, monkeypatch):
@@ -105,3 +168,30 @@ def test_default_dataset_follows_the_map(tmp_path):
     (tmp_path / "manifest.json").write_text('{"dataset": {"name": "v4"}}', encoding="utf-8")
     assert serve.default_dataset(tmp_path / "manifest.json") == "v4"
     assert serve.default_dataset(tmp_path / "missing.json") == "v5"
+
+
+def test_report_translates_the_investigation_into_its_language(monkeypatch):
+    from src.rootcause.llm_client import ScriptedClient
+
+    reply = {"content": json.dumps({"explanation": "Défaut local.", "facts": ["compteur ancien"], "reasons": []})}
+    client = ScriptedClient([reply])
+    rc = serve.RootCauseBackend(SimpleNamespace(dataset="v5"), store=object(), client=client, cache=None)
+    key = ("M1", serve._utc_anchor("2026-11-26T10:00:00Z").isoformat())
+    rc._verdicts[key] = {"en": dict(VERDICT, source="llm", provider="AgentRouter", model="gpt-6.2-sol", lang="en")}
+
+    fr = rc.report_result("M1", "2026-11-26T10:00:00Z", report_lang="fr")
+    assert fr["explanation"] == "Défaut local." and fr["evidence"][0] == {"tool": "asset", "fact": "compteur ancien"}
+    assert fr["cause"] == "loose_terminal" and fr["translated_from"] == "en" and fr["lang"] == "fr"
+    assert rc.report_result("M1", "2026-11-26T10:00:00Z", report_lang="fr") == fr  # cached: one request only
+    assert rc.report_result("M1", "2026-11-26T10:00:00Z", report_lang="en")["explanation"] == "Local fault."
+    assert len(client.calls) == 1 and client.calls[0]["json_mode"]
+
+
+def test_translation_keeps_the_original_when_the_answer_does_not_fit():
+    from src.rootcause.investigator import translate_verdict
+    from src.rootcause.llm_client import ScriptedClient
+
+    v = dict(VERDICT, lang="en")
+    bad = ScriptedClient([{"content": json.dumps({"explanation": "x", "facts": [], "reasons": []})}])
+    assert translate_verdict(v, "fr", bad)["explanation"] == "Local fault."
+    assert translate_verdict(v, "fr", None)["explanation"] == "Local fault."

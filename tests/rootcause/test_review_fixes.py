@@ -10,7 +10,7 @@ from src.geo import serve
 from src.geo.serve import RootCauseBackend, UnknownMeter
 from src.rootcause import llm_client
 from src.rootcause.investigator import CaseContext, investigate
-from src.rootcause.llm_client import GroqClient, LLMUnavailable, ScriptedClient
+from src.rootcause.llm_client import OpenAIClient, LLMUnavailable, ScriptedClient
 from src.rootcause.tools import TOOL_NAMES, InvestigationTools, default_args
 
 ANCHOR = "2026-11-14T10:00:00Z"
@@ -72,12 +72,14 @@ def test_fallback_not_memoised(store, any_meter, answer_key):
     cause = answer_key[answer_key["label"] == "dropout"]["cause"].iloc[0]
     rc = RootCauseBackend(FakeReports("dropout"), store=store, client=ScriptedClient([LLMUnavailable("429")]),
                           cache=None)
-    assert rc.investigate(any_meter, ANCHOR, "en")["source"] == "rule_fallback"
+    fallback = rc.investigate(any_meter, ANCHOR, "en")
+    assert fallback["source"] == "rule_fallback"
+    assert rc.report_result(any_meter, ANCHOR) is fallback
     rc.client = ScriptedClient([_final(cause)])
     assert rc.investigate(any_meter, ANCHOR, "en")["source"] == "llm" and len(rc.client.calls) == 1
 
 
-# Important 2: other Groq failures become LLMUnavailable / rule_fallback, not 500 or 404.
+# Important 2: other OpenAI failures become LLMUnavailable / rule_fallback, not 500 or 404.
 class _Resp:
     status_code = 200
     headers = {}
@@ -87,22 +89,22 @@ class _Resp:
         raise requests.JSONDecodeError("bad", "<html>", 0)
 
 
-def test_groq_non_json_200_is_unavailable(monkeypatch):
-    monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
+def test_openai_non_json_200_is_unavailable(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "openai_x")
     monkeypatch.setattr(llm_client.requests, "post", lambda *a, **k: _Resp())
     with pytest.raises(LLMUnavailable):
-        GroqClient(model="m", max_retries=0).chat([{"role": "user", "content": "x"}])
+        OpenAIClient(model="m", max_retries=0).chat([{"role": "user", "content": "x"}])
 
 
-def test_groq_chunked_error_is_unavailable(monkeypatch):
-    monkeypatch.setenv("GROQ_API_KEY", "gsk_x")
+def test_openai_chunked_error_is_unavailable(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "openai_x")
 
     def boom(*a, **k):
         raise requests.exceptions.ChunkedEncodingError("cut")
 
     monkeypatch.setattr(llm_client.requests, "post", boom)
     with pytest.raises(LLMUnavailable):
-        GroqClient(model="m", max_retries=0).chat([{"role": "user", "content": "x"}])
+        OpenAIClient(model="m", max_retries=0).chat([{"role": "user", "content": "x"}])
 
 
 def test_malformed_tool_call_falls_back(store, any_meter):

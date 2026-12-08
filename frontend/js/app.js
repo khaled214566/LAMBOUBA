@@ -7,6 +7,7 @@ const state = {
     lang: "en",
     alertId: null,      // alert shown in the XAI view
     alert: null,        // its xai payload
+    rcResults: new Map(), // alert_id -> finished root-cause verdict (this session)
     meterId: null,      // meter followed in the monitoring view
     replay: null,
     replayTimer: null,
@@ -57,15 +58,20 @@ async function api(path, options) {
     return res.json();
 }
 
-// Report languages the backend serves; Tunisian reads the French report.
+// The backend serves English and French; the report includes a finished
+// investigation, translated if it was run in the other language.
 function backendLang() {
-    return state.lang === "tn" ? "fr" : state.lang;
+    return state.lang;
 }
 
 function reportUrl(meterId, reportTime, lang, rcEligible) {
     const q = new URLSearchParams({ meter: meterId, time: reportTime, lang });
     if (rcEligible) q.set("root_cause", "1");
     return `${API_BASE}/api/report?${q}`;
+}
+
+function cssVar(name) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
 function severityStyle(severity) {
@@ -76,11 +82,10 @@ function severityStyle(severity) {
 
 // ---------- dashboard ----------
 function loadFeeders(feeders) {
-    [["monitoringFeederSelect", "All Feeders"], ["dashboardFeederSelect", "All Neighborhoods (All Feeders)"]]
-        .forEach(([selId, allLabel]) => {
-            const sel = $(selId);
-            sel.replaceChildren(new Option(allLabel, "ALL"), ...feeders.map((f) => new Option(f, f)));
-        });
+    ["monitoringFeederSelect", "dashboardFeederSelect"].forEach((selId) => {
+        const sel = $(selId);
+        sel.replaceChildren(new Option(t("allFeeders"), "ALL"), ...feeders.map((f) => new Option(f, f)));
+    });
 }
 
 function renderDashboard() {
@@ -95,13 +100,13 @@ function renderDashboard() {
     setText("kpiAvgVoltageVal", fmt(data.avg_voltage_v, "V"));
     setText("kpiActiveAlerts", active.length);
     setText("kpiActiveMetersVal", `${data.active_meters} / ${data.total_meters}`);
-    setText("kpiSolarExportVal", `Export : ${replay.exportKwh[feederId].toFixed(1)} kWh`);
+    setText("kpiSolarExportVal", `${t("solarExport")} ${replay.exportKwh[feederId].toFixed(1)} kWh`);
 
     const vStatus = $("kpiVoltageStatus");
     const ok = data.avg_voltage_v >= 207 && data.avg_voltage_v <= 253;
-    vStatus.textContent = data.avg_voltage_v === null ? "—" : ok ? "✓ EN 50160 (207–253 V)" : "⚠ 207–253 V";
-    vStatus.className = `kpi-trend ${data.avg_voltage_v === null ? "" : ok ? "positive" : "negative"}`;
-    setText("dashboardLiveClock", `${allFeeders ? t("allFeeders") : feederId} • ${recordedTime(timestamp)}`);
+    vStatus.textContent = data.avg_voltage_v === null ? "—" : ok ? t("voltInRange") : t("voltOutOfRange");
+    vStatus.className = `kpi-trend ${data.avg_voltage_v === null || ok ? "" : "negative"}`;
+    setText("dashboardLiveClock", `${allFeeders ? t("allFeeders") : feederId}, ${recordedTime(timestamp)}`);
 
     if (consumptionChartInstance) {
         const daily = $("consumptionFilter").value === "daily";
@@ -117,7 +122,7 @@ function renderDashboard() {
 }
 
 function renderModelScore(f1) {
-    setText("modelF1Display", `Macro-F1 : ${f1 ?? "--"}%`);
+    setText("modelF1Display", `Macro-F1 ${f1 ?? "--"}%`);
     if (gaugeChartInstance) {
         gaugeChartInstance.data.datasets[0].data = [f1 ?? 0, 100 - (f1 ?? 0)];
         gaugeChartInstance.update("none");
@@ -183,7 +188,7 @@ function renderAlerts() {
                 </div>
                 <div class="alert-timing">
                     <span class="time-text">${esc(recordedTime(a.report_time))}</span>
-                    <span class="tag-pill ${st.color}">${esc(a.active ? a.severity : "RESOLVED")}</span>
+                    <span class="tag-pill ${a.active ? st.color : "muted"}">${esc(a.active ? a.severity : t("resolved"))}</span>
                 </div>
             </div>`;
     }).join("");
@@ -198,7 +203,7 @@ async function loadXaiFromApi(alertId = state.alertId) {
     const currentRequest = () => state.replay === replay && state.lang === lang && state.alertId === alertId;
     if (state.alert?.alert_id !== alertId) {
         clearXai();
-        $("rootCauseResult").innerHTML = "";
+        $("rootCauseResult").replaceChildren();
     }
     if (!replay.alerts.size) return;
 
@@ -223,8 +228,10 @@ async function loadXaiFromApi(alertId = state.alertId) {
                 </div>
                 <div class="progress-bar-bg"><div class="progress-bar-fill ${f.direction === "against" ? "against" : ""}" style="width: ${Math.min(100, Math.abs(Number(f.impact_pct) || 0))}%;"></div></div>
             </div>`).join("");
-        $("xaiActions").innerHTML = data.actions.map((a) => `
-            <li><i data-lucide="check" class="check-icon"></i> <span>${esc(a)}</span></li>`).join("");
+        $("xaiActions").innerHTML = data.actions.map((a) => `<li>${esc(a)}</li>`).join("");
+        const done = state.rcResults.get(data.alert_id);
+        if (done) renderRootCause(done);
+        else $("rootCauseResult").replaceChildren();
         setReportLinks(data);
         lucide.createIcons();
     } catch (err) {
@@ -243,21 +250,52 @@ function clearXai() {
     setReportLinks(null);
 }
 
+// Field reports open once there is something final to report: after the
+// investigation for eligible alerts, straight away for the others.
 function setReportLinks(alert) {
-    [["reportLinkEn", "en"], ["reportLinkFr", "fr"], ["reportLinkAr", "ar"]].forEach(([id, lang]) => {
+    const investigated = Boolean(alert && state.rcResults.has(alert.alert_id));
+    const ready = Boolean(alert && (!alert.rc_eligible || investigated));
+    [["reportLinkEn", "en"], ["reportLinkFr", "fr"]].forEach(([id, lang]) => {
         const a = $(id);
-        if (!a) return;
-        if (alert) {
-            a.href = reportUrl(alert.meter_id, alert.report_time, lang, alert.rc_eligible);
+        if (ready) {
+            a.href = reportUrl(alert.meter_id, alert.report_time, lang, investigated);
             a.classList.remove("disabled");
+            a.removeAttribute("aria-disabled");
         } else {
             a.removeAttribute("href");
             a.classList.add("disabled");
+            a.setAttribute("aria-disabled", "true");
         }
     });
+    setText("reportLinksNote", !alert ? "" : !alert.rc_eligible ? t("reportsNoRc")
+        : investigated ? t("reportsReady") : t("reportsLocked"));
+    $("reportLinks").classList.toggle("hidden", !alert);
     const btn = $("btnRootCause");
-    if (btn) btn.disabled = !(alert && alert.rc_eligible);
-    if (btn) btn.title = alert && !alert.rc_eligible ? t("rcNotEligible") : "";
+    btn.disabled = !(alert && alert.rc_eligible);
+    btn.title = alert && !alert.rc_eligible ? t("rcNotEligible") : "";
+}
+
+function rcSourceText(v) {
+    if (v.source === "llm") {
+        const who = [v.provider, v.model].filter(Boolean).join(" · ");
+        return who ? `${t("rcAiSource")} (${who})` : t("rcAiSource");
+    }
+    return v.source === "rule_fallback" ? t("rcFallbackSource") : t("rcRuleSource");
+}
+
+function renderRootCause(v) {
+    const conf = Math.round((Number(v.confidence) || 0) * 100);
+    const evidence = (v.evidence || []).filter((e) => e.fact);
+    $("rootCauseResult").innerHTML = `
+        <div class="rc-verdict">
+            <p class="rc-cause">${esc(v.cause_description || v.cause)}</p>
+            <p class="rc-meta"><span class="num">${conf}%</span> ${esc(t("rcConfidence"))}
+                <span class="rc-source ${v.source === "llm" ? "is-ai" : ""}">${esc(rcSourceText(v))}</span></p>
+        </div>
+        ${v.explanation ? `<p class="rc-explanation">${esc(v.explanation)}</p>` : ""}
+        ${v.runner_up ? `<p class="rc-runner"><span>${esc(t("rcRunnerUp"))}</span> ${esc(v.runner_up_description || v.runner_up)}</p>` : ""}
+        ${evidence.length ? `<details class="rc-evidence"><summary>${esc(t("rcEvidence"))} (${evidence.length})</summary><ul>${evidence.map((e) =>
+            `<li><code>${esc(e.tool)}</code> ${esc(e.fact)}</li>`).join("")}</ul></details>` : ""}`;
 }
 
 async function runRootCause() {
@@ -265,7 +303,7 @@ async function runRootCause() {
     const box = $("rootCauseResult");
     if (!a || !box) return;
     if (!a.rc_eligible) {
-        box.innerHTML = `<p class="text-muted">${esc(t("rcNotEligible"))}</p>`;
+        box.innerHTML = `<p class="rc-status">${esc(t("rcNotEligible"))}</p>`;
         return;
     }
     const replay = state.replay;
@@ -273,21 +311,17 @@ async function runRootCause() {
     const currentRequest = () => state.replay === replay && state.alert?.alert_id === a.alert_id && backendLang() === lang;
     const btn = $("btnRootCause");
     btn.disabled = true;
-    box.innerHTML = `<p class="text-muted">${esc(t("rcRunning"))}</p>`;
+    box.innerHTML = `<p class="rc-status is-running">${esc(t("rcRunning"))}</p>`;
     try {
         const q = new URLSearchParams({ meter: a.meter_id, time: a.report_time, lang });
         const v = await api(`/api/root_cause?${q}`);
+        if (state.replay !== replay) return;
+        state.rcResults.set(a.alert_id, v);
         if (!currentRequest()) return;
-        const conf = Math.round((Number(v.confidence) || 0) * 100);
-        box.innerHTML = `
-            <h4>${esc(v.cause_description || v.cause)} <span class="tag-pill blue">${conf}%</span>
-                <span class="tag-pill ${v.source === "llm" ? "green" : "orange"}">${esc(v.source)}</span></h4>
-            <p>${esc(v.explanation)}</p>
-            ${v.runner_up ? `<p class="text-muted">Runner-up: ${esc(v.runner_up_description || v.runner_up)}</p>` : ""}
-            ${(v.evidence || []).length ? `<ul class="rc-evidence">${v.evidence.map((e) =>
-                `<li>${esc(Object.values(e).join(" — "))}</li>`).join("")}</ul>` : ""}`;
+        renderRootCause(v);
+        setReportLinks(a);
     } catch (err) {
-        if (currentRequest()) box.innerHTML = `<p class="text-red">${esc(err.message)}</p>`;
+        if (currentRequest()) box.innerHTML = `<p class="rc-status text-red">${esc(err.message)}</p>`;
     } finally {
         if (currentRequest()) btn.disabled = false;
     }
@@ -320,8 +354,8 @@ async function loadReportsFromApi() {
                 <td class="font-mono text-blue">${esc(r.certainty)}</td>
                 <td>${esc(r.operator)}</td>
                 <td><span class="${r.status === "RESOLVED" ? "scada-badge-resolved" : "scada-badge-warning"}">${esc(r.status)}</span></td>
-                <td><a class="btn-link" target="_blank" rel="noopener"
-                       href="${esc(reportUrl(r.meter_id, r.report_time, backendLang(), r.rc_eligible))}">${esc(t("thReport"))}</a></td>
+                <td class="report-cell">${["en", "fr"].map((lang) => `<a class="btn-link" target="_blank" rel="noopener"
+                       href="${esc(reportUrl(r.meter_id, r.report_time, lang, r.rc_eligible))}">${lang.toUpperCase()}</a>`).join("")}</td>
             </tr>`).join("");
         download.disabled = false;
     } catch (err) {
@@ -347,18 +381,18 @@ function renderTelemetry(switchMeter = false) {
 
     const m = meters[meterId];
     const d = replay.current.meters[meterId];
-    setText("liveClockDisplay", `${meterId} • ${m.feeder_id} • ${m.substation_id} | ${recordedTime(replay.current.timestamp)}`);
+    setText("liveClockDisplay", `${meterId}, ${m.feeder_id}, ${m.substation_id}, ${recordedTime(replay.current.timestamp)}`);
     setText("liveValVolt", fmt(d.voltage_V, "V"));
     setText("liveValCurr", fmt(d.neutral_current_A, "A"));
     setText("liveValFreq", fmt(d.frequency_Hz, "Hz"));
     setText("liveValPower", fmt(d.active_power_kW, "kW"));
-    setText("liveBreakerState", `Breaker : ${d.breaker_state ?? "--"}`);
+    setText("liveBreakerState", `${t("breaker")} ${d.breaker_state ?? "--"}`);
 
     const p = d.prediction;
     const color = p.severity === "OK" ? "green" : severityStyle(p.severity).color;
     const conf = p.confidence === null ? "--" : `${Math.round(p.confidence * 100)}%`;
     $("livePrediction").innerHTML = `<span class="tag-pill ${color}">${esc(p.severity)}</span>
-        <span>Detector v5: <strong>${esc(p.label)}</strong> (${esc(p.tier1)}, ${esc(conf)})</span>`;
+        <span>${esc(t("detector"))}: <strong>${esc(p.label)}</strong> (${esc(p.tier1)}, ${esc(conf)})</span>`;
 
     if (voltageTrendChartInstance) {
         voltageTrendChartInstance.data.labels = replay.recent.map((frame) => frame.timestamp.slice(11, 16));
@@ -400,11 +434,11 @@ async function replayEpisode() {
             anomalySimChartInstance.data.labels = ep.labels;
             anomalySimChartInstance.data.datasets[0].data = ep.normal_series;
             anomalySimChartInstance.data.datasets[1].data = ep.anomaly_series;
-            anomalySimChartInstance.options.scales.y.title = { display: true, text: ep.signal, color: "#8a99b5" };
+            anomalySimChartInstance.options.scales.y.title = { display: true, text: ep.signal, color: cssVar("--text-muted") };
             anomalySimChartInstance.update();
         }
-        setText("simEpisodeInfo", `${ep.episode_index}/${ep.episode_count} • ${ep.meter_id} • ${ep.feeder_id} • ${ep.start} → ${ep.end}`);
-        setText("anomalyFeedbackMsg", `Detector v5: ${ep.verdict} (${ep.confidence}%) — open the explanation`);
+        setText("simEpisodeInfo", `${ep.episode_index} / ${ep.episode_count}\n${ep.meter_id}, ${ep.feeder_id}\n${ep.start} to ${ep.end}`);
+        setText("anomalyFeedbackMsg", `${t("detector")}: ${ep.verdict} (${ep.confidence}%). ${t("openAnalysis")}`);
         banner.dataset.alertId = ep.alert_id;
         banner.classList.remove("hidden");
     } catch (err) {
@@ -422,8 +456,12 @@ async function replayEpisode() {
 function applyTheme(theme) {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("powersense_theme", theme);
-    const gridColor = theme === "light" ? "#e2e8f0" : "#162347";
-    const tickColor = theme === "light" ? "#64748b" : "#8a99b5";
+    const gridColor = cssVar("--chart-grid");
+    const tickColor = cssVar("--chart-tick");
+    if (gaugeChartInstance) {
+        gaugeChartInstance.data.datasets[0].backgroundColor = [cssVar("--accent"), gridColor];
+        gaugeChartInstance.update();
+    }
     [consumptionChartInstance, voltageTrendChartInstance, anomalySimChartInstance].forEach((chart) => {
         if (!chart) return;
         chart.options.scales.x.grid.color = gridColor;
@@ -437,12 +475,10 @@ function applyTheme(theme) {
 function applyLanguage(lang) {
     state.lang = i18nDictionary[lang] ? lang : "en";
     localStorage.setItem("powersense_lang", state.lang);
-    document.documentElement.setAttribute("dir", state.lang === "ar" ? "rtl" : "ltr");
     document.documentElement.setAttribute("lang", state.lang);
     document.querySelectorAll("[data-i18n]").forEach((el) => {
         el.textContent = t(el.getAttribute("data-i18n"));
     });
-    $("topSearchInput")?.setAttribute("placeholder", t("searchPlaceholder"));
     document.querySelectorAll(".app-lang-selector").forEach((sel) => { sel.value = state.lang; });
 }
 
@@ -453,6 +489,7 @@ function onLanguageChange(lang) {
     if (isActive("dashboard")) renderDashboard();
     if (isActive("alerts")) renderAlerts();
     if (isActive("xai")) loadXaiFromApi();
+    else if (state.alert) setReportLinks(state.alert);
     if (isActive("reports")) loadReportsFromApi();
 }
 
@@ -579,6 +616,7 @@ async function enterConsole() {
     state.meterId = null;
     state.alertId = null;
     state.reportSeq = null;
+    state.rcResults = new Map();
     clearXai();
     $("rootCauseResult").replaceChildren();
     $("anomalySuccessBanner").classList.add("hidden");
@@ -683,27 +721,29 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function initAllCharts() {
-    const isLight = document.documentElement.getAttribute("data-theme") === "light";
-    const gridColor = isLight ? "#e2e8f0" : "#162347";
-    const tickColor = isLight ? "#64748b" : "#8a99b5";
+    const gridColor = cssVar("--chart-grid");
+    const tickColor = cssVar("--chart-tick");
+    const accent = cssVar("--accent");
+    const alarm = cssVar("--red-status");
+    const neutral = cssVar("--text-muted");
+    const font = { family: "'IBM Plex Mono', monospace", size: 11 };
     const axes = (y) => ({
-        x: { grid: { color: gridColor }, ticks: { color: tickColor } },
-        y: { grid: { color: gridColor }, ticks: { color: tickColor }, ...y },
+        x: { grid: { color: gridColor, drawTicks: false }, border: { display: false }, ticks: { color: tickColor, font, maxTicksLimit: 8 } },
+        y: { grid: { color: gridColor, drawTicks: false }, border: { display: false }, ticks: { color: tickColor, font }, ...y },
     });
-    const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } };
+    const base = {
+        responsive: true, maintainAspectRatio: false, animation: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false } },
+    };
+    const line = (color, extra) => ({ data: [], borderColor: color, borderWidth: 1.75, tension: 0.2,
+                                      pointRadius: 0, pointHoverRadius: 3, ...extra });
 
     const ctxConsumption = $("consumptionChart")?.getContext("2d");
     if (ctxConsumption && !consumptionChartInstance) {
-        const grad = ctxConsumption.createLinearGradient(0, 0, 0, 200);
-        grad.addColorStop(0, "rgba(0, 163, 255, 0.45)");
-        grad.addColorStop(1, "rgba(0, 163, 255, 0.0)");
         consumptionChartInstance = new Chart(ctxConsumption, {
             type: "line",
-            data: { labels: [], datasets: [{
-                label: "Neighborhood Load (kW)", data: [], borderColor: "#00a3ff", backgroundColor: grad,
-                borderWidth: 2.5, fill: true, tension: 0.4,
-                pointBackgroundColor: "#ffffff", pointBorderColor: "#00a3ff", pointRadius: 4,
-            }] },
+            data: { labels: [], datasets: [line(accent, { label: "Load (kW)" })] },
             options: { ...base, scales: axes({ beginAtZero: true }) },
         });
     }
@@ -713,10 +753,11 @@ function initAllCharts() {
         gaugeChartInstance = new Chart(ctxGauge, {
             type: "doughnut",
             data: { datasets: [{
-                data: [0, 100], backgroundColor: ["#10b981", isLight ? "#e2e8f0" : "#142347"],
+                data: [0, 100], backgroundColor: [accent, gridColor],
                 borderWidth: 0, circumference: 180, rotation: 270,
             }] },
-            options: { responsive: true, maintainAspectRatio: false, cutout: "80%", plugins: { tooltip: { enabled: false } } },
+            options: { responsive: true, maintainAspectRatio: false, cutout: "84%", animation: false,
+                       plugins: { tooltip: { enabled: false } } },
         });
     }
 
@@ -725,9 +766,7 @@ function initAllCharts() {
     if (ctxVolt && !voltageTrendChartInstance) {
         voltageTrendChartInstance = new Chart(ctxVolt, {
             type: "line",
-            data: { labels: [], datasets: [{
-                label: "Voltage (V)", data: [], borderColor: "#00a3ff", borderWidth: 2, tension: 0.3, pointRadius: 2,
-            }] },
+            data: { labels: [], datasets: [line(accent, { label: "Voltage (V)" })] },
             options: { ...base, scales: axes({ grace: "5%" }) },
         });
     }
@@ -737,10 +776,8 @@ function initAllCharts() {
         anomalySimChartInstance = new Chart(ctxSim, {
             type: "line",
             data: { labels: [], datasets: [
-                { label: "Feeder median", data: [], borderColor: "#1e6bff", pointBackgroundColor: "#1e6bff",
-                  pointRadius: 2, borderWidth: 2, tension: 0.3 },
-                { label: "Meter under alert", data: [], borderColor: "#ef4444", pointBackgroundColor: "#ef4444",
-                  pointRadius: 2, borderWidth: 2, borderDash: [4, 4], tension: 0.3 },
+                line(neutral, { label: "Feeder median" }),
+                line(alarm, { label: "Meter under alert", borderWidth: 2 }),
             ] },
             options: { ...base, scales: axes({ grace: "5%" }) },
         });

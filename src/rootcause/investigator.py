@@ -5,9 +5,10 @@ The model gets the detector's class, the candidate causes for that class's
 family (shuffled per case, plus ``family_looks_wrong``) and the read-only
 tools. It may call up to ``budget`` tools, then must answer in JSON. The
 answer is checked (candidates, structure, every number grounded in a tool
-output); one retry names the problems. Anything else — no key, network,
-quota, a second bad answer — falls back to the rule baseline, which is never
-cached. Successful LLM verdicts are cached with the full message log.
+output); one retry names the problems. If a provider fails, the next
+configured provider starts a fresh investigation. When no provider can
+answer or the answer fails validation, the rule baseline answers instead.
+Successful LLM verdicts are cached with the full message log.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Sequence
 
 import pandas as pd
 
@@ -25,7 +26,7 @@ from src.data_gen.v5.causes import FAMILY_NAMES, LABEL_FAMILY
 from src.rootcause.llm_client import InvestigationCache, LLMClient, LLMUnavailable
 from src.rootcause.rule_baseline import rule_investigate
 from src.rootcause.store import V5Store
-from src.rootcause.tools import TOOL_SCHEMAS, InvestigationTools
+from src.rootcause.tools import TOOL_NAMES, TOOL_SCHEMAS, InvestigationTools, default_args
 from src.rootcause.validate import check_verdict
 from src.rootcause.verdict import Verdict, candidate_list
 
@@ -128,6 +129,45 @@ def _run_tool(tools: InvestigationTools, tc: dict) -> Dict[str, Any]:
     return tools.call(name, args)
 
 
+def _collect_batch(messages: List[dict], tools: InvestigationTools, chat: Callable[..., dict], limit: int) -> None:
+    """Select and run several reads in one turn to avoid resending tool schemas and history."""
+    functions = [t["function"] for t in TOOL_SCHEMAS]
+    options = ", ".join(f"{f['name']}({', '.join(f['parameters']['properties'])})" for f in functions)
+    item = {"type": "object", "properties": {
+        "name": {"type": "string", "enum": sorted(TOOL_NAMES)},
+        "args": {"type": "object", "description": "Optional argument overrides for this case."},
+    }, "required": ["name"]}
+    schema = {"type": "function", "function": {
+        "name": "collect_evidence",
+        "description": f"Read focused evidence for this case in one batch. Reads: {options}.",
+        "parameters": {"type": "object", "properties": {
+            "calls": {"type": "array", "items": item, "minItems": 1, "maxItems": limit},
+        }, "required": ["calls"]},
+    }}
+    messages[-1]["content"] += (f"\nFirst call collect_evidence once with up to {limit} focused reads that can "
+                                "distinguish the most likely causes. You will get all results before answering.")
+    msg = chat(tools=[schema], tool_choice="required")
+    calls = msg.get("tool_calls") or []
+    if len(calls) != 1 or calls[0]["function"]["name"] != "collect_evidence":
+        raise LLMUnavailable("The model did not return an evidence batch")
+    call = calls[0]
+    reads = json.loads(call["function"]["arguments"]).get("calls")
+    if not isinstance(reads, list):
+        raise LLMUnavailable("The model returned an invalid evidence batch")
+    results = []
+    for read in reads[:limit]:
+        if not isinstance(read, dict):
+            continue
+        name, overrides = read.get("name"), read.get("args", {})
+        if isinstance(name, str) and name in TOOL_NAMES and isinstance(overrides, dict):
+            out = tools.call(name, {**default_args(name, tools), **overrides})
+            results.append({"tool": name, "output": out})
+    if not results:
+        raise LLMUnavailable("The model returned no usable evidence reads")
+    messages.extend([_clean_assistant(msg), {"role": "tool", "tool_call_id": call["id"],
+                     "content": json.dumps(results, default=str, separators=(",", ":"))}])
+
+
 def _fallback(ctx: CaseContext, store: V5Store, problems: List[str], note: str, t0: float) -> Verdict:
     v = rule_investigate(InvestigationTools(store, ctx.meter, ctx.anchor, ctx.report), ctx.predicted_label)
     v.source = "rule_fallback"
@@ -142,20 +182,44 @@ class _Deadline(Exception):
 
 def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
                 cache: Optional[InvestigationCache] = None, budget: int = 8,
-                deadline_s: float = 90.0) -> Verdict:
+                deadline_s: float = 90.0, *, fallback_clients: Sequence[LLMClient] = ()) -> Verdict:
     if ctx.predicted_label not in LABEL_FAMILY:
         raise ValueError(OUT_OF_SCOPE)
     t0 = time.perf_counter()
-    if client is None:
+    clients = [c for c in (client, *fallback_clients) if c is not None]
+    if not clients:
         return rule_investigate(InvestigationTools(store, ctx.meter, ctx.anchor, ctx.report), ctx.predicted_label)
 
     prompt = system_prompt(ctx)
-    key = cache.key(ctx.episode_key, prompt, client.model) if cache is not None else None
+    keys = [(cache.key(ctx.episode_key, prompt, c.model, getattr(c, "provider", None)) if cache is not None else None)
+            for c in clients]
+    # A cached answer from either provider should avoid a new request, even
+    # when the previous investigation had to fail over to the second provider.
     if cache is not None:
-        hit = cache.get(key)
-        if hit and "verdict" in hit:
-            return Verdict.from_dict(hit["verdict"])
+        for key in keys:
+            hit = cache.get(key) if key is not None else None
+            if hit and "verdict" in hit:
+                v = Verdict.from_dict(hit["verdict"])
+                v.model = v.model or hit.get("model")  # answers cached before the model was recorded
+                return v
 
+    problems: List[str] = []
+    for candidate, key in zip(clients, keys):
+        try:
+            return _investigate_llm(ctx, store, candidate, prompt, cache, key, budget, deadline_s, t0)
+        except LLMUnavailable as exc:
+            logger.warning("LLM request failed (%s): %s", getattr(candidate, "name", candidate.model), exc)
+            problems.append(str(exc))
+        except _Deadline:
+            logger.warning("LLM investigation exceeded %.0f s, using rule baseline", deadline_s)
+            problems.append(f"no answer within {deadline_s:.0f} s")
+            return _fallback(ctx, store, problems, "LLM unavailable (deadline exceeded)", t0)
+    return _fallback(ctx, store, problems, "LLM unavailable", t0)
+
+
+def _investigate_llm(ctx: CaseContext, store: V5Store, client: LLMClient, prompt: str,
+                     cache: Optional[InvestigationCache], key: Optional[str], budget: int,
+                     deadline_s: float, t0: float) -> Verdict:
     family = LABEL_FAMILY[ctx.predicted_label]
     cand_ids = [c["id"] for c in candidate_list(family, seed=_seed(ctx.episode_key))]
     tools = InvestigationTools(store, ctx.meter, ctx.anchor, ctx.report)
@@ -173,30 +237,39 @@ def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
             raise LLMUnavailable("the LLM returned no message")
         return msg
 
-    # JSON mode is not combined with tools (providers may reject the pair); the parser
-    # below accepts a JSON object wrapped in prose or a code fence.
-    final_kw = {"tools": TOOL_SCHEMAS, "tool_choice": "none"}
+    # Groq's token-per-minute limit makes repeated evidence turns costly. Ask
+    # for one focused batch, then send the results without any tool schemas.
+    batch = getattr(client, "batch_evidence", False)
+    final_kw = {"json_mode": True} if batch else {"tools": TOOL_SCHEMAS, "tool_choice": "none"}
 
     try:
         answer: Optional[dict] = None
-        executed = 0
-        while executed < budget:
-            msg = chat(tools=TOOL_SCHEMAS, tool_choice="auto")
-            calls = msg.get("tool_calls") or []
-            messages.append(_clean_assistant(msg))
-            if not calls:
-                answer = msg
-                break
-            for tc in calls:
-                if executed >= budget:
-                    out: Dict[str, Any] = {"error": "tool budget exhausted"}
-                else:
-                    out = _run_tool(tools, tc)
-                    executed += 1
-                messages.append({"role": "tool", "tool_call_id": tc.get("id"),
-                                 "content": json.dumps(out, default=str)})
+        if batch:
+            if budget > 0:
+                _collect_batch(messages, tools, chat, min(budget, 4))
+            instruction = ("Use the collected evidence and return the verdict JSON now. Cite exact tool values "
+                           "when using numbers; otherwise describe the evidence qualitatively. "
+                           "Put your confidence only in the confidence field.")
+        else:
+            executed = 0
+            while executed < budget:
+                msg = chat(tools=TOOL_SCHEMAS, tool_choice="auto")
+                calls = msg.get("tool_calls") or []
+                messages.append(_clean_assistant(msg))
+                if not calls:
+                    answer = msg
+                    break
+                for tc in calls:
+                    if executed >= budget:
+                        out: Dict[str, Any] = {"error": "tool budget exhausted"}
+                    else:
+                        out = _run_tool(tools, tc)
+                        executed += 1
+                    messages.append({"role": "tool", "tool_call_id": tc.get("id"),
+                                     "content": json.dumps(out, default=str)})
+            instruction = "The tool budget is used up. Answer now with the JSON object."
         if answer is None:
-            messages.append({"role": "user", "content": "The tool budget is used up. Answer now with the JSON object."})
+            messages.append({"role": "user", "content": instruction})
             answer = chat(**final_kw)
             messages.append(_clean_assistant(answer))
 
@@ -212,13 +285,8 @@ def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
             raw = _parse_json(answer.get("content"))
             problems = ["the answer is not a JSON object"] if raw is None else check_verdict(raw, cand_ids, outputs())
         if problems:
+            logger.warning("%s answer failed validation: %s", getattr(client, "provider", client.model), problems)
             return _fallback(ctx, store, problems, "LLM answer failed validation", t0)
-    except LLMUnavailable as exc:
-        logger.warning("LLM unavailable, using rule baseline: %s", exc)
-        return _fallback(ctx, store, [str(exc)], "LLM unavailable", t0)
-    except _Deadline:
-        logger.warning("LLM investigation exceeded %.0f s, using rule baseline", deadline_s)
-        return _fallback(ctx, store, [f"no answer within {deadline_s:.0f} s"], "LLM unavailable (deadline exceeded)", t0)
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         logger.warning("Malformed LLM reply, using rule baseline: %s", type(exc).__name__)
         return _fallback(ctx, store, [f"malformed LLM reply ({type(exc).__name__})"], "LLM unavailable", t0)
@@ -232,8 +300,51 @@ def investigate(ctx: CaseContext, store: V5Store, client: Optional[LLMClient],
         explanation=str(raw.get("explanation", "")), source="llm", tool_trail=list(tools.trail),
         validator={"ok": True, "problems": [], "retried": retried},
         latency_s=round(time.perf_counter() - t0, 3),
+        provider=getattr(client, "provider", None),
+        model=getattr(client, "model", None),
     )
-    if cache is not None:
+    if cache is not None and key is not None:
         cache.put(key, {"verdict": v.to_dict(), "model": client.model, "messages": messages,
                         "usage": getattr(client, "last_usage", {})})
     return v
+
+
+def translate_verdict(verdict: Dict[str, Any], lang: str, client: Any) -> Dict[str, Any]:
+    """The same verdict with its free text (explanation, evidence facts, discard reasons) in ``lang``.
+
+    One chat request, no tools. Ids, numbers and the verdict itself never change; when the model
+    is unavailable or its answer does not fit, the original text is kept.
+    """
+    out = dict(verdict, lang=lang)
+    clients = [c for c in (client if isinstance(client, (list, tuple)) else [client]) if c is not None]
+    if not clients:
+        return out
+    evidence = [dict(e) for e in verdict.get("evidence") or []]
+    discarded = [dict(d) for d in verdict.get("discarded") or []]
+    payload = {"explanation": verdict.get("explanation") or "",
+               "facts": [str(e.get("fact", "")) for e in evidence],
+               "reasons": [str(d.get("why", "")) for d in discarded]}
+    messages = [
+        {"role": "system", "content": (
+            f"Translate the string values of this JSON object into {LANG_NAMES.get(lang, 'English')}. "
+            "Keep every number, unit, identifier and code (anything in snake_case or upper case) exactly as written. "
+            "Keep the same keys and the same number of list items. Answer with the JSON object only.")},
+        {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
+    ]
+    raw = None
+    for c in clients:  # next provider or key when one fails
+        try:
+            raw = _parse_json(c.chat(messages, json_mode=True).get("content"))
+            break
+        except (LLMUnavailable, AttributeError, TypeError) as exc:
+            logger.warning("Verdict translation failed: %s", exc)
+    if (not isinstance(raw, dict) or not isinstance(raw.get("explanation"), str)
+            or not isinstance(raw.get("facts"), list) or len(raw["facts"]) != len(evidence)
+            or not isinstance(raw.get("reasons"), list) or len(raw["reasons"]) != len(discarded)):
+        logger.warning("Verdict translation did not keep the structure; keeping the original text")
+        return out
+    out["explanation"] = raw["explanation"]
+    out["evidence"] = [dict(e, fact=str(f)) for e, f in zip(evidence, raw["facts"])]
+    out["discarded"] = [dict(d, why=str(w)) for d, w in zip(discarded, raw["reasons"])]
+    out["translated_from"] = verdict.get("lang")
+    return out

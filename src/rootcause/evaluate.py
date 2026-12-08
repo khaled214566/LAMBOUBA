@@ -193,10 +193,10 @@ def render_html(scores: Dict[str, Any]) -> str:
         sc = json.loads(SHOWCASE_JSON.read_text(encoding="utf-8"))
         rows = "".join(
             f"<tr><td>{html.escape(r['event_id'])}</td><td>{html.escape(r['true_cause'])}</td>"
-            f"<td>{html.escape(str(r['llm']['cause']))}</td><td>{html.escape(r['llm']['source'])}</td>"
+            f"<td>{html.escape(str(r['llm']['cause']))}</td><td>{html.escape(r['llm'].get('provider') or r['llm']['source'])}</td>"
             f"<td>{html.escape(str(r['rule']['cause']))}</td><td>{r['tool_calls']}</td>"
             f"<td>{r['latency_s']} s</td></tr>" for r in sc.get("runs", []))
-        showcase = (f"<h2>LLM showcase ({len(sc.get('runs', []))} Groq runs, model {html.escape(sc.get('model', ''))})"
+        showcase = (f"<h2>LLM showcase ({len(sc.get('runs', []))} investigations)"
                     f"</h2><p>No accuracy is claimed from these runs; they show the investigation end to end.</p>"
                     f"<table><tr><th>Event</th><th>True cause</th><th>LLM</th><th>Source</th><th>Rule</th>"
                     f"<th>Tool calls</th><th>Latency</th></tr>{rows}</table>")
