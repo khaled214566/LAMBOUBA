@@ -6,8 +6,9 @@ The console reads one prepared test minute per frame request:
 
     GET /api/replay/frame?seq=0
     GET /api/health
-    GET /api/report?meter=MS212-TN-0005&time=2026-11-26T00:01:00Z&lang=fr[&format=html|md|json][&root_cause=1]
-        (root_cause=1 adds the finished investigation, in the report's language)
+    GET /api/report?meter=MS212-TN-0005&time=2026-11-26T00:01:00Z&lang=fr[&format=html|md|json][&root_cause=1][&print=1]
+        (root_cause=1 adds the finished investigation, in the report's language;
+         print=1 opens the browser's print dialog, for Save as PDF)
     GET /api/root_cause?meter=...&time=...&lang=fr      (v5 only; on click)
 
 Reports are generated on click, from the deployed white-box escalator and the
@@ -22,6 +23,8 @@ Usage::
     python -m src.monitor.build_replay     # prepare the v5 test replay once
     python -m src.geo.serve                # v5, port 8777
     python -m src.geo.serve --dataset v3 --port 8000
+    python -m src.data_gen.v5.demo && python -m src.monitor.build_demo
+    python -m src.geo.serve --dataset demo # the 3-minute demo replay
 """
 
 from __future__ import annotations
@@ -47,6 +50,10 @@ from src.monitor.archive import ReplayArchive, ReplayUnavailable
 logger = logging.getLogger(__name__)
 
 LANGS = ("en", "fr")
+#: Opens collapsed sections (they would print closed), then the print dialog.
+PRINT_SCRIPT = ("<script>window.addEventListener('load',function(){"
+                "document.querySelectorAll('details').forEach(function(d){d.open=true;});"
+                "window.print();});</script>")
 FORMATS = ("html", "md", "json")
 STATIC_DIRS = (Path("frontend"), Path("web"), Path("data/geo"))
 OUT_OF_SCOPE = ("Root-cause investigation covers device_fault, meter drift/bias, over/undervoltage, power_cut, "
@@ -94,9 +101,9 @@ class ReportBackend:
         self._svc = EscalationService.load_deployed(self.model_dir)
         loader = NeighborhoodDataLoader(processed_dir=self.spec["processed_dir"])
         day = pd.Timestamp(self.spec["operational_date"], tz="UTC")
-        lo, hi = day - self.history, day + pd.Timedelta(days=1)
+        lo, hi = day - self.history, day + pd.Timedelta(days=self.spec.get("operational_days", 1))
         frames = []
-        for split in ("test_temporal", "test_spatial"):
+        for split in self.spec.get("splits", ("test_temporal", "test_spatial")):
             df = loader.load_processed_split(split)
             ts = pd.to_datetime(df["event_timestamp"], utc=True)
             frames.append(df.loc[(ts >= lo) & (ts < hi)])
@@ -188,7 +195,10 @@ class RootCauseBackend:
             client = clients[0] if clients else None
             self.fallback_clients = clients[1:]
         self.client = client
-        self.cache = InvestigationCache() if cache == "auto" else cache
+        root = getattr(report_backend, "spec", {}).get("store_root")
+        if cache == "auto":
+            cache = InvestigationCache(root / "llm_cache") if root else InvestigationCache()
+        self.cache = cache
         self._lock = threading.Lock()
         self._verdicts: Dict[Tuple[str, str], Dict[str, Dict[str, Any]]] = {}
         self._key_locks: Dict[Tuple[str, str, str], threading.Lock] = {}
@@ -199,14 +209,17 @@ class RootCauseBackend:
         if self._store is None:
             from src.rootcause.store import V5Store
 
-            self._store = V5Store()
+            self._store = V5Store(self._root())
         return self._store
 
-    def available(self) -> bool:
+    def _root(self) -> Path:
         from src.rootcause.store import DEFAULT_ROOT
 
-        return (self.reports.dataset == "v5" and self.reports.available()
-                and (self._store is not None or (DEFAULT_ROOT / "telemetry.parquet").exists()))
+        return Path(getattr(self.reports, "spec", {}).get("store_root") or DEFAULT_ROOT)
+
+    def available(self) -> bool:
+        return (self.reports.dataset in ("v5", "demo") and self.reports.available()
+                and (self._store is not None or (self._root() / "telemetry.parquet").exists()))
 
     def cached(self, meter: str, time: str, lang: str) -> Optional[Dict[str, Any]]:
         """A repeatable answer for this language; a retry may replace a fallback."""
@@ -305,7 +318,7 @@ class LazyMonitor:
 
 
 MONITOR_GET = {"/api/feeders", "/api/dashboard", "/api/monitoring/live", "/api/alerts", "/api/xai",
-               "/api/reports", "/api/reports/csv", "/api/replay-classes", "/api/replay/frame"}
+               "/api/reports", "/api/reports/csv", "/api/replay-classes", "/api/replay/frame", "/api/replay/catalog"}
 MONITOR_POST = {"/api/alerts/mark-read", "/api/replay-episode"}
 REPLAY_POSITION = {"/api/xai", "/api/reports", "/api/reports/csv", "/api/replay-episode"}
 
@@ -387,7 +400,7 @@ class Handler(SimpleHTTPRequestHandler):
         def q(name: str, default: str = "") -> str:
             return (qs.get(name) or [default])[0]
 
-        use_replay = path == "/api/replay/frame" or (path in REPLAY_POSITION and "seq" in qs)
+        use_replay = path in ("/api/replay/frame", "/api/replay/catalog") or (path in REPLAY_POSITION and "seq" in qs)
         mon = self.replay if use_replay else self.monitor
         if mon is None:
             self._send(HTTPStatus.SERVICE_UNAVAILABLE, "text/plain; charset=utf-8",
@@ -396,7 +409,9 @@ class Handler(SimpleHTTPRequestHandler):
 
         try:
             position = {"seq": int(q("seq", "0"))} if use_replay else {}
-            if path == "/api/replay/frame":
+            if path == "/api/replay/catalog":
+                self._json(mon.catalog())
+            elif path == "/api/replay/frame":
                 self._json(mon.frame(**position))
             elif path == "/api/feeders":
                 self._json(mon.feeders_info())
@@ -430,6 +445,8 @@ class Handler(SimpleHTTPRequestHandler):
                     return
                 if use_replay:
                     position["index"] = int(q("index", "0"))
+                    if body.get("alert_id"):
+                        position["alert_id"] = str(body["alert_id"])
                 self._json(mon.replay_episode(str(body["label"]), **position))
         except ReplayUnavailable as exc:
             self._send(HTTPStatus.SERVICE_UNAVAILABLE, "text/plain; charset=utf-8", str(exc))
@@ -529,6 +546,9 @@ class Handler(SimpleHTTPRequestHandler):
             logger.exception("report failed")
             self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "text/plain; charset=utf-8", f"Report failed: {exc}")
             return
+        if fmt == "html" and (qs.get("print") or ["0"])[0] == "1":
+            # PDF export: the browser prints the same page (Save as PDF), so nothing is converted.
+            body = body.replace("</body></html>", PRINT_SCRIPT + "</body></html>", 1)
         self._send(HTTPStatus.OK, ctype, body)
 
     def log_message(self, fmt: str, *args: Any) -> None:
@@ -555,6 +575,11 @@ def main() -> None:
     if dataset == "v5":
         Handler.monitor = LazyMonitor(speed=args.replay_speed or 30.0)
         Handler.replay = ReplayArchive(speed=args.replay_speed or 60.0)
+        logger.info("PowerSense console: http://%s:%d/frontend/", args.host, args.port)
+    elif dataset == "demo":
+        from src.monitor.build_demo import DEMO_REPLAY_PATH
+
+        Handler.replay = ReplayArchive(DEMO_REPLAY_PATH, speed=args.replay_speed or 60.0)
         logger.info("PowerSense console: http://%s:%d/frontend/", args.host, args.port)
     handler = partial(Handler, directory=str(PROJECT_ROOT))
     srv = ThreadingHTTPServer((args.host, args.port), handler)

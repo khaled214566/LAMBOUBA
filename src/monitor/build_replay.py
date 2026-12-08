@@ -14,7 +14,8 @@ import pandas as pd
 
 from src.data.config import MODELS_DIR, PROJECT_ROOT
 from src.monitor.archive import REPLAY_PATH
-from src.monitor.replay import V5_DIR, _iso, _r, grid_snapshot, predicted_episodes, severity_of
+from src.monitor.incidents import grid_incidents
+from src.monitor.replay import V5_DIR, _iso, _r, grid_snapshot, merge_flicker, predicted_episodes, severity_of
 
 MODEL_DIR = MODELS_DIR / "hybrid_xgb_ewma_v5"
 GEO_DIR = PROJECT_ROOT / "data" / "geo"
@@ -72,10 +73,19 @@ def _load_summary(rows: pd.DataFrame) -> Dict[str, Any]:
 
 
 def write_replay(path: Path, rows: pd.DataFrame, heads: pd.DataFrame, substations: pd.DataFrame,
-                 model_f1: Optional[float] = None) -> Dict[str, Any]:
-    """Publish a complete archive atomically. Input rows already contain predictions."""
+                 model_f1: Optional[float] = None, confirm_minutes: int = 2,
+                 merge_gap_min: int = 0) -> Dict[str, Any]:
+    """Publish a complete archive atomically. Input rows already contain predictions.
+
+    ``confirm_minutes`` consecutive minutes of one verdict raise an alert; runs on one meter
+    less than ``merge_gap_min`` apart are one alert (0 keeps them apart).
+    """
     rows = rows.sort_values(["event_timestamp", "meter_id"], kind="mergesort")
-    topology = rows[["meter_id", "feeder_id", "substation_id", "unseen_in_training"]].drop_duplicates()
+    cols = ["meter_id", "feeder_id", "substation_id", "unseen_in_training"]
+    cols += ["dcu_id"] if "dcu_id" in rows else []
+    topology = rows[cols].drop_duplicates()
+    if "dcu_id" in topology:
+        topology["dcu_id"] = topology["dcu_id"].fillna("")  # cellular meters have no DCU
     if topology.empty or topology.isna().any().any() or topology["meter_id"].duplicated().any():
         raise ValueError("Replay needs a fixed feeder and substation for every test meter")
     meters = topology.set_index("meter_id").to_dict(orient="index")
@@ -88,6 +98,14 @@ def write_replay(path: Path, rows: pd.DataFrame, heads: pd.DataFrame, substation
         raise ValueError("Replay needs exactly one reading per test meter per consecutive minute")
 
     positions = {_iso(t): i for i, t in enumerate(timestamps.index)}
+
+    def pos(iso: str) -> int:
+        # Incidents may start (SCADA) a few minutes before the first replayed minute.
+        return positions.get(iso, 0 if iso < next(iter(positions)) else len(positions) - 1)
+
+    episodes = merge_flicker(predicted_episodes(rows, k=confirm_minutes), merge_gap_min)
+    incidents = grid_incidents(episodes, meters, heads, substations)
+    member_of = {mid: inc["id"] for inc in incidents for mid in inc["member_ids"]}
     meta = {"meters": meters, "feeders": sorted(topology["feeder_id"].unique()),
             "model_f1_pct": _r(model_f1 * 100, 2) if model_f1 is not None else None,
             "first_timestamp": next(iter(positions)), "last_timestamp": next(reversed(positions))}
@@ -102,9 +120,14 @@ def write_replay(path: Path, rows: pd.DataFrame, heads: pd.DataFrame, substation
                 CREATE TABLE minutes (seq INTEGER PRIMARY KEY, timestamp TEXT NOT NULL, payload TEXT NOT NULL);
                 CREATE TABLE episodes (
                     id TEXT PRIMARY KEY, label TEXT NOT NULL, start_seq INTEGER NOT NULL,
-                    confirmed_seq INTEGER NOT NULL, end_seq INTEGER NOT NULL, payload TEXT NOT NULL
+                    confirmed_seq INTEGER NOT NULL, end_seq INTEGER NOT NULL, payload TEXT NOT NULL,
+                    incident_id TEXT
                 );
                 CREATE INDEX episodes_by_confirmation ON episodes (confirmed_seq, id);
+                CREATE TABLE incidents (
+                    id TEXT PRIMARY KEY, label TEXT NOT NULL, start_seq INTEGER NOT NULL,
+                    confirmed_seq INTEGER NOT NULL, end_seq INTEGER NOT NULL, payload TEXT NOT NULL
+                );
             """)
             db.execute("INSERT INTO metadata VALUES (?)", (_packed(meta),))
             for seq, (ts, minute) in enumerate(frames):
@@ -114,11 +137,19 @@ def write_replay(path: Path, rows: pd.DataFrame, heads: pd.DataFrame, substation
                            "substations": grid_snapshot(head_groups.get(ts, heads.iloc[:0]),
                                                         sub_groups.get(ts, substations.iloc[:0]), feeder_map)}
                 db.execute("INSERT INTO minutes VALUES (?, ?, ?)", (seq, _iso(ts), _packed(payload)))
-            for e in predicted_episodes(rows):
+            confirmed_seq = {}
+            for e in episodes:
                 e.update(meters[e["meter_id"]], confidence=e.pop("confirmation_confidence"))
-                db.execute("INSERT INTO episodes VALUES (?, ?, ?, ?, ?, ?)", (
+                e["incident_id"] = member_of.get(e["id"])
+                confirmed_seq[e["id"]] = positions[e["confirmed_at"]]
+                db.execute("INSERT INTO episodes VALUES (?, ?, ?, ?, ?, ?, ?)", (
                     e["id"], e["pred_label_25"], positions[e["start"]], positions[e["confirmed_at"]],
-                    positions[e["end"]], _packed(e)))
+                    positions[e["end"]], _packed(e), e["incident_id"]))
+            for inc in incidents:
+                inc["members"] = sorted(([confirmed_seq[m], m] for m in inc.pop("member_ids")))
+                db.execute("INSERT INTO incidents VALUES (?, ?, ?, ?, ?, ?)", (
+                    inc["id"], inc["pred_label_25"], pos(inc["start"]), pos(inc["confirmed_at"]),
+                    pos(inc["end"]), _packed(inc)))
         staged.replace(path)
     return meta
 

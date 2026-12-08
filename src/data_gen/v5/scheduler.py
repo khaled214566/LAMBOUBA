@@ -929,7 +929,10 @@ class CauseScheduler:
                 break
             c = local_traps[i % len(local_traps)]
             self._place(c, TRAP_VARIANTS[c], tries=30)
+        return self._finalize()
 
+    def _finalize(self) -> Schedule:
+        """Adds the background records, sorts everything and builds the per-step index."""
         maint_bg, dcu_bg = background_records(self.topo, self.weather, self.seed, max(1, self.n_steps // 1440))
         maint = sorted(maint_bg + self.maint, key=lambda r: (r["ts"], r["asset_id"], r["action"]))
         dcu = sorted(dcu_bg + self.dcu, key=lambda r: (r["ts"], r["dcu_id"], r["event"]))

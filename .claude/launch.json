@@ -23,6 +23,19 @@
         "8778"
       ],
       "port": 8778
+    },
+    {
+      "name": "powersense-demo",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "src.geo.serve",
+        "--dataset",
+        "demo",
+        "--port",
+        "8779"
+      ],
+      "port": 8779
     }
   ]
 }

@@ -91,6 +91,19 @@ DATASETS: Dict[str, Dict[str, Any]] = {
         "detector": "hybrid_xgb_ewma_v5",
         "two_substations": True,
     },
+    # 3-minute demo replay (src/data_gen/v5/demo.py): same topology and detector as v5,
+    # scripted anomalies. Console only; the map bundle stays the v5 one.
+    "demo": {
+        "label": "200 meters, 2 substations, 12 feeders, 5-day scripted demo",
+        "registry": PROJECT_ROOT / "data" / "demo" / "telemetry.parquet",
+        "processed_dir": PROJECT_ROOT / "data" / "demo" / "processed",
+        "splits": ("demo",),
+        "operational_date": "2026-11-15",
+        "operational_days": 3,
+        "detector": "hybrid_xgb_ewma_v5",
+        "store_root": PROJECT_ROOT / "data" / "demo",
+        "two_substations": True,
+    },
 }
 
 

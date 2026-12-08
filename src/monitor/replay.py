@@ -98,6 +98,49 @@ def predicted_episodes(frame: pd.DataFrame, k: int = 2, n: int = 5) -> List[Dict
     return out
 
 
+def merge_flicker(episodes: List[Dict[str, Any]], gap_min: int) -> List[Dict[str, Any]]:
+    """One alert per anomaly: runs on one meter less than ``gap_min`` apart become one episode.
+
+    The detector can alternate between close classes (meter_drift / constant_bias) on one
+    drifting meter; without this, one anomaly becomes a dozen alerts. The merged episode keeps
+    the first confirmation and takes the class that covers the most minutes.
+    """
+    if gap_min <= 0:
+        return episodes
+    by_meter: Dict[str, List[Dict[str, Any]]] = {}
+    for e in sorted(episodes, key=lambda x: (x["meter_id"], x["start"])):
+        by_meter.setdefault(e["meter_id"], []).append(e)
+    out = []
+    gap = pd.Timedelta(minutes=gap_min)
+    for eps in by_meter.values():
+        group = [eps[0]]
+        for e in eps[1:]:
+            if pd.Timestamp(e["start"]) - pd.Timestamp(group[-1]["end"]) <= gap:
+                group.append(e)
+                continue
+            out.append(_merged(group))
+            group = [e]
+        out.append(_merged(group))
+    out.sort(key=lambda e: (e["confirmed_at"], e["meter_id"]))
+    return out
+
+
+def _merged(group: List[Dict[str, Any]]) -> Dict[str, Any]:
+    if len(group) == 1:
+        return group[0]
+    minutes: Dict[str, int] = {}
+    for e in group:
+        minutes[e["pred_label_25"]] = minutes.get(e["pred_label_25"], 0) + e["duration_min"]
+    lab = max(minutes, key=lambda k: (minutes[k], k))
+    first, last = group[0], group[-1]
+    confs = [(e["confidence"], e["duration_min"]) for e in group if e["confidence"] is not None]
+    t1 = TIER1_TARGET_MAP.get(lab, "NORMAL")
+    span = int((pd.Timestamp(last["end"]) - pd.Timestamp(first["start"])).total_seconds() // 60) + 1
+    return dict(first, end=last["end"], duration_min=span, pred_label_25=lab, pred_label_tier1=t1,
+                severity=severity_of(t1),
+                confidence=_r(sum(c * d for c, d in confs) / sum(d for _, d in confs), 4) if confs else None)
+
+
 def _iso(t: Any) -> str:
     ts = pd.Timestamp(t)
     return (ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")).isoformat()

@@ -120,14 +120,17 @@ def generate_v5(
     long_episode_fraction: float = 0.25,
     grid_quota: Optional[Dict[str, int]] = None,
     verbose: bool = False,
+    scheduler_factory=None,
 ) -> Dict[str, Path]:
+    """``scheduler_factory(topo, weather, n_steps, seed)`` replaces the budget scheduler (the demo uses it)."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     n_steps = n_days * STEPS_PER_DAY
 
     topo = build_topology(seed=seed, n_meters=n_meters)
     weather = make_weather(seed, n_days, START_TS)
-    scheduler = CauseScheduler(topo, weather, n_steps, seed=seed)
+    factory = scheduler_factory or (lambda t, w, n, sd: CauseScheduler(t, w, n, seed=sd))
+    scheduler = factory(topo, weather, n_steps, seed)
     sched = scheduler.schedule(anomaly_fraction, long_episode_fraction, grid_quota)
     effects = _effect_arrays(topo, sched, n_steps)
 

@@ -64,9 +64,10 @@ function backendLang() {
     return state.lang;
 }
 
-function reportUrl(meterId, reportTime, lang, rcEligible) {
+function reportUrl(meterId, reportTime, lang, rcEligible, print = false) {
     const q = new URLSearchParams({ meter: meterId, time: reportTime, lang });
     if (rcEligible) q.set("root_cause", "1");
+    if (print) q.set("print", "1");
     return `${API_BASE}/api/report?${q}`;
 }
 
@@ -95,7 +96,8 @@ function renderDashboard() {
     const feederId = $("dashboardFeederSelect").value;
     const allFeeders = feederId === "ALL";
     const data = loads[feederId];
-    const active = alerts.filter((a) => a.active && (allFeeders || a.feeder_id === feederId));
+    const active = alerts.filter((a) => a.active && !a.incident_id
+        && (allFeeders || a.feeder_id === feederId || a.feeder_ids?.includes(feederId)));
     setText("kpiConsumptionVal", fmt(data.total_load_kw.toFixed(1), "kW"));
     setText("kpiAvgVoltageVal", fmt(data.avg_voltage_v, "V"));
     setText("kpiActiveAlerts", active.length);
@@ -159,17 +161,18 @@ function renderGridTopology(substations) {
 // ---------- alerts ----------
 function renderAlertCounts() {
     const replay = state.replay;
-    const unread = replay.alerts.size - replay.readCount;
+    const total = replay.topLevel.length;
+    const unread = total - replay.readCount;
     setText("sidebarAlertBadge", unread);
     setText("topbarAlertBadge", unread);
-    setText("alertsTitleCount", replay.alerts.size);
+    setText("alertsTitleCount", total);
 }
 
 function renderAlerts() {
     const replay = state.replay;
     if (!replay) return;
     const severity = $("alertSeverityFilter").value;
-    const alerts = [...replay.alerts.values()].reverse()
+    const alerts = replay.topLevel.reverse()
         .filter((a) => severity === "ALL" || a.severity === severity).slice(0, 200);
     const container = $("alertsListContainer");
     if (!alerts.length) {
@@ -179,6 +182,7 @@ function renderAlerts() {
     container.innerHTML = alerts.map((a) => {
         const st = severityStyle(a.severity);
         const isRead = a.report_time <= replay.readThrough;
+        if (a.kind === "grid") return incidentCard(a, st, isRead, replay);
         return `
             <div class="alert-entry-card ${isRead ? "is-read" : ""}" data-alert-id="${esc(a.id)}" data-severity="${esc(a.severity)}">
                 <div class="alert-icon-square ${st.color}"><i data-lucide="${st.icon}"></i></div>
@@ -193,6 +197,31 @@ function renderAlerts() {
             </div>`;
     }).join("");
     lucide.createIcons();
+}
+
+// One card for one grid event; its meter alerts open underneath on click.
+function incidentCard(a, st, isRead, replay) {
+    const open = replay.expanded.has(a.id);
+    const members = open ? replay.members(a) : [];
+    const rows = members.map((m) => `
+        <div class="incident-member" data-alert-id="${esc(m.id)}">
+            <span>${esc(m.title)}</span>
+            <span class="time-text">${esc(recordedTime(m.report_time))}</span>
+        </div>`).join("");
+    return `
+        <div class="alert-entry-card incident-card ${isRead ? "is-read" : ""}" data-incident-id="${esc(a.id)}" data-severity="${esc(a.severity)}">
+            <div class="alert-icon-square ${st.color}"><i data-lucide="zap"></i></div>
+            <div class="alert-content">
+                <h4>${esc(a.title)}</h4>
+                <p>${esc(a.description)}</p>
+                <span class="incident-toggle">${esc(t(open ? "hideMeters" : "showMeters"))} (${a.affected_meters})</span>
+                ${open ? `<div class="incident-members">${rows}</div>` : ""}
+            </div>
+            <div class="alert-timing">
+                <span class="time-text">${esc(recordedTime(a.report_time))}</span>
+                <span class="tag-pill ${a.active ? st.color : "muted"}">${esc(a.active ? a.severity : t("resolved"))}</span>
+            </div>
+        </div>`;
 }
 
 // ---------- XAI, root cause, field reports ----------
@@ -255,10 +284,11 @@ function clearXai() {
 function setReportLinks(alert) {
     const investigated = Boolean(alert && state.rcResults.has(alert.alert_id));
     const ready = Boolean(alert && (!alert.rc_eligible || investigated));
-    [["reportLinkEn", "en"], ["reportLinkFr", "fr"]].forEach(([id, lang]) => {
+    [["reportLinkEn", "en"], ["reportLinkFr", "fr"],
+     ["reportExportEn", "en", true], ["reportExportFr", "fr", true]].forEach(([id, lang, print]) => {
         const a = $(id);
         if (ready) {
-            a.href = reportUrl(alert.meter_id, alert.report_time, lang, investigated);
+            a.href = reportUrl(alert.meter_id, alert.report_time, lang, investigated, print);
             a.classList.remove("disabled");
             a.removeAttribute("aria-disabled");
         } else {
@@ -401,35 +431,97 @@ function renderTelemetry(switchMeter = false) {
     }
 }
 
-// ---------- episode replay ----------
+// ---------- episode replay: jump the clock to any anomaly ----------
+const JUMP_LEAD_MIN = 3;   // land a few replay minutes before the anomaly starts
+
 function renderReplayClasses() {
     const replay = state.replay;
     if (!replay) return;
     const sel = $("simType");
     const selected = sel.value;
-    const classes = [...replay.episodeCounts.keys()].sort();
-    sel.replaceChildren(...classes.map((label) => new Option(`${label} (${replay.episodeCounts.get(label)})`, label)));
-    if (replay.episodeCounts.has(selected)) sel.value = selected;
-    $("btnGenerateAnomaly").disabled = !classes.length || replay.loadingEpisode;
+    const counts = new Map();
+    for (const e of replay.catalog) {
+        const key = `${e.kind}|${e.label}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const group = (kind, title) => {
+        const og = document.createElement("optgroup");
+        og.label = t(title);
+        [...counts.keys()].filter((k) => k.startsWith(`${kind}|`)).sort().forEach((k) => {
+            og.append(new Option(`${k.split("|")[1]} (${counts.get(k)})`, k));
+        });
+        return og;
+    };
+    sel.replaceChildren(group("grid", "gridIncidents"), group("meter", "meterAnomalies"));
+    if (counts.has(selected)) sel.value = selected;
+    $("btnGenerateAnomaly").disabled = !counts.size || replay.loadingEpisode;
+    renderJumpTarget();
 }
 
-async function replayEpisode() {
+// The anomaly the next jump lands on: the first not yet confirmed, else cycle through past ones.
+function nextTarget(replay) {
+    const [kind, label] = ($("simType").value || "|").split("|");
+    const entries = replay.catalog.filter((e) => e.kind === kind && e.label === label);
+    if (!entries.length) return null;
+    const ahead = entries.find((e) => e.ready_seq > replay.current.seq && e.id !== replay.pending?.id);
+    if (ahead) return ahead;
+    const key = `${kind}|${label}`;
+    const i = (replay.episodeIndices.get(key) ?? 0) % entries.length;
+    return entries[i];
+}
+
+function renderJumpTarget() {
     const replay = state.replay;
-    const label = $("simType").value;
-    if (!replay || !label || replay.loadingEpisode) return;
+    if (!replay) return;
+    const target = nextTarget(replay);
+    setText("simEpisodeInfo", target ? `${target.where}\n${recordedTime(target.start)}` : "—");
+}
+
+async function jumpToAnomaly() {
+    const replay = state.replay;
+    const target = replay && nextTarget(replay);
+    if (!target || replay.loadingEpisode) return;
     const banner = $("anomalySuccessBanner");
-    const index = replay.episodeIndices.get(label) ?? 0;
-    const q = new URLSearchParams({ seq: replay.current.seq, index });
+    delete banner.dataset.alertId;
+    if (target.ready_seq <= replay.current.seq) {
+        const key = `${target.kind}|${target.label}`;
+        replay.episodeIndices.set(key, (replay.episodeIndices.get(key) ?? 0) + 1);
+        setText("anomalyFeedbackMsg", t("alreadyPast"));
+        banner.classList.remove("hidden");
+        showEpisode(replay, target);
+        return;
+    }
     replay.loadingEpisode = true;
     $("btnGenerateAnomaly").disabled = true;
     try {
-        const ep = await api(`/api/replay-episode?${q}`, {
+        const seq = Math.max(replay.current.seq + 1, target.start_seq - JUMP_LEAD_MIN);
+        replay.pending = target;
+        if (seq > replay.current.seq + 1) await seekTo(replay, seq);
+        if (state.replay !== replay) return;
+        setText("anomalyFeedbackMsg", `${t("jumpedTo")} ${recordedTime(replay.current.timestamp)}: ${target.label}, ${t("waitingDetector")}…`);
+        banner.classList.remove("hidden");
+    } catch (err) {
+        if (state.replay !== replay) return;
+        replay.pending = null;
+        setText("anomalyFeedbackMsg", err.message);
+        banner.classList.remove("hidden");
+        scheduleNext(replay);
+    } finally {
+        replay.loadingEpisode = false;
+        if (state.replay === replay) renderReplayClasses();
+    }
+}
+
+// Plot a confirmed anomaly (its meter, or an incident's first meter) next to its feeder's median.
+async function showEpisode(replay, target) {
+    const banner = $("anomalySuccessBanner");
+    try {
+        const ep = await api(`/api/replay-episode?${new URLSearchParams({ seq: replay.current.seq })}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ label }),
+            body: JSON.stringify({ label: target.label, alert_id: target.id }),
         });
         if (state.replay !== replay) return;
-        replay.episodeIndices.set(label, ep.episode_index);
         if (anomalySimChartInstance) {
             anomalySimChartInstance.data.labels = ep.labels;
             anomalySimChartInstance.data.datasets[0].data = ep.normal_series;
@@ -437,18 +529,17 @@ async function replayEpisode() {
             anomalySimChartInstance.options.scales.y.title = { display: true, text: ep.signal, color: cssVar("--text-muted") };
             anomalySimChartInstance.update();
         }
-        setText("simEpisodeInfo", `${ep.episode_index} / ${ep.episode_count}\n${ep.meter_id}, ${ep.feeder_id}\n${ep.start} to ${ep.end}`);
-        setText("anomalyFeedbackMsg", `${t("detector")}: ${ep.verdict} (${ep.confidence}%). ${t("openAnalysis")}`);
+        setText("simEpisodeInfo", `${target.where}\n${ep.meter_id}, ${ep.feeder_id}\n${ep.start} to ${ep.end}`);
+        const what = target.kind === "grid" ? `${target.label} → ${ep.verdict}` : ep.verdict;
+        setText("anomalyFeedbackMsg", `${t("detector")}: ${what} (${ep.confidence}%). ${t("openAnalysis")}`);
         banner.dataset.alertId = ep.alert_id;
         banner.classList.remove("hidden");
+        if (isActive("alerts")) renderAlerts();
     } catch (err) {
         if (state.replay !== replay) return;
         delete banner.dataset.alertId;
         setText("anomalyFeedbackMsg", err.message);
         banner.classList.remove("hidden");
-    } finally {
-        replay.loadingEpisode = false;
-        if (state.replay === replay) renderReplayClasses();
     }
 }
 
@@ -522,7 +613,8 @@ function ensureGridMapLoaded(forceReload = false) {
 function sendMapFrame() {
     const replay = state.replay;
     if (!replay || !state.mapReady) return;
-    const { timestamp, meters, alerts } = replay.current;
+    const { timestamp, meters } = replay.current;
+    const alerts = replay.current.alerts.filter((a) => a.kind !== "grid");
     $("gridMapFrame").contentWindow.postMessage({
         type: "powersense-replay-frame", timestamp, meters, alerts, unseenMeters: replay.unseenMeters,
     }, window.location.origin);
@@ -568,13 +660,14 @@ function scheduleNext(replay, startedAt = performance.now()) {
 async function advanceReplay(replay) {
     const startedAt = performance.now();
     const seq = replay.current.seq + 1;
+    const epoch = replay.epoch;
     let alertsChanged;
     try {
         const frame = await fetchFrame(seq);
-        if (state.replay !== replay) return;
+        if (state.replay !== replay || replay.epoch !== epoch) return;
         alertsChanged = replay.append(frame);
     } catch {
-        if (state.replay !== replay) return;
+        if (state.replay !== replay || replay.epoch !== epoch) return;
         state.replayStatus = "replayRetrying";
         renderReplayStatus();
         scheduleNext(replay);
@@ -585,8 +678,26 @@ async function advanceReplay(replay) {
     if (isActive("monitoring")) renderTelemetry();
     if (isActive("grid-map")) sendMapFrame();
     if (alertsChanged && isActive("alerts")) renderAlerts();
-    if (alertsChanged && isActive("anomaly-gen")) renderReplayClasses();
+    if (replay.pending && replay.current.seq >= replay.pending.ready_seq) {
+        const target = replay.pending;
+        replay.pending = null;
+        showEpisode(replay, target);
+    }
     scheduleNext(replay, startedAt);
+}
+
+// Move the replay clock to ``seq``: the console continues live from there.
+async function seekTo(replay, seq) {
+    clearTimeout(state.replayTimer);
+    const frame = await fetchFrame(seq);
+    if (state.replay !== replay) return;
+    replay.seek(frame);
+    renderReplayPosition();
+    if (isActive("dashboard")) renderDashboard();
+    if (isActive("monitoring")) renderTelemetry();
+    if (isActive("grid-map")) sendMapFrame();
+    if (isActive("alerts")) renderAlerts();
+    scheduleNext(replay);
 }
 
 async function enterConsole() {
@@ -602,6 +713,7 @@ async function enterConsole() {
         const frame = await fetchFrame(0);
         replay = new ReplayState(frame.metadata);
         replay.append(frame);
+        replay.catalog = (await api("/api/replay/catalog")).entries;
     } catch (err) {
         status.textContent = err.status ? err.message : t("apiDown");
         $("authModal").classList.remove("hidden");
@@ -690,6 +802,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
     $("alertsListContainer")?.addEventListener("click", (e) => {
         const card = e.target.closest("[data-alert-id]");
+        const incident = e.target.closest("[data-incident-id]");
+        if (!card && incident && state.replay) {
+            const id = incident.dataset.incidentId;
+            const open = state.replay.expanded;
+            if (open.has(id)) open.delete(id);
+            else open.add(id);
+            renderAlerts();
+            return;
+        }
         if (!card) return;
         state.alertId = card.dataset.alertId;
         switchView("xai");
@@ -703,7 +824,8 @@ document.addEventListener("DOMContentLoaded", () => {
     $("alertSeverityFilter")?.addEventListener("change", renderAlerts);
 
     $("btnRootCause")?.addEventListener("click", runRootCause);
-    $("btnGenerateAnomaly")?.addEventListener("click", replayEpisode);
+    $("btnGenerateAnomaly")?.addEventListener("click", jumpToAnomaly);
+    $("simType")?.addEventListener("change", renderJumpTarget);
     $("anomalySuccessBanner")?.addEventListener("click", (e) => {
         const id = e.currentTarget.dataset.alertId;
         if (!id) return;

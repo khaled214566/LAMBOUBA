@@ -1,0 +1,145 @@
+{
+  "generator_version": "v5_root_causes",
+  "generated_at": "2026-12-08T11:14:57.708244+00:00",
+  "master_seed": 42,
+  "n_meters": 200,
+  "n_days": 5,
+  "n_substations": 2,
+  "n_feeders": 12,
+  "n_segments": 44,
+  "n_dcus": 5,
+  "anomaly_fraction": 0.18,
+  "long_episode_fraction": 0.25,
+  "total_rows": 1440000,
+  "label_episodes_vs_v4": {
+    "constant_bias": {
+      "v5": 6,
+      "v4_reference": 0
+    },
+    "device_fault": {
+      "v5": 6,
+      "v4_reference": 0
+    },
+    "dropout": {
+      "v5": 26,
+      "v4_reference": 0
+    },
+    "energy_power_mismatch": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "frequency_deviation": {
+      "v5": 200,
+      "v4_reference": 400
+    },
+    "meter_drift": {
+      "v5": 5,
+      "v4_reference": 0
+    },
+    "missing_data": {
+      "v5": 32,
+      "v4_reference": 0
+    },
+    "neutral_current_imbalance": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "neutral_disturbance": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "overcurrent": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "overvoltage": {
+      "v5": 24,
+      "v4_reference": 400
+    },
+    "poor_power_factor": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "power_cut": {
+      "v5": 157,
+      "v4_reference": 400
+    },
+    "random_corruption": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "tamper_io_swap": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "tamper_magnetic": {
+      "v5": 8,
+      "v4_reference": 0
+    },
+    "tamper_multiple": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "tamper_phase_neutral_swap": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "tamper_terminal_cover": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "tamper_top_cover": {
+      "v5": 1,
+      "v4_reference": 0
+    },
+    "undervoltage": {
+      "v5": 130,
+      "v4_reference": 400
+    }
+  },
+  "cause_event_counts": {
+    "bad_calibration_after_swap": 2,
+    "batch_calibration": 1,
+    "cable_fault": 1,
+    "comms_module_fault": 1,
+    "customer_disconnection": 1,
+    "dcu_failure": 1,
+    "device_sensor_glitch": 1,
+    "end_of_life": 1,
+    "external_field_false_alarm": 1,
+    "feeder_breaker_trip": 2,
+    "feeder_overload": 1,
+    "firmware_regression": 1,
+    "floating_neutral": 1,
+    "genuine_magnet_fraud": 2,
+    "gprs_outage": 1,
+    "heat_stress": 1,
+    "light_load_night": 1,
+    "loose_terminal": 1,
+    "planned_outage": 1,
+    "plc_noise": 1,
+    "repeat_offender": 1,
+    "sensor_ageing": 1,
+    "substation_outage": 1,
+    "surge_damage": 1,
+    "tap_misset": 2,
+    "upstream_supply": 1,
+    "water_ingress": 1
+  },
+  "n_cause_events": 31,
+  "trap_share": 0.0,
+  "trap_kinds": {},
+  "cross_family_events": 0,
+  "cover_tamper_flags": "latched for the whole episode",
+  "files": {
+    "telemetry": "telemetry.parquet",
+    "feeder_head": "feeder_head.parquet",
+    "substation": "substation.parquet",
+    "assets": "assets.parquet",
+    "customers": "customers.parquet",
+    "maintenance_log": "maintenance_log.parquet",
+    "dcu_log": "dcu_log.parquet",
+    "weather": "weather.parquet",
+    "answer_key": "answer_key/root_causes.parquet"
+  }
+}
