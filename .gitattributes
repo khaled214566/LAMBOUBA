@@ -1,1 +1,5 @@
 data/realistic/raw/neighborhood_dataset.csv filter=lfs diff=lfs merge=lfs -text
+data/demo/processed/demo.parquet filter=lfs diff=lfs merge=lfs -text
+data/demo/telemetry.parquet filter=lfs diff=lfs merge=lfs -text
+data/demo/monitor_cache/scored.parquet filter=lfs diff=lfs merge=lfs -text
+data/demo/monitor_cache/demo_replay.sqlite3 filter=lfs diff=lfs merge=lfs -text

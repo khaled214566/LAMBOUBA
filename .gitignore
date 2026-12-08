@@ -6,7 +6,7 @@
 data/raw/
 data/realistic/processed/
 # Intermediate Parquet feature caches & splits
-*.parquet
+
 
 # SQLite, databases, and dumps
 *.sqlite3
@@ -130,3 +130,7 @@ data/v5/answer_key/
 data/v5/processed/*.parquet
 data/v5/llm_cache/
 .superpowers/
+
+# Demo dataset ships pre-built (via Git LFS, see .gitattributes) so a fresh
+# clone can run the console replay without regenerating or rescoring anything.
+!data/demo/monitor_cache/demo_replay.sqlite3
