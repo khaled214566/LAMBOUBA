@@ -30,6 +30,8 @@ tier1_lightgbm_model.joblib
 # A few kilobytes each; the multi-megabyte weights stay ignored.
 !models/*/detector_state.joblib
 !models/*/deployed_escalator.joblib
+# Similar-past-cases index for field reports (~2 MB).
+!models/hybrid_xgb_ewma_v5/case_index.joblib
 
 # ── 3. Environment Variables, Secrets & Credentials ──────────────────────────
 .env

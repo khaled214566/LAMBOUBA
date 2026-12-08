@@ -6,13 +6,53 @@ IEEE TSYP 14 · PES Challenge.
 
 ---
 
+## Try the Demo (no data generation needed)
+
+The demo dataset, its scores and the console replay database are committed to the repository (the large files through [Git LFS](https://git-lfs.com)), so a fresh clone runs the demo directly.
+
+### 1. Prerequisites (once)
+Install Python 3.11+, Git, and [Git LFS](https://git-lfs.com), then enable LFS:
+```powershell
+git lfs install
+```
+
+### 2. Clone
+The clone downloads about 500 MB, including about 370 MB of demo data.
+```powershell
+git clone https://github.com/khaled214566/LAMBOUBA.git
+cd LAMBOUBA
+```
+Check that the LFS files arrived. Every line should show a size in MB; if a file is only a few hundred bytes, run `git lfs pull`.
+```powershell
+git lfs ls-files -s
+```
+
+### 3. Install the Python packages
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+### 4. Start the demo server
+```powershell
+python -m src.geo.serve --dataset demo --port 8779
+```
+Open **<http://127.0.0.1:8779/frontend/>** for the console (the 3D map is at `/web/`). Stop the server with Ctrl+C.
+
+Without an API key, **Investigate root cause** answers with the built-in rule baseline. To use a language model, add a key to `.env` as described in step 2 of the Quick Start below.
+
+`python -m src.data_gen.v5.demo` and `python -m src.monitor.build_demo` rebuild the demo data; you do not need them to run the demo.
+
+---
+
 ## Quick Start — Launch the Unified App
 
 Pre-trained **v5** models (`models/hybrid_xgb_ewma_v5/`), the **v5** Sfax geo bundle (`data/geo/`), and the **v5** dataset (`data/v5/`) are already built. To launch the unified console:
 
 ### 1. Install Dependencies (Python 3.11+)
 ```powershell
-pip install pandas numpy pyarrow scikit-learn scipy xgboost requests matplotlib pytest
+pip install -r requirements.txt
 ```
 
 ### 2. (Optional) Configure On-Click LLM Root-Cause Investigation
