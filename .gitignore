@@ -130,3 +130,6 @@ data/v5/answer_key/
 data/v5/processed/*.parquet
 data/v5/llm_cache/
 .superpowers/
+
+# Benchmark prediction cache (rebuildable)
+data/v5/benchmark_cache/
