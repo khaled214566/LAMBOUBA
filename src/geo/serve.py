@@ -830,6 +830,9 @@ def main() -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--replay-speed", type=float,
                    help="PowerSense console: data seconds replayed per wall second (default 60)")
+    p.add_argument("--keep-cases", action="store_true",
+                   help="demo dataset: keep engineer decisions and work orders from earlier runs "
+                        "(by default the demo starts with none, so every case can be decided live)")
     args = p.parse_args()
     if args.replay_speed is not None and (not math.isfinite(args.replay_speed) or args.replay_speed <= 0):
         p.error("--replay-speed must be a positive finite number")
@@ -840,6 +843,10 @@ def main() -> None:
 
     Handler.governance = GovernanceStore()
     ensure_demo_user(Handler.governance)
+    if dataset == "demo" and not args.keep_cases:
+        removed = Handler.governance.reset_cases()
+        if removed:
+            logger.info("Demo start: forgot %d engineer case(s) from earlier runs (--keep-cases keeps them).", removed)
     Handler.backend = ReportBackend(dataset)
     Handler.rc_backend = RootCauseBackend(Handler.backend)
     if dataset == "v5":

@@ -248,6 +248,19 @@ class GovernanceStore:
         out["work_order"] = dict(wo) if wo else None
         return out
 
+    def reset_cases(self) -> int:
+        """Forgets every case (incidents, decisions, work orders); accounts and sessions are kept.
+
+        Work-order numbers start again at 00001. Returns how many cases were removed.
+        """
+        with self._lock, self._conn() as conn:
+            removed = conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
+            for table in ("work_orders", "engineer_decisions", "incidents"):
+                conn.execute(f"DELETE FROM {table}")
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'").fetchone():
+                conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('work_orders', 'engineer_decisions', 'incidents')")
+        return removed
+
     def statuses(self) -> List[Dict[str, Any]]:
         with self._conn() as conn:
             rows = conn.execute("SELECT episode_id, alert_id, meter_id, incident_timestamp, status FROM incidents")

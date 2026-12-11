@@ -283,3 +283,17 @@ def test_older_database_loses_the_display_name_column(tmp_path):
     with sqlite3.connect(path) as conn:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
     assert "display_name" not in cols and g.authenticate("eng", "correct-horse").username == "eng"
+
+
+def test_reset_cases_forgets_decisions_and_restarts_work_order_numbers(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    case = _open(gov, user)
+    case = gov.decide(EPISODE, user, "CONFIRM", ai_fix_text=ai_fix_text("tamper_magnetic"))
+    gov.submit_fix(EPISODE, user, "Reseal.", {"meter_id": METER})
+    assert gov.reset_cases() == 1
+    assert gov.case(EPISODE) is None and gov.statuses() == []
+    assert gov.authenticate("eng", "correct-horse") is not None
+    _open(gov, user)
+    gov.decide(EPISODE, user, "CONFIRM", ai_fix_text=ai_fix_text("tamper_magnetic"))
+    case = gov.submit_fix(EPISODE, user, "Reseal.", {"meter_id": METER})
+    assert case["work_order"]["number"].endswith("-00001")
