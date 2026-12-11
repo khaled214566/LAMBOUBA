@@ -362,7 +362,16 @@ class Handler(SimpleHTTPRequestHandler):
         if path is None or not any(path.is_relative_to(directory) for directory in STATIC_DIRS):
             self.send_error(HTTPStatus.NOT_FOUND)
             return None
+        self._revalidate = True
         return super().send_head()
+
+    def end_headers(self) -> None:
+        # Console files change with every pull: make browsers check for a newer copy on each load
+        # (a 304 when unchanged) instead of running a stale index.html or app.js.
+        if getattr(self, "_revalidate", False):
+            self.send_header("Cache-Control", "no-cache")
+            self._revalidate = False
+        super().end_headers()
 
     def _send(self, status: int, ctype: str, body: str) -> None:
         data = body.encode("utf-8")

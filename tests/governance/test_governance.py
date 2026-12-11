@@ -245,3 +245,8 @@ def test_work_order_prints_a_kept_fix_in_its_own_language():
     assert action_text(content, "en") == content["action"]
     edited = dict(content, action="Check the seal and call me.")
     assert action_text(edited, "fr") == "Check the seal and call me."
+def test_console_files_are_revalidated_on_every_load(server, tmp_path, monkeypatch):
+    c = client()
+    call(c, f"{server}/api/login", {"username": "eng", "password": "correct-horse"})
+    status, _, headers = call(c, f"{server}/frontend/js/app.js")
+    assert status == 200 and headers.get("Cache-Control") == "no-cache"
