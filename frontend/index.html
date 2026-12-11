@@ -60,10 +60,6 @@
                         <i data-lucide="activity"></i>
                         <span data-i18n="navMonitoring">Meter readings</span>
                     </li>
-                    <li class="nav-item" data-view="grid-map">
-                        <i data-lucide="map"></i>
-                        <span data-i18n="navGridMap">Network map</span>
-                    </li>
                     <li class="nav-item" data-view="alerts">
                         <i data-lucide="bell"></i>
                         <span data-i18n="navAlerts">Alerts</span>
@@ -84,6 +80,11 @@
                     <li class="nav-item" data-view="settings">
                         <i data-lucide="settings"></i>
                         <span data-i18n="navSettings">Settings</span>
+                    </li>
+                    <li class="nav-item nav-external" id="navMap">
+                        <i data-lucide="map"></i>
+                        <span data-i18n="navGridMap">Network map</span>
+                        <i data-lucide="external-link" class="nav-external-icon"></i>
                     </li>
                 </ul>
             </nav>
@@ -182,28 +183,6 @@
                     </div>
                 </section>
 
-                <!-- Network map -->
-                <section id="view-grid-map" class="view-panel">
-                    <div class="panel-header-row">
-                        <div>
-                            <h2 data-i18n="gridMapTitle">Sfax network map</h2>
-                            <p class="panel-sub" data-i18n="gridMapSub">200 meters, 2 substations, 12 feeders</p>
-                        </div>
-                        <div class="grid-map-actions">
-                            <button type="button" id="btnReloadGridMap" class="btn-outline">
-                                <i data-lucide="refresh-cw"></i>
-                                <span data-i18n="btnReloadMap">Reload map</span>
-                            </button>
-                            <button type="button" id="btnFullscreenGridMap" class="btn-outline">
-                                <i data-lucide="maximize-2"></i>
-                                <span data-i18n="btnOpenFullscreen">Full screen</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="chart-box grid-map-frame-box">
-                        <iframe id="gridMapFrame" class="grid-map-iframe" data-src="/web/?mode=replay" title="Sfax network map" allowfullscreen></iframe>
-                    </div>
-                </section>
 
                 <!-- Meter readings -->
                 <section id="view-monitoring" class="view-panel">
@@ -279,15 +258,9 @@
                         <p id="xaiSubtitle" class="panel-sub"></p>
                     </div>
 
-                    <div class="xai-split-grid">
-                        <div class="chart-box">
-                            <h3 class="box-inner-title" data-i18n="topFeaturesImpact">What drove the decision</h3>
-                            <div id="shapBars"></div>
-                        </div>
-                        <div class="chart-box">
-                            <h3 class="box-inner-title" data-i18n="whatToDo">Field steps</h3>
-                            <ol class="check-list" id="xaiActions"></ol>
-                        </div>
+                    <div class="chart-box xai-drivers">
+                        <h3 class="box-inner-title" data-i18n="topFeaturesImpact">What drove the decision</h3>
+                        <div id="shapBars"></div>
                     </div>
 
                     <div class="chart-box rc-panel">

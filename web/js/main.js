@@ -27,7 +27,9 @@ function fail(message) {
 }
 
 async function boot() {
-  const followReplay = window.parent !== window && new URLSearchParams(location.search).get("mode") === "replay";
+  // The console either embeds the map or opens it in its own tab; either way it sends the replayed minutes.
+  const host = window.parent !== window ? window.parent : window.opener;
+  const followReplay = Boolean(host) && new URLSearchParams(location.search).get("mode") === "replay";
   const store = new Store({ followReplay });
 
   try {
@@ -64,7 +66,7 @@ async function boot() {
 
   if (followReplay) {
     window.addEventListener("message", (event) => {
-      if (event.origin !== window.location.origin || event.source !== window.parent) return;
+      if (event.origin !== window.location.origin || event.source !== host) return;
       if (event.data?.type === "powersense-replay-frame") shell?.setReplayFrame(event.data);
     });
   }
@@ -94,7 +96,7 @@ async function boot() {
     });
     await probeReports();
     shell.init();
-    if (followReplay) window.parent.postMessage({ type: "powersense-map-ready" }, window.location.origin);
+    if (followReplay) host.postMessage({ type: "powersense-map-ready" }, window.location.origin);
 
     addMarkers(map, store, (quarterId, feature) => {
       selection.select("quarter", quarterId, "hoods");

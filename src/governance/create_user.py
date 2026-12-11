@@ -2,7 +2,7 @@
 
 Usage::
 
-    python -m src.governance.create_user --username mmekni --name "Meriam Mekni"
+    python -m src.governance.create_user --username jdoe
 
 The password is asked for twice and never echoed.
 """
@@ -19,7 +19,6 @@ from src.governance.store import DEFAULT_DB_PATH, GovernanceStore
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--username", required=True)
-    p.add_argument("--name", required=True, help="display name shown in the console and on work orders")
     p.add_argument("--db", default=str(DEFAULT_DB_PATH))
     args = p.parse_args(argv)
     password = getpass.getpass("Password: ")
@@ -27,11 +26,11 @@ def main(argv: list[str] | None = None) -> int:
         print("Passwords do not match.", file=sys.stderr)
         return 1
     try:
-        user = GovernanceStore(args.db).create_user(args.username, args.name, password)
+        user = GovernanceStore(args.db).create_user(args.username, password)
     except ValueError as exc:
         print(exc, file=sys.stderr)
         return 1
-    print(f"Created engineer account {user.username!r} ({user.display_name}).")
+    print(f"Created engineer account {user.username!r}.")
     return 0
 
 

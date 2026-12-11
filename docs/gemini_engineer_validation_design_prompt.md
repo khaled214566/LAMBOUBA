@@ -70,7 +70,7 @@ It must **not** contain AI confidence, evidence, charts, model explanations or r
 
 ## Sample data
 
-- Engineer: **Meriam Mekni**
+- Engineer: **engineer** (username)
 - Alert: `ALR-00412`, meter `MS212-TN-0063`, episode `EP-MS212-TN-0063-12180`, timestamp `2026-12-08 09:33`
 - AI diagnosis: `tamper_magnetic` — "Magnet tampering" (family: Fraud / tampering), confidence 0.91, urgency "within 72 hours"
 - AI recommended fix (checklist):
@@ -81,7 +81,7 @@ It must **not** contain AI confidence, evidence, charts, model explanations or r
 - Engineer's edited instruction: "Inspect the meter case for magnets or shielding and photograph anything found. Remove the magnet, confirm the magnetic-field event clears, and record the register readings before and after. If the seal is broken, replace it and note the new seal number."
 - Tools: insulated gloves, magnetic field detector, camera, seal kit. Safety note: "Treat the meter as live. Do not open the terminal cover without isolation."
 - The 17 labels for the Rectify list (show a human-readable name next to each code, grouped e.g. Tampering / Power quality / Measurement / Normal): `tamper_magnetic`, `tamper_io_swap`, `tamper_phase_neutral_swap`, `tamper_terminal_cover`, `tamper_top_cover`, `overvoltage`, `overcurrent`, `frequency_deviation`, `neutral_disturbance`, `neutral_current_imbalance`, `meter_drift`, `constant_bias`, `energy_power_mismatch`, `normal`, `normal_capacitive_q4`, `normal_export_q2`, `normal_export_q3` — plus "Other (describe)".
-- Dismissed example: by Meriam Mekni, 2026-12-08 10:05, reason `sensor_glitch`, comment "Magnetic flag cleared on its own; no consumption change in 10 days."
+- Dismissed example: by engineer, 2026-12-08 10:05, reason `sensor_glitch`, comment "Magnetic flag cleared on its own; no consumption change in 10 days."
 
 ## Constraints
 

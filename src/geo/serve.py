@@ -48,7 +48,7 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, BinaryIO, Dict, Optional, Tuple
-from urllib.parse import parse_qs, urlencode, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse, urlsplit
 
 import pandas as pd
 
@@ -339,8 +339,16 @@ CASE_POST = {"/api/login", "/api/logout", "/api/case/decision", "/api/case/fix"}
 
 
 def _safe_next(value: str) -> str:
-    """Only same-site paths after login, never another host."""
-    return value if value.startswith("/") and not value.startswith("//") and "\\" not in value else "/frontend/"
+    """Only same-site paths after login, never another host.
+
+    Control characters are refused because browsers delete tabs and newlines while parsing a URL,
+    which would turn "/<TAB>/evil.example" into the protocol-relative "//evil.example".
+    """
+    if (not value.startswith("/") or value.startswith("//") or "\\" in value
+            or any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value)):
+        return "/frontend/"
+    parts = urlsplit(value)
+    return value if not parts.scheme and not parts.netloc else "/frontend/"
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -362,7 +370,16 @@ class Handler(SimpleHTTPRequestHandler):
         if path is None or not any(path.is_relative_to(directory) for directory in STATIC_DIRS):
             self.send_error(HTTPStatus.NOT_FOUND)
             return None
+        self._revalidate = True
         return super().send_head()
+
+    def end_headers(self) -> None:
+        # Console files change with every pull: make browsers check for a newer copy on each load
+        # (a 304 when unchanged) instead of running a stale index.html or app.js.
+        if getattr(self, "_revalidate", False):
+            self.send_header("Cache-Control", "no-cache")
+            self._revalidate = False
+        super().end_headers()
 
     def _send(self, status: int, ctype: str, body: str) -> None:
         data = body.encode("utf-8")
@@ -423,7 +440,7 @@ class Handler(SimpleHTTPRequestHandler):
         if user is None:
             self._send(HTTPStatus.UNAUTHORIZED, "text/plain; charset=utf-8", "Incorrect username or password.")
             return
-        data = json.dumps({"username": user.username, "display_name": user.display_name,
+        data = json.dumps({"username": user.username,
                            "next": _safe_next(str(body.get("next") or "/frontend/"))}).encode("utf-8")
         self.send_response(HTTPStatus.OK)
         self._set_session_cookie(g.create_session(user), SESSION_HOURS * 3600)
@@ -739,7 +756,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Sign-in is not enabled.")
             return
         if path == "/api/me":
-            self._json({"username": user.username, "display_name": user.display_name})
+            self._json({"username": user.username})
             return
         if path == "/api/cases":
             self._json({"cases": g.statuses()})
@@ -764,7 +781,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", str(exc).strip("'\""))
 
     def _case_post(self, path: str, body: Any) -> None:
-        from src.governance.work_order import ai_fix_text, build_content
+        from src.governance.work_order import WO_LANGS, ai_fix_text, build_content
 
         g, user = self.governance, self._user()
         if g is None or user is None:
@@ -789,7 +806,9 @@ class Handler(SimpleHTTPRequestHandler):
                 content = build_content(meter_id=ctx["meter_id"], episode_id=ctx["episode_id"],
                                         incident_timestamp=ctx["incident_timestamp"], ai_label=ctx["ai_label"],
                                         ai_urgency=ctx["ai_urgency"], decision=dec)
-                g.submit_fix(ctx["episode_id"], user, str(body.get("final_fix_text") or ""), content)
+                label = dec.get("corrected_label") if dec.get("decision") == "RECTIFY" else ctx["ai_label"]
+                g.submit_fix(ctx["episode_id"], user, str(body.get("final_fix_text") or ""), content,
+                             ai_fix_variants=[ai_fix_text(label, l) for l in WO_LANGS])
             self._json(self._case_view(ctx, lang))
         except CaseConflict as exc:
             self._send(HTTPStatus.CONFLICT, "text/plain; charset=utf-8", str(exc))

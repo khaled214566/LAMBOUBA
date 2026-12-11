@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterable, Iterator, List, Optional
 
 from src.data.config import PROJECT_ROOT
 from src.models.report_knowledge import CLASS_KNOWLEDGE
@@ -42,7 +42,6 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
-    display_name TEXT NOT NULL,
     password_hash TEXT NOT NULL,
     salt TEXT NOT NULL,
     created_at TEXT NOT NULL
@@ -111,7 +110,6 @@ class CaseConflict(CaseError):
 class User:
     user_id: int
     username: str
-    display_name: str
 
 
 def _now() -> datetime:
@@ -144,6 +142,9 @@ class GovernanceStore:
         self._lock = threading.Lock()
         with self._conn() as conn:
             conn.executescript(SCHEMA)
+            # Accounts are identified by username only; older databases also stored a display name.
+            if "display_name" in {r["name"] for r in conn.execute("PRAGMA table_info(users)")}:
+                conn.execute("ALTER TABLE users DROP COLUMN display_name")
 
     @contextmanager
     def _conn(self) -> Iterator[sqlite3.Connection]:
@@ -161,19 +162,19 @@ class GovernanceStore:
         with self._conn() as conn:
             return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
 
-    def create_user(self, username: str, display_name: str, password: str) -> User:
-        username, display_name = username.strip(), display_name.strip()
-        if not username or not display_name or len(password) < 8:
-            raise ValueError("username and display name are required; the password needs at least 8 characters")
+    def create_user(self, username: str, password: str) -> User:
+        username = username.strip()
+        if not username or len(password) < 8:
+            raise ValueError("a username is required and the password needs at least 8 characters")
         digest, salt = hash_password(password)
         with self._conn() as conn:
             try:
                 cur = conn.execute(
-                    "INSERT INTO users (username, display_name, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)",
-                    (username, display_name, digest, salt, _iso(_now())))
+                    "INSERT INTO users (username, password_hash, salt, created_at) VALUES (?, ?, ?, ?)",
+                    (username, digest, salt, _iso(_now())))
             except sqlite3.IntegrityError as exc:
                 raise ValueError(f"user {username!r} already exists") from exc
-            return User(cur.lastrowid, username, display_name)
+            return User(cur.lastrowid, username)
 
     def authenticate(self, username: str, password: str) -> Optional[User]:
         with self._conn() as conn:
@@ -184,7 +185,7 @@ class GovernanceStore:
         digest, _ = hash_password(password or "", row["salt"])
         if not hmac.compare_digest(digest, row["password_hash"]):
             return None
-        return User(row["user_id"], row["username"], row["display_name"])
+        return User(row["user_id"], row["username"])
 
     def create_session(self, user: User) -> str:
         token = secrets.token_urlsafe(32)
@@ -200,9 +201,9 @@ class GovernanceStore:
             return None
         with self._conn() as conn:
             row = conn.execute(
-                "SELECT u.user_id, u.username, u.display_name FROM sessions s JOIN users u USING (user_id) "
+                "SELECT u.user_id, u.username FROM sessions s JOIN users u USING (user_id) "
                 "WHERE s.token_hash = ? AND s.expires_at > ?", (_token_hash(token), _iso(_now()))).fetchone()
-        return User(row["user_id"], row["username"], row["display_name"]) if row else None
+        return User(row["user_id"], row["username"]) if row else None
 
     def end_session(self, token: Optional[str]) -> None:
         if token:
@@ -231,12 +232,12 @@ class GovernanceStore:
         """The incident with its decision and work order, or None if no engineer has opened its report."""
         with self._conn() as conn:
             inc = conn.execute(
-                "SELECT i.*, u.display_name AS report_opened_by_name FROM incidents i "
+                "SELECT i.*, u.username AS report_opened_by_name FROM incidents i "
                 "LEFT JOIN users u ON u.user_id = i.report_opened_by WHERE episode_id = ?", (episode_id,)).fetchone()
             if inc is None:
                 return None
             dec = conn.execute(
-                "SELECT d.*, u.display_name AS engineer_name, f.display_name AS fix_engineer_name "
+                "SELECT d.*, u.username AS engineer_name, f.username AS fix_engineer_name "
                 "FROM engineer_decisions d JOIN users u ON u.user_id = d.user_id "
                 "LEFT JOIN users f ON f.user_id = d.fix_user_id WHERE d.incident_id = ?",
                 (inc["incident_id"],)).fetchone()
@@ -299,8 +300,13 @@ class GovernanceStore:
             conn.execute("UPDATE incidents SET status = ? WHERE incident_id = ?", (status, inc["incident_id"]))
         return self.case(episode_id)
 
-    def submit_fix(self, episode_id: str, user: User, final_fix_text: str, content: Dict[str, Any]) -> Dict[str, Any]:
-        """Records Decision 2 (final) and issues work order v1 with ``content`` as its frozen snapshot."""
+    def submit_fix(self, episode_id: str, user: User, final_fix_text: str, content: Dict[str, Any],
+                   ai_fix_variants: Iterable[str] = ()) -> Dict[str, Any]:
+        """Records Decision 2 (final) and issues work order v1 with ``content`` as its frozen snapshot.
+
+        ``ai_fix_variants`` are the AI fix in every console language: submitting any of them unchanged is
+        recorded as 'kept', whichever language the console was in when the decision was made.
+        """
         text = (final_fix_text or "").strip()
         if not text:
             raise CaseError("Write the instruction for the technician.")
@@ -315,11 +321,12 @@ class GovernanceStore:
                 raise CaseConflict("Confirm or rectify the diagnosis before choosing the fix.")
             if dec["final_fix_text"] is not None:
                 raise CaseConflict("The fix was already submitted and cannot be changed.")
-            mode = "kept" if normalize_fix(text) == normalize_fix(dec["ai_fix_text"]) else "edited"
+            kept = {normalize_fix(t) for t in (dec["ai_fix_text"], *ai_fix_variants) if t}
+            mode = "kept" if normalize_fix(text) in kept else "edited"
             conn.execute("UPDATE engineer_decisions SET final_fix_text = ?, fix_mode = ?, fix_user_id = ?, "
                          "fix_submitted_at = ? WHERE decision_id = ?",
                          (text, mode, user.user_id, _iso(now), dec["decision_id"]))
-            snapshot = dict(content, action=text, approved_by=user.display_name, issued_at=_iso(now), version=1)
+            snapshot = dict(content, action=text, approved_by=user.username, issued_at=_iso(now), version=1)
             cur = conn.execute(
                 "INSERT INTO work_orders (incident_id, decision_id, version, content_json, created_by, created_at) "
                 "VALUES (?, ?, 1, ?, ?, ?)",

@@ -13,6 +13,7 @@ const state = {
     replayTimer: null,
     replayStatus: "replayRunning",
     mapReady: false,
+    mapWin: null,
     reportSeq: null,
     caseView: null,       // engineer decision state of the alert in the XAI view
     caseKey: "",          // what the decision panel currently shows (re-rendered only when it changes)
@@ -238,11 +239,13 @@ async function loadXaiFromApi(alertId = state.alertId) {
     if (!replay) return;
     const lang = state.lang;
     const currentRequest = () => state.replay === replay && state.lang === lang && state.alertId === alertId;
-    if (state.alert?.alert_id !== alertId) {
+    const fresh = state.alert?.alert_id !== alertId;
+    if (fresh) {
         clearXai();
         $("rootCauseResult").replaceChildren();
     }
     if (!replay.alerts.size) return;
+    if (fresh) showXaiSkeleton();
 
     const q = new URLSearchParams({ seq: replay.current.seq, lang });
     if (alertId) q.set("alert_id", alertId);
@@ -265,7 +268,6 @@ async function loadXaiFromApi(alertId = state.alertId) {
                 </div>
                 <div class="progress-bar-bg"><div class="progress-bar-fill ${f.direction === "against" ? "against" : ""}" style="width: ${Math.min(100, Math.abs(Number(f.impact_pct) || 0))}%;"></div></div>
             </div>`).join("");
-        $("xaiActions").innerHTML = data.actions.map((a) => `<li>${esc(a)}</li>`).join("");
         const done = state.rcResults.get(data.alert_id);
         if (done) renderRootCause(done);
         else $("rootCauseResult").replaceChildren();
@@ -276,14 +278,28 @@ async function loadXaiFromApi(alertId = state.alertId) {
         if (!currentRequest()) return;
         clearXai();
         setText("xaiSubtitle", err.message);
+    } finally {
+        if (currentRequest()) $("view-xai").classList.remove("is-loading");
     }
 }
 
+// Placeholder shapes while the analysis of a newly chosen alert loads.
+function showXaiSkeleton() {
+    $("view-xai").classList.add("is-loading");
+    $("xaiTitle").innerHTML = '<span class="skeleton skeleton-title"></span>';
+    $("xaiSubtitle").innerHTML = '<span class="skeleton skeleton-line"></span>';
+    $("shapBars").innerHTML = [62, 48, 55, 40, 44].map((w) => `
+        <div class="shap-bar-row skeleton-row">
+            <div class="shap-label-row"><span class="skeleton skeleton-text" style="width:${w}%"></span><span class="skeleton skeleton-num"></span></div>
+            <div class="skeleton skeleton-bar"></div>
+        </div>`).join("");
+}
+
 function clearXai() {
+    $("view-xai").classList.remove("is-loading");
     setText("xaiTitle", t("xaiEmptyTitle"));
     setText("xaiSubtitle", t("xaiEmptySub"));
     $("shapBars").innerHTML = "";
-    $("xaiActions").innerHTML = "";
     state.alert = null;
     setReportLinks(null);
     state.caseView = null;
@@ -848,7 +864,6 @@ function switchView(viewName) {
 
     if (!state.replay) return;
     if (viewName === "monitoring") renderTelemetry();
-    if (viewName === "grid-map") ensureGridMapLoaded();
     if (viewName === "dashboard") renderDashboard();
     if (viewName === "alerts") { renderAlerts(); loadCaseStatuses(); }
     if (viewName === "xai") loadXaiFromApi();
@@ -856,22 +871,30 @@ function switchView(viewName) {
     if (viewName === "anomaly-gen") renderReplayClasses();
 }
 
-function ensureGridMapLoaded(forceReload = false) {
-    const frame = $("gridMapFrame");
-    if (forceReload || !frame.getAttribute("src")) {
-        state.mapReady = false;
-        frame.src = frame.dataset.src;
-    } else {
+// The network map is the full-screen 3D page, opened in its own tab (reused on later clicks).
+// It follows the console's replay: this page sends it each replayed minute.
+const MAP_URL = "/web/?mode=replay";
+
+function mapOpen() {
+    return Boolean(state.mapWin && !state.mapWin.closed);
+}
+
+function openMap() {
+    if (mapOpen()) {
+        state.mapWin.focus();
         sendMapFrame();
+        return;
     }
+    state.mapReady = false;
+    state.mapWin = window.open(MAP_URL, "powersense-map");
 }
 
 function sendMapFrame() {
     const replay = state.replay;
-    if (!replay || !state.mapReady) return;
+    if (!replay || !state.mapReady || !mapOpen()) return;
     const { timestamp, meters } = replay.current;
     const alerts = replay.current.alerts.filter((a) => a.kind !== "grid");
-    $("gridMapFrame").contentWindow.postMessage({
+    state.mapWin.postMessage({
         type: "powersense-replay-frame", timestamp, meters, alerts, unseenMeters: replay.unseenMeters,
     }, window.location.origin);
 }
@@ -932,7 +955,7 @@ async function advanceReplay(replay) {
     renderReplayPosition();
     if (isActive("dashboard")) renderDashboard();
     if (isActive("monitoring")) renderTelemetry();
-    if (isActive("grid-map")) sendMapFrame();
+    sendMapFrame();
     if (alertsChanged && isActive("alerts")) renderAlerts();
     if (replay.pending && replay.current.seq >= replay.pending.ready_seq) {
         const target = replay.pending;
@@ -951,7 +974,7 @@ async function seekTo(replay, seq) {
     renderReplayPosition();
     if (isActive("dashboard")) renderDashboard();
     if (isActive("monitoring")) renderTelemetry();
-    if (isActive("grid-map")) sendMapFrame();
+    sendMapFrame();
     if (isActive("alerts")) renderAlerts();
     scheduleNext(replay);
 }
@@ -1030,7 +1053,7 @@ document.addEventListener("DOMContentLoaded", () => {
         $("authModal").classList.remove("hidden");
     });
 
-    document.querySelectorAll(".sidebar-nav .nav-item").forEach((item) => {
+    document.querySelectorAll(".sidebar-nav .nav-item[data-view]").forEach((item) => {
         item.addEventListener("click", () => switchView(item.getAttribute("data-view")));
     });
     document.querySelector(".alert-bell-box")?.addEventListener("click", () => switchView("alerts"));
@@ -1047,10 +1070,9 @@ document.addEventListener("DOMContentLoaded", () => {
         renderTelemetry();
     });
     $("btnRefreshTelemetry")?.addEventListener("click", () => renderTelemetry(true));
-    $("btnReloadGridMap")?.addEventListener("click", () => ensureGridMapLoaded(true));
-    $("btnFullscreenGridMap").addEventListener("click", () => $("gridMapFrame").requestFullscreen());
+    $("navMap").addEventListener("click", openMap);
     window.addEventListener("message", (event) => {
-        if (event.origin !== window.location.origin || event.source !== $("gridMapFrame").contentWindow) return;
+        if (event.origin !== window.location.origin || !mapOpen() || event.source !== state.mapWin) return;
         if (event.data?.type !== "powersense-map-ready") return;
         state.mapReady = true;
         sendMapFrame();
@@ -1088,7 +1110,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const refreshCase = () => { if (document.visibilityState === "visible" && state.alert && !state.caseView?.report_opened_at) loadCase(); };
     window.addEventListener("focus", refreshCase);
     document.addEventListener("visibilitychange", refreshCase);
-    api("/api/me").then((me) => setText("topbarUsername", me.display_name)).catch(() => {});
+    api("/api/me").then((me) => setText("topbarUsername", me.username)).catch(() => {});
     $("btnGenerateAnomaly")?.addEventListener("click", jumpToAnomaly);
     $("simType")?.addEventListener("change", renderJumpTarget);
     $("anomalySuccessBanner")?.addEventListener("click", (e) => {
