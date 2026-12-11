@@ -242,8 +242,8 @@ export class Store {
 
     for (const f of this.neighborhoods.features) {
       const p = f.properties;
-      if (p.name.toLowerCase().includes(q) || (p.name_local ?? "").includes(query)) {
-        out.push({ kind: "quarter", id: p.quarter_id, label: p.name, sub: p.name_local });
+      if (p.name.toLowerCase().includes(q)) {
+        out.push({ kind: "quarter", id: p.quarter_id, label: p.name, sub: p.place });
       }
     }
     for (const f of this.feeders.features) {

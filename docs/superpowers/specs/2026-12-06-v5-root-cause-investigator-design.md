@@ -253,7 +253,7 @@ one investigation per click).
 
 ## 8. Report and console integration
 - New section **"Likely root cause"** after "What happened" in the technician
-  report (EN/FR/AR headings; the LLM writes in the report's language).
+  report (EN/FR headings; the LLM writes in the report's language).
 - Shows: cause, runner-up, confidence, the investigation trail (sources read in
   order, what each showed, what was discarded and why).
 - Generated only when the user clicks **"Generate root cause"** next to the

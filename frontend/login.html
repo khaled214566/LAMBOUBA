@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign in — EnergyMind</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root[data-theme="dark"] {
+            --bg:#16191d; --surface:#1c2025; --raised:#22272d; --line:#2f353d; --line-strong:#3d444d;
+            --text:#e4e2dc; --text-muted:#969ca5; --accent:#3fa08f; --accent-strong:#52b8a6; --on-accent:#0c1f1b;
+            --red-status:#e0645a;
+        }
+        :root[data-theme="light"] {
+            --bg:#eceef0; --surface:#f7f8f9; --raised:#ffffff; --line:#d5dade; --line-strong:#bfc6cc;
+            --text:#1c2126; --text-muted:#5b646e; --accent:#1f7a6c; --accent-strong:#186357; --on-accent:#ffffff;
+            --red-status:#c0392f;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--text);
+               font: 14px/1.5 "IBM Plex Sans", "Segoe UI", sans-serif; padding: 24px; }
+        .card { width: 100%; max-width: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 28px; }
+        .brand { display: flex; align-items: center; gap: 10px; }
+        .mark { width: 30px; height: 30px; border-radius: 6px; background: var(--accent); display: grid; place-items: center; }
+        .mark svg { width: 17px; height: 17px; }
+        .name { font-weight: 600; font-size: 16px; letter-spacing: .01em; }
+        h1 { font-size: 20px; font-weight: 600; margin: 22px 0 4px; }
+        .sub { color: var(--text-muted); margin: 0 0 22px; }
+        label { display: block; font-size: 12px; font-weight: 500; color: var(--text-muted); margin: 0 0 6px; }
+        input { width: 100%; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line-strong);
+                border-radius: 5px; padding: 9px 11px; margin-bottom: 16px; }
+        input:focus-visible, button:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+        button { width: 100%; font: inherit; font-weight: 600; border: 0; border-radius: 5px; padding: 10px 12px; cursor: pointer;
+                 background: var(--accent); color: var(--on-accent); }
+        button:hover { background: var(--accent-strong); }
+        button:disabled { opacity: .6; cursor: progress; }
+        .error { min-height: 20px; margin: 12px 0 0; color: var(--red-status); font-size: 13px; }
+        .foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--text-muted); font-size: 12px; }
+    </style>
+</head>
+<body>
+    <main class="card">
+        <div class="brand">
+            <div class="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--on-accent)"/></svg></div>
+            <span class="name">EnergyMind</span>
+        </div>
+        <h1 id="title">Sign in</h1>
+        <p class="sub" id="sub">Grid anomaly operations console</p>
+        <form id="form" novalidate>
+            <label for="username" id="lblUser">Username</label>
+            <input id="username" name="username" autocomplete="username" required autofocus>
+            <label for="password" id="lblPass">Password</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button type="submit" id="submit">Sign in</button>
+            <p class="error" id="error" role="alert"></p>
+        </form>
+        <p class="foot" id="foot">Engineer accounts only. Ask your administrator for access.</p>
+    </main>
+    <script>
+        "use strict";
+        const TEXT = {
+            en: { title: "Sign in", sub: "Grid anomaly operations console", lblUser: "Username", lblPass: "Password",
+                  submit: "Sign in", busy: "Signing in…", bad: "Incorrect username or password.", missing: "Enter your username and password.",
+                  down: "The server is not responding. Try again.", foot: "Engineer accounts only. Ask your administrator for access." },
+            fr: { title: "Connexion", sub: "Console d’exploitation des anomalies réseau", lblUser: "Identifiant", lblPass: "Mot de passe",
+                  submit: "Se connecter", busy: "Connexion…", bad: "Identifiant ou mot de passe incorrect.", missing: "Saisissez votre identifiant et votre mot de passe.",
+                  down: "Le serveur ne répond pas. Réessayez.", foot: "Comptes ingénieurs uniquement. Demandez un accès à votre administrateur." },
+        };
+        const lang = localStorage.getItem("powersense_lang") === "fr" ? "fr" : "en";
+        document.documentElement.lang = lang;
+        document.documentElement.dataset.theme = localStorage.getItem("powersense_theme") === "light" ? "light" : "dark";
+        const T = TEXT[lang];
+        for (const id of ["title", "sub", "lblUser", "lblPass", "submit", "foot"]) document.getElementById(id).textContent = T[id];
+
+        const next = new URLSearchParams(location.search).get("next") || "/frontend/";
+        const form = document.getElementById("form");
+        const btn = document.getElementById("submit");
+        const error = document.getElementById("error");
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = form.username.value.trim();
+            const password = form.password.value;
+            if (!username || !password) { error.textContent = T.missing; return; }
+            btn.disabled = true;
+            btn.textContent = T.busy;
+            error.textContent = "";
+            try {
+                const res = await fetch("/api/login", {
+                    method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ username, password, next }),
+                });
+                if (res.ok) { location.replace((await res.json()).next); return; }
+                error.textContent = res.status === 401 ? T.bad : T.down;
+                form.password.value = "";
+                form.password.focus();
+            } catch {
+                error.textContent = T.down;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = T.submit;
+            }
+        });
+    </script>
+</body>
+</html>

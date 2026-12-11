@@ -1,0 +1,234 @@
+"""Engineer sign-in, case decisions and the technician work order."""
+
+from __future__ import annotations
+
+import json
+import threading
+import urllib.error
+import urllib.request
+from functools import partial
+from http.cookiejar import CookieJar
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from src.geo import serve
+from src.geo.serve import Handler
+from src.governance import store as store_mod
+from src.governance.store import CaseConflict, CaseError, GovernanceStore
+from src.governance.work_order import ai_fix_text, build_content, render_work_order_html
+
+METER, TIME = "MS212-TN-0063", "2026-11-22T00:16:00Z"
+EPISODE = "EP-MS212-TN-0063-12180"
+
+
+@pytest.fixture(autouse=True)
+def fast_hash(monkeypatch):
+    monkeypatch.setattr(store_mod, "PBKDF2_ITERATIONS", 1000)
+
+
+@pytest.fixture
+def gov(tmp_path):
+    g = GovernanceStore(tmp_path / "gov.db")
+    g.create_user("eng", "Test Engineer", "correct-horse")
+    return g
+
+
+def _open(g, user, label="tamper_magnetic"):
+    return g.mark_report_opened(episode_id=EPISODE, meter_id=METER, incident_timestamp=TIME, ai_label=label,
+                                ai_confidence=0.98, ai_urgency="within_72h", alert_id="ALR-1", user=user)
+
+
+# ── store ────────────────────────────────────────────────────────────────────
+def test_passwords_are_hashed_and_checked(gov, tmp_path):
+    assert gov.authenticate("eng", "correct-horse").display_name == "Test Engineer"
+    assert gov.authenticate("eng", "wrong") is None
+    assert gov.authenticate("nobody", "correct-horse") is None
+    import sqlite3
+
+    row = sqlite3.connect(tmp_path / "gov.db").execute("SELECT password_hash FROM users").fetchone()
+    assert "correct-horse" not in row[0]
+
+
+def test_sessions_resolve_and_end(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    token = gov.create_session(user)
+    assert gov.session_user(token) == user
+    gov.end_session(token)
+    assert gov.session_user(token) is None
+
+
+def test_decision_needs_the_report_opened_first(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    with pytest.raises(CaseConflict):
+        gov.decide(EPISODE, user, "CONFIRM", ai_fix_text="1. x")
+    case = _open(gov, user)
+    assert case["status"] == "REPORT_OPENED" and case["report_opened_by_name"] == "Test Engineer"
+
+
+def test_confirm_then_fix_issues_one_work_order_and_is_final(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    _open(gov, user)
+    tpl = ai_fix_text("tamper_magnetic")
+    case = gov.decide(EPISODE, user, "CONFIRM", ai_fix_text=tpl)
+    assert case["status"] == "CONFIRMED"
+    with pytest.raises(CaseConflict):
+        gov.decide(EPISODE, user, "DISMISS", ai_fix_text=None, comment="changed my mind")
+    content = build_content(meter_id=METER, episode_id=EPISODE, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                            ai_urgency="within_72h", decision=case["decision"])
+    case = gov.submit_fix(EPISODE, user, "  " + tpl.replace("\n", "\n\n") + " ", content)
+    assert case["status"] == "WORK_ORDER_ISSUED"
+    assert case["decision"]["fix_mode"] == "kept"
+    assert case["work_order"]["number"].startswith("WO-") and case["work_order"]["version"] == 1
+    with pytest.raises(CaseConflict):
+        gov.submit_fix(EPISODE, user, "another fix", content)
+
+
+def test_rectify_requires_a_different_label_and_a_comment(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    _open(gov, user)
+    with pytest.raises(CaseError):
+        gov.decide(EPISODE, user, "RECTIFY", ai_fix_text="", corrected_label="tamper_magnetic", comment="x")
+    with pytest.raises(CaseError):
+        gov.decide(EPISODE, user, "RECTIFY", ai_fix_text="", corrected_label="meter_drift")
+    with pytest.raises(CaseError):
+        gov.decide(EPISODE, user, "RECTIFY", ai_fix_text="", corrected_label="other", comment="x")
+    case = gov.decide(EPISODE, user, "RECTIFY", ai_fix_text="", corrected_label="other",
+                      corrected_other="Loose neutral at the cabinet", comment="Seen on site photos")
+    assert case["status"] == "RECTIFIED"
+    assert case["decision"]["ai_label"] == "tamper_magnetic"  # the AI's original diagnosis is kept
+    case = gov.submit_fix(EPISODE, user, "Tighten the neutral.", {"meter_id": METER})
+    assert case["decision"]["fix_mode"] == "edited"
+
+
+def test_dismiss_closes_the_case_without_a_fix(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    _open(gov, user)
+    with pytest.raises(CaseError):
+        gov.decide(EPISODE, user, "DISMISS", ai_fix_text=None)
+    case = gov.decide(EPISODE, user, "DISMISS", ai_fix_text=None, comment="flag cleared", reason_code="sensor_glitch")
+    assert case["status"] == "DISMISSED"
+    with pytest.raises(CaseConflict):
+        gov.submit_fix(EPISODE, user, "anything", {})
+
+
+def test_work_order_prints_the_engineer_text_verbatim_and_hides_ai_details():
+    decision = {"decision": "CONFIRM"}
+    content = build_content(meter_id=METER, episode_id=EPISODE, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                            ai_urgency="within_72h", decision=decision)
+    content.update(action="Remove the magnet <now> & reseal.", approved_by="Test Engineer",
+                   issued_at="2026-12-11T10:12:00+00:00", version=1, number="WO-2026-12-11-00001")
+    page = render_work_order_html(content, "en")
+    assert "Remove the magnet &lt;now&gt; &amp; reseal." in page
+    assert "Within 72 hours" in page and "Magnet tampering" in page and "WO-2026-12-11-00001" in page
+    assert "confidence" not in page.lower()
+    assert "Fraude par aimant" in render_work_order_html(content, "fr")
+
+
+# ── server ───────────────────────────────────────────────────────────────────
+class StubReports:
+    dataset = "v5"
+    calls = 0
+
+    def available(self):
+        return True
+
+    def report_dict(self, meter, time, lang):
+        if meter != METER:
+            raise KeyError(f"Unknown meter {meter!r}")
+        StubReports.calls += 1
+        return {"episode_id": EPISODE, "meter_id": meter, "timestamp": "2026-11-22T00:16:00+00:00",
+                "section_1_verdict": {"final_label_25": "tamper_magnetic", "confidence": 0.98},
+                "technician": {"severity": {"urgency": "within_72h"}}}
+
+    def report(self, meter, time, lang, fmt, root_cause=None):
+        self.report_dict(meter, time, lang)
+        return "text/html; charset=utf-8", "<html><body>engineer report</body></html>"
+
+
+@pytest.fixture
+def server(gov, monkeypatch):
+    monkeypatch.setattr(Handler, "governance", gov)
+    monkeypatch.setattr(Handler, "backend", StubReports())
+    monkeypatch.setattr(Handler, "rc_backend", None)
+    monkeypatch.setattr(Handler, "monitor", None)
+    monkeypatch.setattr(Handler, "replay", None)
+    monkeypatch.setattr(Handler, "_case_ctx", {})
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory="."))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{srv.server_address[1]}"
+    srv.shutdown()
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **kw):
+        return None
+
+
+def client():
+    return urllib.request.build_opener(urllib.request.HTTPCookieProcessor(CookieJar()), NoRedirect())
+
+
+def call(opener, url, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"} if data else {})
+    try:
+        with opener.open(req, timeout=10) as r:
+            return r.status, r.read().decode("utf-8"), dict(r.headers)
+    except urllib.error.HTTPError as exc:
+        return exc.code, exc.read().decode("utf-8"), dict(exc.headers)
+
+
+def test_everything_but_login_needs_a_session(server):
+    c = client()
+    assert call(c, f"{server}/api/me")[0] == 401
+    assert call(c, f"{server}/api/report?meter={METER}&time={TIME}")[0] == 401
+    status, _, headers = call(c, f"{server}/frontend/")
+    assert status == 302 and headers["Location"].startswith("/login?next=")
+    assert call(c, f"{server}/login")[0] == 200
+    assert call(c, f"{server}/api/health")[0] == 200
+    assert call(c, f"{server}/api/login", {"username": "eng", "password": "nope"})[0] == 401
+
+
+def test_login_cookie_is_httponly_and_next_stays_on_site(server):
+    c = client()
+    status, body, headers = call(c, f"{server}/api/login",
+                                 {"username": "eng", "password": "correct-horse", "next": "//evil.example/"})
+    assert status == 200 and json.loads(body)["next"] == "/frontend/"
+    assert "HttpOnly" in headers["Set-Cookie"] and "SameSite=Lax" in headers["Set-Cookie"]
+    assert json.loads(call(c, f"{server}/api/me")[1])["display_name"] == "Test Engineer"
+    call(c, f"{server}/api/logout", {})
+    assert call(c, f"{server}/api/me")[0] == 401
+
+
+def test_full_case_flow_over_http(server):
+    c = client()
+    call(c, f"{server}/api/login", {"username": "eng", "password": "correct-horse"})
+    q = f"meter={METER}&time={TIME}&lang=en"
+    view = json.loads(call(c, f"{server}/api/case?{q}")[1])
+    assert view["status"] == "NEW" and view["report_opened_at"] is None and len(view["labels"]) == 26
+    args = {"meter": METER, "time": TIME, "lang": "en"}
+    assert call(c, f"{server}/api/case/decision", {**args, "decision": "CONFIRM"})[0] == 409
+
+    assert call(c, f"{server}/api/report?{q}&alert_id=ALR-1")[1] == "<html><body>engineer report</body></html>"
+    view = json.loads(call(c, f"{server}/api/case?{q}")[1])
+    assert view["status"] == "REPORT_OPENED" and view["report_opened_by"] == "Test Engineer"
+
+    status, body, _ = call(c, f"{server}/api/case/decision",
+                           {**args, "decision": "RECTIFY", "corrected_label": "tamper_terminal_cover", "comment": "c"})
+    view = json.loads(body)
+    assert status == 200 and view["status"] == "RECTIFIED"
+    assert view["fix_template"] == ai_fix_text("tamper_terminal_cover", "en")
+
+    status, body, _ = call(c, f"{server}/api/case/fix", {**args, "final_fix_text": "Check the terminal cover seal."})
+    view = json.loads(body)
+    assert view["status"] == "WORK_ORDER_ISSUED" and view["fix"]["mode"] == "edited"
+    cases = json.loads(call(c, f"{server}/api/cases")[1])["cases"]
+    assert cases == [{"episode_id": EPISODE, "alert_id": "ALR-1", "meter_id": METER,
+                      "incident_timestamp": "2026-11-22T00:16:00+00:00", "status": "WORK_ORDER_ISSUED"}]
+
+    status, page, _ = call(c, f"{server}/api/work_order?episode={EPISODE}&lang=fr")
+    assert status == 200 and "Check the terminal cover seal." in page and "Ordre d&#x27;intervention" in page
+    assert call(c, f"{server}/api/work_order?episode=EP-unknown&lang=en")[0] == 404
+    assert call(client(), f"{server}/api/work_order?episode={EPISODE}&lang=en")[0] == 401
+

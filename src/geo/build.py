@@ -310,7 +310,6 @@ def run_build(refresh_osm: bool = False, with_status: bool = True,
         "dataset": {"name": dataset, "description": spec["label"], "detector": detector},
         "anchor": {
             "city": geo_config.CITY_NAME,
-            "city_local": geo_config.CITY_NAME_LOCAL,
             "country": geo_config.COUNTRY,
             "utility": geo_config.UTILITY,
             "center": [geo_config.CITY_CENTER_LON, geo_config.CITY_CENTER_LAT],

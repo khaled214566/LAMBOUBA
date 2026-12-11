@@ -76,7 +76,7 @@ python -m src.geo.serve
 ```
 * Build the replay once, and rebuild after changing the v5 test splits or detector. It scores the two test splits over their shared November 25–26 window and stores the result in `data/v5/monitor_cache/test_replay.sqlite3`.
 * Open **<http://127.0.0.1:8777/>** and click **Enter console**. The console starts at November 25, 00:00 UTC and reads one recorded minute per second. All 200 meters are included in each minute, and **Replayed days** shows daily averages for the minutes played so far.
-* Open an alert and select **Investigate root cause**. When it finishes, choose **EN**, **FR**, or **AR** under **Field report** to open the report with the completed investigation.
+* Open an alert and select **Investigate root cause**. When it finishes, choose **EN** or **FR** under **Engineer report** to open the report with the completed investigation.
 * **3D Grid Map** follows the console's replay position, including in fullscreen. The standalone map at <http://127.0.0.1:8777/web/> has its own timeline.
 * Optional flags: `--port 8778`, `--dataset v5` (default follows `data/geo/manifest.json`), `--replay-speed 60` (data seconds per real second, also the default).
 
@@ -89,7 +89,7 @@ python -m src.geo.serve
 | **v5 Cause-Driven Generator** | 28 hidden root causes across 6 families (`F1`–`F6`) on 2 substations × 12 feeders, 200 meters, 14 days, with ~15% decoy traps and latched cover-tamper flags. | `src/data_gen/v5/` |
 | **Data Layer & Partitioner** | Whole-segment spatial hold-out (44 unseen meters), 50-column causal feature matrix, leak-free splits. | `src/data/` |
 | **Hybrid Detector (`v5`)** | 25-class XGBoost + per-meter Causal EWMA monitor + temperature calibration. | `src/models/` + `models/hybrid_xgb_ewma_v5/` |
-| **Exact Explainability & Reports** | Native XGBoost TreeSHAP (`pred_contribs=True`), `option_2_decision_tree` path shifts, `ThresholdProvenance`, counterfactual margins, `SimilarCaseIndex`, and EN/FR/AR technician reports. | `src/models/explainability.py`, `technician_report.py`, `escalation_service.py` |
+| **Exact Explainability & Reports** | Native XGBoost TreeSHAP (`pred_contribs=True`), `option_2_decision_tree` path shifts, `ThresholdProvenance`, counterfactual margins, `SimilarCaseIndex`, and EN/FR technician reports. | `src/models/explainability.py`, `technician_report.py`, `escalation_service.py` |
 | **Root-Cause Investigator** | Read-only grid tools (`V5Store`), deterministic `rule_baseline`, grounding validator, and on-click GPT-6.2 Sol requests with disk cache (`data/v5/llm_cache/`). | `src/rootcause/` |
 | **Live Replay & Geo Server** | Serves the console, map, and on-demand reports; `/api/replay/frame` reads one indexed minute of held-out test telemetry. | `src/geo/serve.py`, `src/monitor/` |
 | **Unified Frontend** | Single-page operations console (Dashboard, Real-Time Monitoring, **3D Grid Map**, Alerts, XAI Explanation, Anomaly Generator, Reports & History). | `frontend/` + `web/` |
@@ -119,7 +119,7 @@ python -m src.models.train_v5
 # 4. Score episode-level recall and detection delay
 python -m src.models.evaluate_episodes --processed-dir data/v5/processed --model-dir hybrid_xgb_ewma_v5 --report reports/episode_level_comparison_v5.json
 
-# 5. Fit the white-box escalator + similar-case index + sample EN/FR/AR reports
+# 5. Fit the white-box escalator + similar-case index + sample EN/FR reports
 python -m src.models.build_report_bundle --dataset v5
 
 # 6. Build and score the 200-episode root-cause evaluation set
@@ -158,7 +158,7 @@ TSYP 2/
 ├── src/
 │   ├── data_gen/v5/        # Cause-driven v5 grid + telemetry generator
 │   ├── data/               # Partitioners, loader, 50-col feature matrix
-│   ├── models/             # Hybrid detector, TreeSHAP explainability, white-box escalators, EN/FR/AR reports
+│   ├── models/             # Hybrid detector, TreeSHAP explainability, white-box escalators, EN/FR reports
 │   ├── rootcause/          # V5Store tools, rule baseline, LLM investigator, validator, showcase
 │   ├── monitor/            # Live operational-day replay engine
 │   └── geo/                # OSM/Sfax GeoJSON builder + unified HTTP/API server (serve.py)
@@ -167,7 +167,7 @@ TSYP 2/
 │   └── geo/                # Sfax GeoJSON layers, status.json, manifest.json
 ├── models/
 │   └── hybrid_xgb_ewma_v5/ # Active v5 detector, deployed_escalator.joblib, case_index.joblib
-├── reports/                # v5 evaluation reports, LLM showcase, sample EN/FR/AR reports
+├── reports/                # v5 evaluation reports, LLM showcase, sample EN/FR reports
 ├── schemas/                # Data contract YAML schemas
 ├── docs/                   # Architecture docs & v5 root-cause design spec
 ├── tests/                  # Pytest suite (281 tests)

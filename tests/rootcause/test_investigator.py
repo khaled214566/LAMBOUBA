@@ -132,4 +132,4 @@ def test_prompt_has_language_candidates_and_no_answer(fixture_case):
     p = system_prompt(fixture_case.ctx)
     assert "English" in p and "family_looks_wrong" in p and fixture_case.true_cause_id in p
     assert "is_trap" not in p and "answer_key" not in p
-    assert "Arabic" in system_prompt(CaseContext(**{**fixture_case.ctx.__dict__, "lang": "ar"}))
+    assert "French" in system_prompt(CaseContext(**{**fixture_case.ctx.__dict__, "lang": "fr"}))

@@ -147,7 +147,7 @@ def test_expand_ring_grows_the_extent():
 RAW_PLACES = {
     "elements": [
         {"type": "node", "id": 1, "lat": 34.7430, "lon": 10.7607,
-         "tags": {"place": "suburb", "name": "حي الزيتونة", "name:fr": "Cité Ezzitouna"}},
+         "tags": {"place": "suburb", "name": "Hay Ezzitouna", "name:fr": "Cité Ezzitouna"}},
         {"type": "node", "id": 2, "lat": 34.7350, "lon": 10.7550,
          "tags": {"place": "quarter", "name": "Sfax El Jadida"}},
         # Duplicate anchor for the same quarter — OSM has these.
@@ -171,10 +171,10 @@ def test_quarters_keep_real_names_and_drop_duplicates_and_non_quarters():
     assert all(q["osm_id"].startswith("node/") for q in qs)
 
 
-def test_quarters_prefer_a_latin_name_but_keep_the_local_one():
+def test_quarters_prefer_the_french_name():
     q = P.quarters_from_osm(RAW_PLACES, bbox=BBOX)[0]
     assert q["name"] == "Cité Ezzitouna"
-    assert q["name_local"] == "حي الزيتونة"
+    assert "name_local" not in q
 
 
 def test_bbox_filter_excludes_distant_anchors():

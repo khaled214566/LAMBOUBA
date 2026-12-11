@@ -10,7 +10,7 @@ Outputs (for ``--dataset v4``)::
     models/hybrid_xgb_ewma_v4/deployed_escalator.joblib   escalator + config
     models/hybrid_xgb_ewma_v4/case_index.joblib           similar past cases
     models/hybrid_xgb_ewma_v4/deployed_manifest.json      thresholds + test metrics
-    reports/technician_reports_v4/                        one report per class (EN/FR/AR)
+    reports/technician_reports_v4/                        one report per class (EN/FR)
     reports/sample_technician_report.{md,html}            refreshed sample
 
 Usage::
@@ -145,7 +145,7 @@ def write_sample_reports(dataset: str, summaries: List[Any], details: Dict[str, 
         s = chosen[label]
         det = details[s.episode_id]
         stem = f"{label}"
-        for lang in ("en", "fr", "ar"):
+        for lang in ("en", "fr"):
             rep = generate_technician_report(det, lang=lang, case_index=case_index)
             (out_dir / f"{stem}.{lang}.html").write_text(render_report_html(rep), encoding="utf-8")
             if lang == "en":
@@ -157,7 +157,7 @@ def write_sample_reports(dataset: str, summaries: List[Any], details: Dict[str, 
     items = "".join(
         f"<tr><td>{e(label_name(lbl))}</td><td><code>{e(lbl)}</code></td><td>{e(s.meter_id)}</td>"
         f"<td>{'overridden' if s.was_overridden else 'confirmed'}</td>"
-        f"<td><a href='{e(lbl)}.en.html'>EN</a> · <a href='{e(lbl)}.fr.html'>FR</a> · <a href='{e(lbl)}.ar.html'>AR</a> · "
+        f"<td><a href='{e(lbl)}.en.html'>EN</a> · <a href='{e(lbl)}.fr.html'>FR</a> · "
         f"<a href='{e(lbl)}.en.md'>MD</a></td></tr>"
         for lbl, s in rows)
     (out_dir / "index.html").write_text(

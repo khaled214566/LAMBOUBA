@@ -21,7 +21,7 @@ Full design: `docs/superpowers/specs/2026-12-06-v5-root-cause-investigator-desig
   the owner's "approved".** No v5 code has been written yet (hard gate: nothing
   is built before approval).
 - The technician-report upgrade on v4 is **done and working**: 13 token-free
-  improvements, a technician-first layout, EN/FR/AR, data checks, similar cases,
+  improvements, a technician-first layout, EN/FR, data checks, similar cases,
   a local server, and report links in the console.
 - The v4 report bundle is built (`models/hybrid_xgb_ewma_v4/`).
 - `PROJECT_STATUS.md` has **not** been updated with the report-upgrade results yet.
@@ -54,12 +54,11 @@ Full design: `docs/superpowers/specs/2026-12-06-v5-root-cause-investigator-desig
 
 **Report system built this session (v4, working)**
 - `src/models/report_knowledge.py` (new): feature glossary, class knowledge, UI
-  text in EN/FR/AR.
+  text in EN/FR.
 - `src/models/report_evidence.py` (new): readings, conditions, severity, data
   checks, timeline, narrative.
 - `src/models/similar_cases.py` (new): `SimilarCaseIndex`.
-- `src/models/technician_report.py` (rewritten): technician-first Markdown/HTML,
-  RTL for Arabic.
+- `src/models/technician_report.py` (rewritten): technician-first Markdown/HTML.
 - `src/models/whitebox_escalation_core.py` and
   `src/models/whitebox_escalators.py`: structured conditions, counterfactuals,
   `rule_id`.
@@ -70,7 +69,7 @@ Full design: `docs/superpowers/specs/2026-12-06-v5-root-cause-investigator-desig
   `python -m src.models.build_report_bundle --dataset v4`.
 - `src/geo/serve.py` (new): `python -m src.geo.serve` on port 8777, endpoints
   `/api/health` and `/api/report`.
-- `web/js/ui/panels.js`, `web/js/main.js`, `web/css/app.css`: EN/FR/AR report
+- `web/js/ui/panels.js`, `web/js/main.js`, `web/css/app.css`: EN/FR report
   links on episodes.
 - `src/data_gen/generate_neighborhood_dataset_v2.py`: import-path fix and
   automatic file extension.
@@ -91,7 +90,7 @@ Full design: `docs/superpowers/specs/2026-12-06-v5-root-cause-investigator-desig
    per-class causes and check steps with expected readings, severity and urgency,
    evidence for and against, "why not the runner-up", "what would change the
    verdict", data-consistency checks, timeline, sparklines, similar past cases,
-   multilingual output with RTL, and a technician-first layout with an
+   bilingual output, and a technician-first layout with an
    engineering appendix.
 3. Built the v4 report bundle and sample reports. Added the local report server
    and the console links.
@@ -105,8 +104,6 @@ Full design: `docs/superpowers/specs/2026-12-06-v5-root-cause-investigator-desig
   Avoid `sed -i` on tracked CRLF files.
 - **Tests expected the old report headings:** tests updated and pinned to the v3
   bundle.
-- **`UnicodeEncodeError` on the Windows console (Arabic):** set
-  `PYTHONIOENCODING=utf-8`.
 - **Wording bugs** ("above the limit of Yes", decimal confidences, French
   grammar, duplicated units): fixed with `merge_conditions`, percent display and
   template fixes.

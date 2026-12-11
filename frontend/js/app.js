@@ -14,6 +14,9 @@ const state = {
     replayStatus: "replayRunning",
     mapReady: false,
     reportSeq: null,
+    caseView: null,       // engineer decision state of the alert in the XAI view
+    caseKey: "",          // what the decision panel currently shows (re-rendered only when it changes)
+    caseStatuses: new Map(), // alert_id -> case status, for the alert badges
 };
 
 let consumptionChartInstance = null;
@@ -49,6 +52,10 @@ function recordedTime(timestamp) {
 
 async function api(path, options) {
     const res = await fetch(`${API_BASE}${path}`, options);
+    if (res.status === 401) {
+        window.location.href = `/login?${new URLSearchParams({ next: "/frontend/" })}`;
+        throw Object.assign(new Error("Sign in first."), { status: 401 });
+    }
     if (!res.ok) {
         const msg = await res.text().catch(() => "");
         const err = new Error(msg || `HTTP ${res.status}`);
@@ -64,8 +71,9 @@ function backendLang() {
     return state.lang;
 }
 
-function reportUrl(meterId, reportTime, lang, rcEligible, print = false) {
+function reportUrl(meterId, reportTime, lang, rcEligible, print = false, alertId = "") {
     const q = new URLSearchParams({ meter: meterId, time: reportTime, lang });
+    if (alertId) q.set("alert_id", alertId);
     if (rcEligible) q.set("root_cause", "1");
     if (print) q.set("print", "1");
     return `${API_BASE}/api/report?${q}`;
@@ -187,7 +195,7 @@ function renderAlerts() {
             <div class="alert-entry-card ${isRead ? "is-read" : ""}" data-alert-id="${esc(a.id)}" data-severity="${esc(a.severity)}">
                 <div class="alert-icon-square ${st.color}"><i data-lucide="${st.icon}"></i></div>
                 <div class="alert-content">
-                    <h4>${esc(a.title)}</h4>
+                    <h4>${esc(a.title)}${caseBadge(a.id)}</h4>
                     <p>${esc(a.description)}</p>
                 </div>
                 <div class="alert-timing">
@@ -262,6 +270,7 @@ async function loadXaiFromApi(alertId = state.alertId) {
         if (done) renderRootCause(done);
         else $("rootCauseResult").replaceChildren();
         setReportLinks(data);
+        loadCase();
         lucide.createIcons();
     } catch (err) {
         if (!currentRequest()) return;
@@ -277,6 +286,8 @@ function clearXai() {
     $("xaiActions").innerHTML = "";
     state.alert = null;
     setReportLinks(null);
+    state.caseView = null;
+    renderDecision(true);
 }
 
 // Field reports open once there is something final to report: after the
@@ -288,7 +299,7 @@ function setReportLinks(alert) {
      ["reportExportEn", "en", true], ["reportExportFr", "fr", true]].forEach(([id, lang, print]) => {
         const a = $(id);
         if (ready) {
-            a.href = reportUrl(alert.meter_id, alert.report_time, lang, investigated, print);
+            a.href = reportUrl(alert.meter_id, alert.report_time, lang, investigated, print, alert.alert_id);
             a.classList.remove("disabled");
             a.removeAttribute("aria-disabled");
         } else {
@@ -350,11 +361,256 @@ async function runRootCause() {
         if (!currentRequest()) return;
         renderRootCause(v);
         setReportLinks(a);
+        renderDecision(true);
     } catch (err) {
         if (currentRequest()) box.innerHTML = `<p class="rc-status text-red">${esc(err.message)}</p>`;
     } finally {
         if (currentRequest()) btn.disabled = false;
     }
+}
+
+// ---------- engineer decision & work order ----------
+const CASE_PILL = { NEW: "muted", REPORT_OPENED: "blue", CONFIRMED: "orange", RECTIFIED: "orange",
+    WORK_ORDER_ISSUED: "green", DISMISSED: "red" };
+
+function caseBadge(alertId) {
+    const st = state.caseStatuses.get(alertId);
+    return st && st !== "NEW" ? ` <span class="tag-pill case-badge ${CASE_PILL[st]}">${esc(t(`st${st}`))}</span>` : "";
+}
+
+async function loadCaseStatuses() {
+    try {
+        const { cases } = await api("/api/cases");
+        state.caseStatuses = new Map(cases.filter((c) => c.alert_id).map((c) => [c.alert_id, c.status]));
+        if (isActive("alerts")) renderAlerts();
+    } catch { /* badges are optional */ }
+}
+
+function reportReady(alert) {
+    return Boolean(alert && (!alert.rc_eligible || state.rcResults.has(alert.alert_id)));
+}
+
+async function loadCase() {
+    const a = state.alert;
+    if (!a) return;
+    const lang = state.lang;
+    try {
+        const q = new URLSearchParams({ meter: a.meter_id, time: a.report_time, lang });
+        const view = await api(`/api/case?${q}`);
+        if (state.alert?.alert_id !== a.alert_id || state.lang !== lang) return;
+        state.caseView = view;
+        if (view.status !== "NEW") state.caseStatuses.set(a.alert_id, view.status);
+        renderDecision();
+    } catch (err) {
+        if (state.alert?.alert_id !== a.alert_id) return;
+        state.caseView = null;
+        renderDecision(true);
+        $("decisionBody").innerHTML = `<p class="decision-error">${esc(err.message)}</p>`;
+    }
+}
+
+function fmtWhen(iso) {
+    return iso ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : "—";
+}
+
+function decisionSummary(v) {
+    const d = v.decision;
+    const rows = [[t("decDecision"), t(`d${d.decision}`)]];
+    if (d.corrected_name) rows.push([t("decCorrected"), d.corrected_name]);
+    if (d.reason_code) rows.push([t("decReasonShort"), t(`reason_${d.reason_code}`)]);
+    if (d.comment) rows.push([t("decCommentShort"), d.comment]);
+    rows.push([t("decBy"), `${d.by} · ${fmtWhen(d.at)}`]);
+    return `<dl class="decision-summary">${rows.map(([k, val]) => `<dt>${esc(k)}</dt><dd>${esc(val)}</dd>`).join("")}</dl>`;
+}
+
+function aiLine(v) {
+    const conf = v.ai.confidence == null ? "" : ` <span class="num">${Math.round(v.ai.confidence * 100)}%</span> ${esc(t("decConfidence"))}`;
+    return `<div class="decision-ai"><span class="k">${esc(t("decAiDiagnosis"))}</span>
+        <b>${esc(v.ai.name)}</b> <code class="num">${esc(v.ai.label)}</code><span>${conf}</span></div>`;
+}
+
+// force: re-render even if the case did not change (language, alert or lock state changed).
+function renderDecision(force = false) {
+    const panel = $("decisionPanel");
+    const a = state.alert;
+    const v = state.caseView;
+    if (!a) {
+        panel.classList.add("hidden");
+        state.caseKey = "";
+        return;
+    }
+    panel.classList.remove("hidden");
+    const key = v ? `${v.episode_id}|${v.status}|${state.lang}|${reportReady(a)}` : `none|${a.alert_id}|${reportReady(a)}`;
+    if (!force && key === state.caseKey) return;
+    state.caseKey = key;
+    const status = v ? v.status : "NEW";
+    const pill = $("decisionStatus");
+    pill.className = `tag-pill ${CASE_PILL[status]}`;
+    pill.textContent = t(`st${status}`);
+    const body = $("decisionBody");
+    if (!v) {
+        body.innerHTML = "";
+        return;
+    }
+    if (!v.report_opened_at) {
+        body.innerHTML = `<p class="decision-lock"><i data-lucide="lock"></i><span>${esc(t(reportReady(a) ? "decLocked" : "decLockedNoReport"))}</span></p>`;
+    } else if (!v.decision) {
+        body.innerHTML = decisionForm(v);
+        bindDecisionForm(v);
+    } else if (v.decision.decision === "DISMISS") {
+        body.innerHTML = aiLine(v) + decisionSummary(v);
+    } else if (!v.fix) {
+        body.innerHTML = aiLine(v) + decisionSummary(v) + fixForm(v);
+        bindFixForm(v);
+    } else {
+        const wo = v.work_order;
+        const links = ["en", "fr"].map((l) =>
+            `<a class="btn-outline" target="_blank" rel="noopener" href="/api/work_order?${new URLSearchParams({ episode: v.episode_id, lang: l })}"><i data-lucide="printer"></i> ${l.toUpperCase()}</a>`).join("");
+        body.innerHTML = aiLine(v) + decisionSummary(v) + `
+            <h4 class="box-inner-title">${esc(t("fixFinal"))} <span class="fix-mode ${v.fix.mode === "edited" ? "edited" : ""}">· ${esc(t(v.fix.mode === "edited" ? "fixEditedShort" : "fixKept"))}</span></h4>
+            <div class="fix-final">${esc(v.fix.text)}</div>
+            <dl class="decision-summary" style="margin-top:.6rem"><dt>${esc(t("fixBy"))}</dt><dd>${esc(v.fix.by)} · ${esc(fmtWhen(v.fix.at))}</dd>
+                <dt>${esc(t("woTitle"))}</dt><dd class="num">${esc(wo?.number || "")} · v${esc(wo?.version || 1)}</dd></dl>
+            <div class="wo-links"><span class="report-links-label">${esc(t("woOpen"))}</span>${links}</div>`;
+    }
+    lucide.createIcons();
+}
+
+function decisionForm(v) {
+    const choice = (val, cls, title, hint) => `
+        <label class="decision-choice ${cls}"><input type="radio" name="decision" value="${val}">
+            <b>${esc(t(title))}</b><span>${esc(t(hint))}</span></label>`;
+    const labels = v.labels.filter((l) => l.code !== v.ai.label).map((l) =>
+        `<option value="${esc(l.code)}">${esc(l.name)} (${esc(l.code)})</option>`).join("");
+    const reasons = v.reason_codes.map((r) => `<option value="${esc(r)}">${esc(t(`reason_${r}`))}</option>`).join("");
+    return `${aiLine(v)}
+        <div class="decision-choices" role="radiogroup" aria-label="${esc(t("decDecision"))}">
+            ${choice("CONFIRM", "c-confirm", "decConfirm", "decConfirmHint")}
+            ${choice("RECTIFY", "c-rectify", "decRectify", "decRectifyHint")}
+            ${choice("DISMISS", "c-dismiss", "decDismiss", "decDismissHint")}
+        </div>
+        <div class="decision-field hidden" id="fRectify">
+            <label for="decLabel">${esc(t("decCorrect"))}</label>
+            <select id="decLabel"><option value="">${esc(t("decChoose"))}</option>${labels}<option value="other">${esc(t("decOther"))}</option></select>
+        </div>
+        <div class="decision-field hidden" id="fOther">
+            <label for="decOtherText">${esc(t("decOtherText"))}</label><input id="decOtherText" maxlength="200">
+        </div>
+        <div class="decision-field hidden" id="fReason">
+            <label for="decReason">${esc(t("decReason"))}</label>
+            <select id="decReason"><option value="">—</option>${reasons}</select>
+        </div>
+        <div class="decision-field">
+            <label for="decComment" id="decCommentLabel">${esc(t("decCommentOptional"))}</label>
+            <textarea id="decComment" maxlength="4000"></textarea>
+        </div>
+        <div class="decision-actions"><p class="decision-error" id="decError" role="alert"></p>
+            <button type="button" class="btn-primary" id="btnDecide">${esc(t("decSubmit"))}</button></div>`;
+}
+
+function confirmFinal(titleKey, textKey, okKey) {
+    const dlg = $("confirmDialog");
+    setText("confirmTitle", t(titleKey));
+    setText("confirmText", t(textKey));
+    setText("confirmOk", t(okKey));
+    return new Promise((resolve) => {
+        dlg.addEventListener("close", () => resolve(dlg.returnValue === "ok"), { once: true });
+        dlg.returnValue = "cancel";
+        dlg.showModal();
+    });
+}
+
+async function postCase(path, payload, errEl, btn) {
+    const a = state.alert;
+    btn.disabled = true;
+    errEl.textContent = "";
+    try {
+        const view = await api(path, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ meter: a.meter_id, time: a.report_time, lang: state.lang, ...payload }),
+        });
+        if (state.alert?.alert_id !== a.alert_id) return;
+        state.caseView = view;
+        state.caseStatuses.set(a.alert_id, view.status);
+        renderDecision(true);
+    } catch (err) {
+        errEl.textContent = err.message;
+        if (err.status === 409) loadCase();
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function bindDecisionForm(v) {
+    const body = $("decisionBody");
+    const chosen = () => body.querySelector('input[name="decision"]:checked')?.value || "";
+    const sync = () => {
+        const d = chosen();
+        $("fRectify").classList.toggle("hidden", d !== "RECTIFY");
+        $("fOther").classList.toggle("hidden", d !== "RECTIFY" || $("decLabel").value !== "other");
+        $("fReason").classList.toggle("hidden", d !== "DISMISS");
+        setText("decCommentLabel", t(d === "RECTIFY" || d === "DISMISS" ? "decComment" : "decCommentOptional"));
+    };
+    body.querySelectorAll('input[name="decision"]').forEach((r) => r.addEventListener("change", sync));
+    $("decLabel").addEventListener("change", sync);
+    $("btnDecide").addEventListener("click", async () => {
+        const d = chosen();
+        const err = $("decError");
+        const comment = $("decComment").value.trim();
+        const label = $("decLabel").value;
+        const other = $("decOtherText").value.trim();
+        if (!d) return void (err.textContent = t("decNeedChoice"));
+        if (d === "RECTIFY" && !label) return void (err.textContent = t("decNeedLabel"));
+        if (d === "RECTIFY" && label === "other" && !other) return void (err.textContent = t("decNeedOther"));
+        if (d !== "CONFIRM" && !comment) return void (err.textContent = t("decNeedComment"));
+        err.textContent = "";
+        if (!(await confirmFinal("decFinalTitle", "decFinalText", "decSubmitOk"))) return;
+        await postCase("/api/case/decision", {
+            decision: d, comment,
+            corrected_label: d === "RECTIFY" ? label : null,
+            corrected_other: d === "RECTIFY" && label === "other" ? other : null,
+            reason_code: d === "DISMISS" ? ($("decReason").value || null) : null,
+        }, err, $("btnDecide"));
+    });
+}
+
+function fixForm(v) {
+    const tpl = v.fix_template || "";
+    return `
+        <h4 class="box-inner-title">${esc(t("fixTitle"))}</h4>
+        <p class="author-note">${esc(t("fixAuthor"))}</p>
+        ${tpl ? `<details class="ai-reference"><summary>${esc(t("fixAiRef"))}</summary><pre>${esc(tpl)}</pre></details>`
+              : `<p class="author-note">${esc(t("decNoTemplate"))}</p>`}
+        <div class="decision-field">
+            <label for="fixText">${esc(t("fixLabel"))} <span class="fix-mode" id="fixMode"></span></label>
+            <textarea id="fixText" class="fix-editor" maxlength="4000">${esc(tpl)}</textarea>
+        </div>
+        <div class="decision-actions"><p class="decision-error" id="fixError" role="alert"></p>
+            <button type="button" class="btn-primary" id="btnFix">${esc(t("fixSubmit"))}</button></div>`;
+}
+
+function bindFixForm(v) {
+    const norm = (s) => s.replace(/\s+/g, " ").trim();
+    const tpl = norm(v.fix_template || "");
+    const mode = () => {
+        const edited = norm($("fixText").value) !== tpl;
+        const el = $("fixMode");
+        el.textContent = tpl ? `· ${t(edited ? "fixEdited" : "fixUnchanged")}` : "";
+        el.classList.toggle("edited", edited);
+    };
+    $("fixText").addEventListener("input", mode);
+    mode();
+    $("btnFix").addEventListener("click", async () => {
+        const text = $("fixText").value.trim();
+        const err = $("fixError");
+        if (!text) return void (err.textContent = t("fixNeedText"));
+        if (!(await confirmFinal("fixFinalTitle", "fixFinalText", "fixIssue"))) return;
+        await postCase("/api/case/fix", { final_fix_text: text }, err, $("btnFix"));
+    });
+}
+
+async function signOut() {
+    try { await fetch("/api/logout", { method: "POST" }); } finally { window.location.href = "/login"; }
 }
 
 // ---------- reports ----------
@@ -594,7 +850,7 @@ function switchView(viewName) {
     if (viewName === "monitoring") renderTelemetry();
     if (viewName === "grid-map") ensureGridMapLoaded();
     if (viewName === "dashboard") renderDashboard();
-    if (viewName === "alerts") renderAlerts();
+    if (viewName === "alerts") { renderAlerts(); loadCaseStatuses(); }
     if (viewName === "xai") loadXaiFromApi();
     if (viewName === "reports") loadReportsFromApi();
     if (viewName === "anomaly-gen") renderReplayClasses();
@@ -824,6 +1080,15 @@ document.addEventListener("DOMContentLoaded", () => {
     $("alertSeverityFilter")?.addEventListener("change", renderAlerts);
 
     $("btnRootCause")?.addEventListener("click", runRootCause);
+    $("btnSignOut")?.addEventListener("click", signOut);
+    // The engineer report opens in a new tab: re-check the case when it was opened or the engineer comes back.
+    $("reportLinks")?.addEventListener("click", (e) => {
+        if (e.target.closest("a[href]")) setTimeout(loadCase, 1500);
+    });
+    const refreshCase = () => { if (document.visibilityState === "visible" && state.alert && !state.caseView?.report_opened_at) loadCase(); };
+    window.addEventListener("focus", refreshCase);
+    document.addEventListener("visibilitychange", refreshCase);
+    api("/api/me").then((me) => setText("topbarUsername", me.display_name)).catch(() => {});
     $("btnGenerateAnomaly")?.addEventListener("click", jumpToAnomaly);
     $("simType")?.addEventListener("change", renderJumpTarget);
     $("anomalySuccessBanner")?.addEventListener("click", (e) => {
