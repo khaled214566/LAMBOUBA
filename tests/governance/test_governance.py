@@ -186,7 +186,11 @@ def test_everything_but_login_needs_a_session(server):
     status, _, headers = call(c, f"{server}/frontend/")
     assert status == 302 and headers["Location"].startswith("/login?next=")
     assert call(c, f"{server}/login")[0] == 200
-    assert call(c, f"{server}/api/health")[0] == 200
+    assert call(c, f"{server}/api/health")[0] == 401
+    for path in ("/", "/frontend", "/frontend/index.html", "/frontend/js/app.js", "/frontend/login.html",
+                 "/web/", "/data/geo/manifest.json"):
+        status, _, headers = call(c, f"{server}{path}")
+        assert status == 302 and headers["Location"].startswith("/login?next="), path
     assert call(c, f"{server}/api/login", {"username": "eng", "password": "nope"})[0] == 401
 
 

@@ -333,8 +333,8 @@ MONITOR_POST = {"/api/alerts/mark-read", "/api/replay-episode"}
 REPLAY_POSITION = {"/api/xai", "/api/reports", "/api/reports/csv", "/api/replay-episode"}
 SESSION_COOKIE = "em_session"
 LOGIN_PAGE = PROJECT_ROOT / "frontend" / "login.html"
-#: Reachable without a session: the login page itself and the server health probe.
-PUBLIC_PATHS = {"/login", "/api/login", "/api/health"}
+#: Reachable without a session: only the login page and the sign-in request it sends.
+PUBLIC_PATHS = {"/login", "/api/login"}
 CASE_POST = {"/api/login", "/api/logout", "/api/case/decision", "/api/case/fix"}
 
 
