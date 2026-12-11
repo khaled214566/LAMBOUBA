@@ -425,3 +425,27 @@ button, select, input { font: inherit; color: inherit; }
 @media (max-width: 720px) { .decision-choices { grid-template-columns: 1fr; } }
 
 .xai-drivers { margin-bottom: 1rem; }
+
+/* Skeleton while the alert analysis loads */
+.skeleton {
+    display: block; border-radius: 4px;
+    background: linear-gradient(90deg, var(--raised) 0%, var(--line-strong) 50%, var(--raised) 100%);
+    background-size: 200% 100%; animation: skeleton-shimmer 1.3s ease-in-out infinite;
+}
+.skeleton-title { width: min(420px, 70%); height: 22px; margin: 2px 0 4px; }
+.skeleton-line { width: min(560px, 85%); height: 13px; margin-top: 6px; }
+.skeleton-text { height: 12px; }
+.skeleton-num { width: 38px; height: 12px; }
+.skeleton-bar { height: 6px; margin-top: 6px; }
+.skeleton-row .shap-label-row { align-items: center; }
+#view-xai.is-loading .rc-panel { position: relative; }
+#view-xai.is-loading .rc-panel > * { visibility: hidden; }
+#view-xai.is-loading .rc-panel::after {
+    content: ""; position: absolute; inset: 1.1rem 1.25rem; border-radius: 6px;
+    background: linear-gradient(90deg, var(--raised) 0%, var(--line-strong) 50%, var(--raised) 100%);
+    background-size: 200% 100%; animation: skeleton-shimmer 1.3s ease-in-out infinite; opacity: 0.6;
+}
+@keyframes skeleton-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .skeleton, #view-xai.is-loading .rc-panel::after { animation: none; }
+}

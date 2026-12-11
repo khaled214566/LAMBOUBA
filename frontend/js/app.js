@@ -239,11 +239,13 @@ async function loadXaiFromApi(alertId = state.alertId) {
     if (!replay) return;
     const lang = state.lang;
     const currentRequest = () => state.replay === replay && state.lang === lang && state.alertId === alertId;
-    if (state.alert?.alert_id !== alertId) {
+    const fresh = state.alert?.alert_id !== alertId;
+    if (fresh) {
         clearXai();
         $("rootCauseResult").replaceChildren();
     }
     if (!replay.alerts.size) return;
+    if (fresh) showXaiSkeleton();
 
     const q = new URLSearchParams({ seq: replay.current.seq, lang });
     if (alertId) q.set("alert_id", alertId);
@@ -276,10 +278,25 @@ async function loadXaiFromApi(alertId = state.alertId) {
         if (!currentRequest()) return;
         clearXai();
         setText("xaiSubtitle", err.message);
+    } finally {
+        if (currentRequest()) $("view-xai").classList.remove("is-loading");
     }
 }
 
+// Placeholder shapes while the analysis of a newly chosen alert loads.
+function showXaiSkeleton() {
+    $("view-xai").classList.add("is-loading");
+    $("xaiTitle").innerHTML = '<span class="skeleton skeleton-title"></span>';
+    $("xaiSubtitle").innerHTML = '<span class="skeleton skeleton-line"></span>';
+    $("shapBars").innerHTML = [62, 48, 55, 40, 44].map((w) => `
+        <div class="shap-bar-row skeleton-row">
+            <div class="shap-label-row"><span class="skeleton skeleton-text" style="width:${w}%"></span><span class="skeleton skeleton-num"></span></div>
+            <div class="skeleton skeleton-bar"></div>
+        </div>`).join("");
+}
+
 function clearXai() {
+    $("view-xai").classList.remove("is-loading");
     setText("xaiTitle", t("xaiEmptyTitle"));
     setText("xaiSubtitle", t("xaiEmptySub"));
     $("shapBars").innerHTML = "";
