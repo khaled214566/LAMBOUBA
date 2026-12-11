@@ -149,7 +149,7 @@ function addMarkers(map, store, onQuarterClick) {
     const el = document.createElement("div");
     el.className = "map-label map-label-hood";
     el.innerHTML =
-      `<b>${p.name}</b><span>${p.name_local ?? ""}</span>` +
+      `<b>${p.name}</b>` +
       `<small>${p.meter_count} meters</small>`;
     el.title = "Quarter name from OpenStreetMap; extent derived from place points.";
     new maplibregl.Marker({ element: el, anchor: "center" })

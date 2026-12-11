@@ -108,7 +108,8 @@
                         <i data-lucide="bell"></i>
                         <span class="bell-badge" id="topbarAlertBadge">0</span>
                     </button>
-                    <span class="username">Meriam Mekni</span>
+                    <span class="username" id="topbarUsername"></span>
+                    <button type="button" class="btn-quiet" id="btnSignOut"><i data-lucide="log-out"></i> <span data-i18n="signOutReal">Log out</span></button>
                 </div>
             </header>
 
@@ -299,7 +300,7 @@
                         </div>
                         <div id="rootCauseResult" class="root-cause-result" aria-live="polite"></div>
                         <div class="report-links" id="reportLinks">
-                            <span class="report-links-label" data-i18n="fieldReport">Field report</span>
+                            <span class="report-links-label" data-i18n="fieldReport">Engineer report</span>
                             <a class="btn-outline disabled" id="reportLinkEn" target="_blank" rel="noopener"><i data-lucide="file-text"></i> English</a>
                             <a class="btn-outline disabled" id="reportLinkFr" target="_blank" rel="noopener"><i data-lucide="file-text"></i> Français</a>
                             <span class="report-links-label" data-i18n="exportReport">Export PDF</span>
@@ -308,6 +309,15 @@
                             <span class="report-links-note" id="reportLinksNote"></span>
                         </div>
                     </div>
+
+                    <div class="chart-box decision-panel hidden" id="decisionPanel" aria-live="polite">
+                        <div class="decision-head">
+                            <h3 class="box-inner-title" data-i18n="decisionTitle">Engineer decision</h3>
+                            <span class="tag-pill muted" id="decisionStatus"></span>
+                        </div>
+                        <div id="decisionBody"></div>
+                    </div>
+
                 </section>
 
                 <!-- Episode replay -->
@@ -440,6 +450,17 @@
             </main>
         </div>
     </div>
+
+    <dialog class="confirm-dialog" id="confirmDialog">
+                        <form method="dialog">
+                            <h3 id="confirmTitle"></h3>
+                            <p id="confirmText"></p>
+                            <div class="dialog-actions">
+                                <button type="submit" value="cancel" class="btn-outline" data-i18n="cancel">Cancel</button>
+                                <button type="submit" value="ok" class="btn-primary" id="confirmOk"></button>
+                            </div>
+                        </form>
+                    </dialog>
 
     <script src="js/i18n.js"></script>
     <script src="js/replay.js"></script>

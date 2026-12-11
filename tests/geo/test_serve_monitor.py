@@ -127,7 +127,7 @@ def test_xai_uses_the_episode_report_in_the_chosen_language(base):
     url, _ = base
     x = json.loads(_req(url + "/api/xai?alert_id=M1%40t&lang=fr")[2])
     assert x["subtitle"] == "summary-fr" and x["top_features"][0]["impact_pct"] == 100.0
-    assert json.loads(_req(url + "/api/xai?lang=ar")[2])["subtitle"] == "summary-en"  # only EN and FR are served
+    assert json.loads(_req(url + "/api/xai?lang=de")[2])["subtitle"] == "summary-en"  # only EN and FR are served
     assert _req(url + "/api/xai?alert_id=nope")[0] == 404
 
 

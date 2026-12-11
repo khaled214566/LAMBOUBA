@@ -39,7 +39,7 @@ Nothing in `src/data_gen/`, `src/data/` or `src/models/` was restructured to mak
 ### An operator console (`web/`, vanilla ES modules + MapLibre GL JS)
 
 - **Globe entry point.** The map opens as a lit globe (MapLibre v5 `projection: {type: "globe"}`) with an atmosphere that fades out by zoom 7. "Enter city view" flies to Sfax at zoom 15.2 / pitch 55°; the projection unrolls to Mercator by itself — one map instance, no second engine, no teardown.
-- **3D city.** 1,542 real building footprints extruded by per-building height, 554 street centrelines, three named quarters with derived extents and HTML labels (Latin + Arabic names), twelve feeder trunks, the substation.
+- **3D city.** 1,542 real building footprints extruded by per-building height, 554 street centrelines, three named quarters with derived extents and HTML labels (Latin names), twelve feeder trunks, the substation.
 - **Energy overlay.** 200 meters coloured by the detector's Tier-1 output, anomaly rings on meters with an active episode, and buildings that host a meter inheriting that meter's status so the *city itself* shows grid health.
 - **Selection.** Quarters, buildings, feeders and meters are all selectable, by click or from the left panel or search; selection and hover run through `setFeatureState`, never by rewriting source data.
 - **Inspector.** Per-entity panels: asset facts, the detector's own classification and confidence, and the episode list with predicted vs. labelled class, duration and confirmation delay.
@@ -143,7 +143,7 @@ This distinction is enforced in three places: a `geometry_provenance` field on *
 |---|---|
 | Building footprints and shapes | **Real** — OpenStreetMap (ODbL) |
 | Street centrelines | **Real** — OpenStreetMap |
-| Quarter names (Latin + Arabic) and label points | **Real** — OpenStreetMap |
+| Quarter names (Latin) and label points | **Real** — OpenStreetMap |
 | City anchor coordinates | **Real** — Nominatim geocode of Sfax |
 | Building heights | **34 real** (OSM tags) / **1,508 estimated** from footprint and type, marked `estimated_from_footprint` |
 | Quarter boundaries | **Derived** — hull of nearby real buildings, not an administrative border |
@@ -198,7 +198,7 @@ Useful flags:
 | Navigates to the project city | Yes — "Enter city view" flies to Sfax |
 | Transitions to a detailed urban view | Yes — globe unrolls to pitched Mercator |
 | Buildings render with meaningful 3D height variation | Yes — 3.2 m to 35.2 m across 155 distinct values |
-| Neighborhood boundaries and labels readable | Yes — dashed rings, Latin + Arabic labels |
+| Neighborhood boundaries and labels readable | Yes — dashed rings, Latin labels |
 | Neighborhood selection | Yes — map, left panel and search all select |
 | Building selection | Yes |
 | Inspector shows the correct entity | Yes — verified on MS212-TN-0007: classification, 99.8 % confidence, 307/1440 minutes flagged, 14 episodes with predicted vs. labelled class |

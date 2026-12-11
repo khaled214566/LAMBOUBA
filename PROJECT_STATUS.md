@@ -34,7 +34,7 @@ All 250 tests pass (`python -m pytest`, 2 min 33 s).
 | Date / commit | Update |
 |---|---|
 | `feat/v5-root-cause` | **v5 dataset with hidden root causes**: 28 causes in 6 families drive the simulation on 2 substations × 6 feeders, with segments, DCUs, assets, customers, maintenance, DCU logs and weather. About 15 % of events are traps. The answer key is never read by the tools. |
-| `feat/v5-root-cause` | **Root-cause investigator**: a rule baseline and a tool-using GPT-6.2 Sol model that runs only on a click. It checks that every number it cites appears in a tool output, falls back to the rule baseline, and adds a "Likely root cause" section to the EN/FR/AR report and a console button. |
+| `feat/v5-root-cause` | **Root-cause investigator**: a rule baseline and a tool-using GPT-6.2 Sol model that runs only on a click. It checks that every number it cites appears in a tool output, falls back to the rule baseline, and adds a "Likely root cause" section to the EN/FR report and a console button. |
 | `feat/v5-root-cause` | **Cover-tamper flags latch** for the whole episode in v5: cover-tamper F1 rose from 0.87–0.90 to 0.979. |
 | `c6bed46` | **v4 dataset**: 4,032,000 rows (8× v3), 200 meters, 12 feeders, 14 days, about 15,500 anomaly episodes, all 25 classes. |
 | `c6bed46` | **Generator determinism fixed.** 30 `np.random.*` calls used the unseeded global state. All now use a seeded `Generator`, so seed 42 reproduces the dataset byte for byte. |

@@ -23,7 +23,7 @@
 - Families: F1 `device_fault`; F2 `meter_drift`, `constant_bias`; F3 `overvoltage`, `undervoltage`; F4 `power_cut`; F5 `dropout`, `missing_data`; F6 `tamper_magnetic`.
 - Clue magnitudes are tuned so the rule baseline's top-1 accuracy on the eval set is clearly above chance and **below 90 %**.
 - Cover-tamper flags (`top_cover_opened`, `terminal_cover_opened`) stay at 1 for the whole episode in v5.
-- Report languages: `en`, `fr`, `ar`. The LLM writes in the report's language.
+- Report languages: `en`, `fr`. The LLM writes in the report's language.
 
 ## Review Focus
 
@@ -60,7 +60,7 @@
 | `src/rootcause/investigator.py` | Tool-calling loop, retry, fallback, audit trail |
 | `src/rootcause/showcase.py` | ≤ 6 Groq runs next to the rule baseline |
 | `src/models/technician_report.py` | Modify: optional "Likely root cause" section |
-| `src/models/report_knowledge.py` | Modify: EN/FR/AR strings for the new section |
+| `src/models/report_knowledge.py` | Modify: EN/FR strings for the new section |
 | `src/geo/serve.py`, `src/geo/build.py`, `src/geo/placement.py` | Modify: v5 dataset, two substations, `/api/root_cause` |
 | `web/js/ui/panels.js`, `web/css/app.css` | Modify: "Generate root cause" button and result panel |
 
@@ -643,7 +643,7 @@ def test_out_of_family_label_raises(fixture_case, store): ...
 ### Task 12: "Likely root cause" report section, `/api/root_cause`, console button
 
 **Files:**
-- Modify: `src/models/report_knowledge.py` (add the `UI_TEXT` keys `s_root_cause` (EN "Likely root cause", FR "Cause racine probable", AR "السبب الجذري المرجح"), `rc_runner_up`, `rc_confidence`, `rc_trail`, `rc_discarded`, `rc_source_llm`, `rc_source_rule`, `rc_source_fallback` (EN "Rule baseline — LLM unavailable"), `rc_family_wrong`), `src/models/technician_report.py`, `src/geo/serve.py`, `web/js/ui/panels.js`, `web/css/app.css`
+- Modify: `src/models/report_knowledge.py` (add the `UI_TEXT` keys `s_root_cause` (EN "Likely root cause", FR "Cause racine probable"), `rc_runner_up`, `rc_confidence`, `rc_trail`, `rc_discarded`, `rc_source_llm`, `rc_source_rule`, `rc_source_fallback` (EN "Rule baseline — LLM unavailable"), `rc_family_wrong`), `src/models/technician_report.py`, `src/geo/serve.py`, `web/js/ui/panels.js`, `web/css/app.css`
 - Test: `tests/models/test_technician_report.py` (append), `tests/geo/test_serve_root_cause.py`
 
 **Interfaces:**
@@ -671,7 +671,7 @@ def test_report_with_root_cause_after_summary(sample_detail, sample_verdict):
     assert "Rule baseline — LLM unavailable" in render_report_markdown(
         generate_technician_report(sample_detail, root_cause={**sample_verdict, "source": "rule_fallback"}))
 
-def test_report_root_cause_arabic_heading(sample_detail, sample_verdict): ...
+def test_report_root_cause_french_heading(sample_detail, sample_verdict): ...
 
 # tests/geo/test_serve_root_cause.py — Handler with a stub RootCauseBackend (no model loading)
 def test_out_of_family_returns_422(): ...

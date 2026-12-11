@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import unicodedata
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -257,7 +258,7 @@ def buildings_to_geojson(raw: Dict[str, Any]) -> Dict[str, Any]:
             "properties": {
                 "osm_id": osm_id,
                 "building": tags.get("building", "yes"),
-                "name": tags.get("name"),
+                "name": latin_name(tags),
                 "footprint_m2": round(area, 1),
                 "height_m": height,
                 "height_source": height_source,
@@ -269,6 +270,15 @@ def buildings_to_geojson(raw: Dict[str, Any]) -> Dict[str, Any]:
     if skipped:
         logger.info("Skipped %d building elements without usable ring geometry", skipped)
     return {"type": "FeatureCollection", "features": features}
+
+
+def latin_name(tags: Dict[str, Any]) -> Optional[str]:
+    """The feature's French or English name, or its plain ``name`` only when written in Latin script."""
+    for key in ("name:fr", "name:en", "name"):
+        value = (tags.get(key) or "").strip()
+        if value and all(not ch.isalpha() or unicodedata.name(ch, "").startswith("LATIN") for ch in value):
+            return value
+    return None
 
 
 def roads_to_geojson(raw: Dict[str, Any]) -> Dict[str, Any]:
@@ -288,7 +298,7 @@ def roads_to_geojson(raw: Dict[str, Any]) -> Dict[str, Any]:
             "properties": {
                 "osm_id": f"way/{el.get('id')}",
                 "highway": tags.get("highway"),
-                "name": tags.get("name"),
+                "name": latin_name(tags),
                 "geometry_provenance": PROVENANCE_REAL,
                 "attribution": OSM_ATTRIBUTION,
             },

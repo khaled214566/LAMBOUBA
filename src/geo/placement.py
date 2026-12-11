@@ -37,6 +37,7 @@ from __future__ import annotations
 import math
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
+from src.geo.osm import latin_name
 from src.geo.config import (
     BUILDING_SNAP_RADIUS_M,
     FEEDER_BEARINGS,
@@ -244,8 +245,7 @@ def quarters_from_osm(
             if not (south <= lat <= north and west <= lon <= east):
                 continue
 
-        name_local = tags.get("name")
-        name_latin = tags.get("name:fr") or tags.get("name:en") or name_local
+        name_latin = latin_name(tags)
         if not name_latin:
             continue
         key = name_latin.strip().lower()
@@ -257,7 +257,6 @@ def quarters_from_osm(
         out.append({
             "quarter_id": key.replace(" ", "_"),
             "name": name_latin.strip(),
-            "name_local": name_local,
             "place": kind,
             "lon": float(lon),
             "lat": float(lat),
@@ -502,7 +501,6 @@ def neighborhood_polygons(
             "properties": {
                 "quarter_id": qid,
                 "name": q["name"],
-                "name_local": q["name_local"],
                 "place": q["place"],
                 "osm_id": q["osm_id"],
                 "label_lon": q["lon"],

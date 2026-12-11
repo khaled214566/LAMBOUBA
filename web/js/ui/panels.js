@@ -321,7 +321,7 @@ export class Shell {
       const s = this.store.quarterSummary(p.quarter_id, this.atMs);
       li.innerHTML =
         `<span class="e-name">${esc(p.name)}</span>` +
-        `<span class="e-sub">${esc(p.name_local ?? p.place ?? "")}</span>` +
+        `<span class="e-sub">${esc(p.place ?? "")}</span>` +
         `<span class="e-right"><span class="e-count">${p.meter_count}</span>` +
         `${sevBar(s.counts, s.meterCount)}</span>`;
     }
@@ -853,7 +853,7 @@ export class Shell {
     const head =
       `<div class="insp-head"><span class="insp-kind">Neighborhood</span>` +
       `<h2 class="insp-title">${esc(p.name)}</h2>` +
-      `<p class="insp-subtitle">${esc(p.name_local ?? "")} · ${esc(p.place)}</p>` +
+      `<p class="insp-subtitle">${esc(p.place)}</p>` +
       `<div class="insp-badges"><span class="badge ${s.worst}">${SEV_LABEL[s.worst]}</span>` +
       `<span class="badge healthy">name: real OSM</span>` +
       `<span class="badge derived">boundary: derived</span></div></div>`;

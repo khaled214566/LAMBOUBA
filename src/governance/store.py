@@ -1,0 +1,339 @@
+"""SQLite store for engineer accounts, sessions, incidents, decisions and work orders.
+
+Case lifecycle (``incidents.status``)::
+
+    NEW ─(engineer report opened)→ REPORT_OPENED ─┬─ CONFIRM ─→ CONFIRMED ─┐
+                                                  ├─ RECTIFY ─→ RECTIFIED ─┴─(fix submitted)→ WORK_ORDER_ISSUED
+                                                  └─ DISMISS ─→ DISMISSED
+
+Each decision and the fix are submitted once and are final.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import re
+import secrets
+import sqlite3
+import threading
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Dict, Iterator, List, Optional
+
+from src.data.config import PROJECT_ROOT
+from src.models.report_knowledge import CLASS_KNOWLEDGE
+
+DEFAULT_DB_PATH = PROJECT_ROOT / "data" / "governance.db"
+SESSION_HOURS = 8
+PBKDF2_ITERATIONS = 310_000
+MAX_TEXT = 4000
+
+DECISIONS = ("CONFIRM", "RECTIFY", "DISMISS")
+DISMISS_REASONS = ("sensor_glitch", "data_gap", "wrong_class", "known_maintenance", "other")
+OTHER_LABEL = "other"
+#: Every class the report knowledge base describes (the replay uses more than the 17 sample-report classes).
+RECTIFY_LABELS = tuple(CLASS_KNOWLEDGE)
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    user_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users (user_id) ON DELETE CASCADE,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS incidents (
+    incident_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    episode_id TEXT NOT NULL UNIQUE,
+    alert_id TEXT,
+    meter_id TEXT NOT NULL,
+    incident_timestamp TEXT NOT NULL,
+    ai_label TEXT NOT NULL,
+    ai_confidence REAL,
+    ai_urgency TEXT,
+    status TEXT NOT NULL DEFAULT 'NEW'
+        CHECK (status IN ('NEW', 'REPORT_OPENED', 'CONFIRMED', 'RECTIFIED', 'WORK_ORDER_ISSUED', 'DISMISSED')),
+    report_opened_at TEXT,
+    report_opened_by INTEGER REFERENCES users (user_id),
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_incidents_meter_time ON incidents (meter_id, incident_timestamp);
+CREATE TABLE IF NOT EXISTS engineer_decisions (
+    decision_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    incident_id INTEGER NOT NULL UNIQUE REFERENCES incidents (incident_id),
+    user_id INTEGER NOT NULL REFERENCES users (user_id),
+    ai_label TEXT NOT NULL,
+    decision TEXT NOT NULL CHECK (decision IN ('CONFIRM', 'RECTIFY', 'DISMISS')),
+    corrected_label TEXT,
+    corrected_other TEXT,
+    reason_code TEXT,
+    comment TEXT,
+    decided_at TEXT NOT NULL,
+    ai_fix_text TEXT,
+    final_fix_text TEXT,
+    fix_mode TEXT CHECK (fix_mode IN ('kept', 'edited')),
+    fix_user_id INTEGER REFERENCES users (user_id),
+    fix_submitted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS work_orders (
+    work_order_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    number TEXT UNIQUE,
+    incident_id INTEGER NOT NULL UNIQUE REFERENCES incidents (incident_id),
+    decision_id INTEGER NOT NULL REFERENCES engineer_decisions (decision_id),
+    version INTEGER NOT NULL DEFAULT 1,
+    content_json TEXT NOT NULL,
+    created_by INTEGER NOT NULL REFERENCES users (user_id),
+    created_at TEXT NOT NULL
+);
+"""
+
+
+class CaseError(ValueError):
+    """A decision the case cannot accept (HTTP 400)."""
+
+
+class CaseConflict(CaseError):
+    """The step was already taken or is not open yet (HTTP 409)."""
+
+
+@dataclass(frozen=True)
+class User:
+    user_id: int
+    username: str
+    display_name: str
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _iso(dt: datetime) -> str:
+    return dt.replace(microsecond=0).isoformat()
+
+
+def hash_password(password: str, salt: Optional[str] = None) -> tuple[str, str]:
+    salt = salt or secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), PBKDF2_ITERATIONS)
+    return digest.hex(), salt
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def normalize_fix(text: str) -> str:
+    """Whitespace-insensitive form used to tell a kept AI fix from an edited one."""
+    return re.sub(r"\s+", " ", text or "").strip()
+
+
+class GovernanceStore:
+    def __init__(self, db_path: Path | str = DEFAULT_DB_PATH):
+        self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
+        with self._conn() as conn:
+            conn.executescript(SCHEMA)
+
+    @contextmanager
+    def _conn(self) -> Iterator[sqlite3.Connection]:
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON;")
+        try:
+            with conn:
+                yield conn
+        finally:
+            conn.close()
+
+    # ── accounts and sessions ────────────────────────────────────────────────
+    def user_count(self) -> int:
+        with self._conn() as conn:
+            return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+
+    def create_user(self, username: str, display_name: str, password: str) -> User:
+        username, display_name = username.strip(), display_name.strip()
+        if not username or not display_name or len(password) < 8:
+            raise ValueError("username and display name are required; the password needs at least 8 characters")
+        digest, salt = hash_password(password)
+        with self._conn() as conn:
+            try:
+                cur = conn.execute(
+                    "INSERT INTO users (username, display_name, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)",
+                    (username, display_name, digest, salt, _iso(_now())))
+            except sqlite3.IntegrityError as exc:
+                raise ValueError(f"user {username!r} already exists") from exc
+            return User(cur.lastrowid, username, display_name)
+
+    def authenticate(self, username: str, password: str) -> Optional[User]:
+        with self._conn() as conn:
+            row = conn.execute("SELECT * FROM users WHERE username = ?", ((username or "").strip(),)).fetchone()
+        if row is None:
+            hash_password(password or "")  # same cost whether or not the user exists
+            return None
+        digest, _ = hash_password(password or "", row["salt"])
+        if not hmac.compare_digest(digest, row["password_hash"]):
+            return None
+        return User(row["user_id"], row["username"], row["display_name"])
+
+    def create_session(self, user: User) -> str:
+        token = secrets.token_urlsafe(32)
+        now = _now()
+        with self._conn() as conn:
+            conn.execute("DELETE FROM sessions WHERE expires_at < ?", (_iso(now),))
+            conn.execute("INSERT INTO sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+                         (_token_hash(token), user.user_id, _iso(now), _iso(now + timedelta(hours=SESSION_HOURS))))
+        return token
+
+    def session_user(self, token: Optional[str]) -> Optional[User]:
+        if not token:
+            return None
+        with self._conn() as conn:
+            row = conn.execute(
+                "SELECT u.user_id, u.username, u.display_name FROM sessions s JOIN users u USING (user_id) "
+                "WHERE s.token_hash = ? AND s.expires_at > ?", (_token_hash(token), _iso(_now()))).fetchone()
+        return User(row["user_id"], row["username"], row["display_name"]) if row else None
+
+    def end_session(self, token: Optional[str]) -> None:
+        if token:
+            with self._conn() as conn:
+                conn.execute("DELETE FROM sessions WHERE token_hash = ?", (_token_hash(token),))
+
+    # ── incidents and decisions ──────────────────────────────────────────────
+    def mark_report_opened(self, *, episode_id: str, meter_id: str, incident_timestamp: str, ai_label: str,
+                           ai_confidence: Optional[float], ai_urgency: Optional[str], alert_id: Optional[str],
+                           user: User) -> Dict[str, Any]:
+        """Creates the incident on first sight and records the first time an engineer opened its report."""
+        now = _iso(_now())
+        with self._lock, self._conn() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO incidents (episode_id, alert_id, meter_id, incident_timestamp, ai_label, "
+                "ai_confidence, ai_urgency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (episode_id, alert_id, meter_id, incident_timestamp, ai_label, ai_confidence, ai_urgency, now))
+            conn.execute("UPDATE incidents SET alert_id = COALESCE(alert_id, ?) WHERE episode_id = ?",
+                         (alert_id, episode_id))
+            conn.execute(
+                "UPDATE incidents SET report_opened_at = ?, report_opened_by = ?, status = 'REPORT_OPENED' "
+                "WHERE episode_id = ? AND report_opened_at IS NULL", (now, user.user_id, episode_id))
+        return self.case(episode_id)
+
+    def case(self, episode_id: str) -> Optional[Dict[str, Any]]:
+        """The incident with its decision and work order, or None if no engineer has opened its report."""
+        with self._conn() as conn:
+            inc = conn.execute(
+                "SELECT i.*, u.display_name AS report_opened_by_name FROM incidents i "
+                "LEFT JOIN users u ON u.user_id = i.report_opened_by WHERE episode_id = ?", (episode_id,)).fetchone()
+            if inc is None:
+                return None
+            dec = conn.execute(
+                "SELECT d.*, u.display_name AS engineer_name, f.display_name AS fix_engineer_name "
+                "FROM engineer_decisions d JOIN users u ON u.user_id = d.user_id "
+                "LEFT JOIN users f ON f.user_id = d.fix_user_id WHERE d.incident_id = ?",
+                (inc["incident_id"],)).fetchone()
+            wo = conn.execute("SELECT work_order_id, number, version, created_at FROM work_orders WHERE incident_id = ?",
+                              (inc["incident_id"],)).fetchone()
+        out = dict(inc)
+        out["decision"] = dict(dec) if dec else None
+        out["work_order"] = dict(wo) if wo else None
+        return out
+
+    def statuses(self) -> List[Dict[str, Any]]:
+        with self._conn() as conn:
+            rows = conn.execute("SELECT episode_id, alert_id, meter_id, incident_timestamp, status FROM incidents")
+            return [dict(r) for r in rows]
+
+    def decide(self, episode_id: str, user: User, decision: str, *, ai_fix_text: Optional[str],
+               corrected_label: Optional[str] = None, corrected_other: Optional[str] = None,
+               reason_code: Optional[str] = None, comment: Optional[str] = None) -> Dict[str, Any]:
+        """Records Decision 1 (final). ``ai_fix_text`` is the AI/engine fix for the label the case now carries."""
+        decision = (decision or "").upper()
+        comment = (comment or "").strip()[:MAX_TEXT] or None
+        corrected_label = (corrected_label or "").strip() or None
+        corrected_other = (corrected_other or "").strip()[:200] or None
+        reason_code = (reason_code or "").strip() or None
+        if decision not in DECISIONS:
+            raise CaseError(f"decision must be one of {DECISIONS}")
+        with self._lock, self._conn() as conn:
+            inc = conn.execute("SELECT * FROM incidents WHERE episode_id = ?", (episode_id,)).fetchone()
+            if inc is None or inc["report_opened_at"] is None:
+                raise CaseConflict("Open the engineer report before deciding.")
+            if conn.execute("SELECT 1 FROM engineer_decisions WHERE incident_id = ?", (inc["incident_id"],)).fetchone():
+                raise CaseConflict("A decision was already recorded for this case and cannot be changed.")
+            if decision == "RECTIFY":
+                if corrected_label not in (*RECTIFY_LABELS, OTHER_LABEL):
+                    raise CaseError("Choose the correct diagnosis.")
+                if corrected_label == inc["ai_label"]:
+                    raise CaseError("The corrected diagnosis must differ from the AI diagnosis; use Confirm instead.")
+                if corrected_label == OTHER_LABEL and not corrected_other:
+                    raise CaseError("Describe the correct diagnosis.")
+                if not comment:
+                    raise CaseError("A comment is required to rectify the diagnosis.")
+            else:
+                corrected_label = corrected_other = None
+            if decision == "DISMISS":
+                if not comment:
+                    raise CaseError("A comment is required to dismiss the case.")
+                if reason_code is not None and reason_code not in DISMISS_REASONS:
+                    raise CaseError(f"reason_code must be one of {DISMISS_REASONS}")
+                ai_fix_text = None
+            else:
+                reason_code = None
+                if corrected_label != OTHER_LABEL:
+                    corrected_other = None
+            conn.execute(
+                "INSERT INTO engineer_decisions (incident_id, user_id, ai_label, decision, corrected_label, "
+                "corrected_other, reason_code, comment, decided_at, ai_fix_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (inc["incident_id"], user.user_id, inc["ai_label"], decision, corrected_label, corrected_other,
+                 reason_code, comment, _iso(_now()), ai_fix_text or ""))
+            status = {"CONFIRM": "CONFIRMED", "RECTIFY": "RECTIFIED", "DISMISS": "DISMISSED"}[decision]
+            conn.execute("UPDATE incidents SET status = ? WHERE incident_id = ?", (status, inc["incident_id"]))
+        return self.case(episode_id)
+
+    def submit_fix(self, episode_id: str, user: User, final_fix_text: str, content: Dict[str, Any]) -> Dict[str, Any]:
+        """Records Decision 2 (final) and issues work order v1 with ``content`` as its frozen snapshot."""
+        text = (final_fix_text or "").strip()
+        if not text:
+            raise CaseError("Write the instruction for the technician.")
+        if len(text) > MAX_TEXT:
+            raise CaseError(f"The instruction is limited to {MAX_TEXT} characters.")
+        now = _now()
+        with self._lock, self._conn() as conn:
+            inc = conn.execute("SELECT * FROM incidents WHERE episode_id = ?", (episode_id,)).fetchone()
+            dec = inc and conn.execute("SELECT * FROM engineer_decisions WHERE incident_id = ?",
+                                       (inc["incident_id"],)).fetchone()
+            if not dec or dec["decision"] == "DISMISS":
+                raise CaseConflict("Confirm or rectify the diagnosis before choosing the fix.")
+            if dec["final_fix_text"] is not None:
+                raise CaseConflict("The fix was already submitted and cannot be changed.")
+            mode = "kept" if normalize_fix(text) == normalize_fix(dec["ai_fix_text"]) else "edited"
+            conn.execute("UPDATE engineer_decisions SET final_fix_text = ?, fix_mode = ?, fix_user_id = ?, "
+                         "fix_submitted_at = ? WHERE decision_id = ?",
+                         (text, mode, user.user_id, _iso(now), dec["decision_id"]))
+            snapshot = dict(content, action=text, approved_by=user.display_name, issued_at=_iso(now), version=1)
+            cur = conn.execute(
+                "INSERT INTO work_orders (incident_id, decision_id, version, content_json, created_by, created_at) "
+                "VALUES (?, ?, 1, ?, ?, ?)",
+                (inc["incident_id"], dec["decision_id"], "{}", user.user_id, _iso(now)))
+            number = f"WO-{now:%Y-%m-%d}-{cur.lastrowid:05d}"
+            snapshot["number"] = number
+            conn.execute("UPDATE work_orders SET number = ?, content_json = ? WHERE work_order_id = ?",
+                         (number, json.dumps(snapshot, ensure_ascii=False), cur.lastrowid))
+            conn.execute("UPDATE incidents SET status = 'WORK_ORDER_ISSUED' WHERE incident_id = ?",
+                         (inc["incident_id"],))
+        return self.case(episode_id)
+
+    def work_order(self, episode_id: str) -> Optional[Dict[str, Any]]:
+        with self._conn() as conn:
+            row = conn.execute("SELECT w.content_json FROM work_orders w JOIN incidents i USING (incident_id) "
+                               "WHERE i.episode_id = ?", (episode_id,)).fetchone()
+        return json.loads(row["content_json"]) if row else None

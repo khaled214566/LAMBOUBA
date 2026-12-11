@@ -36,7 +36,6 @@ from src.data.config import PROJECT_ROOT
 # recalled, so the anchor is traceable to a source:
 #   https://nominatim.openstreetmap.org/search?city=Sfax&country=Tunisia
 CITY_NAME: Final[str] = "Sfax"
-CITY_NAME_LOCAL: Final[str] = "صفاقس"
 COUNTRY: Final[str] = "Tunisia"
 UTILITY: Final[str] = "STEG"
 

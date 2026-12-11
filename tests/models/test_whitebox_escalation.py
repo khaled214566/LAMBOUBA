@@ -161,7 +161,7 @@ def test_whitebox_escalator_end_to_end_and_report(esc_cls):
 
     md = render_report_markdown(report)
     html_out = render_report_html(report)
-    assert "Technician Field Report" in md
+    assert "Engineer Report" in md
     assert "<html" in html_out
 
 

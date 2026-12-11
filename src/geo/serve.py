@@ -11,6 +11,13 @@ The console reads one prepared test minute per frame request:
          print=1 opens the browser's print dialog, for Save as PDF)
     GET /api/root_cause?meter=...&time=...&lang=fr      (v5 only; on click)
 
+Engineer validation (every page and API except /login needs a signed-in engineer):
+
+    GET  /login                       POST /api/login {username, password}    POST /api/logout
+    GET  /api/me                      GET  /api/cases (status of every case, for the alert badges)
+    GET  /api/case?meter=&time=&lang=  POST /api/case/decision    POST /api/case/fix
+    GET  /api/work_order?episode=EP-...&lang=en|fr   (printable technician work order)
+
 Reports are generated on click, from the deployed white-box escalator and the
 same held-out telemetry the map shows. The language model is called only when
 the operator clicks "Investigate root cause" (and once more to translate the
@@ -30,6 +37,7 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import http.cookies
 import json
 import logging
 import math
@@ -40,11 +48,13 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, BinaryIO, Dict, Optional, Tuple
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 import pandas as pd
 
 from src.data.config import MODELS_DIR, PROJECT_ROOT
+from src.governance.store import (DISMISS_REASONS, OTHER_LABEL, SESSION_HOURS, CaseConflict, CaseError,
+                                  GovernanceStore, User)
 from src.monitor.archive import ReplayArchive, ReplayUnavailable
 
 logger = logging.getLogger(__name__)
@@ -321,6 +331,16 @@ MONITOR_GET = {"/api/feeders", "/api/dashboard", "/api/monitoring/live", "/api/a
                "/api/reports", "/api/reports/csv", "/api/replay-classes", "/api/replay/frame", "/api/replay/catalog"}
 MONITOR_POST = {"/api/alerts/mark-read", "/api/replay-episode"}
 REPLAY_POSITION = {"/api/xai", "/api/reports", "/api/reports/csv", "/api/replay-episode"}
+SESSION_COOKIE = "em_session"
+LOGIN_PAGE = PROJECT_ROOT / "frontend" / "login.html"
+#: Reachable without a session: the login page itself and the server health probe.
+PUBLIC_PATHS = {"/login", "/api/login", "/api/health"}
+CASE_POST = {"/api/login", "/api/logout", "/api/case/decision", "/api/case/fix"}
+
+
+def _safe_next(value: str) -> str:
+    """Only same-site paths after login, never another host."""
+    return value if value.startswith("/") and not value.startswith("//") and "\\" not in value else "/frontend/"
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -328,6 +348,10 @@ class Handler(SimpleHTTPRequestHandler):
     rc_backend: Optional[RootCauseBackend] = None
     monitor: Any = None
     replay: Optional[ReplayArchive] = None
+    #: Engineer accounts, sessions and case decisions. None (tests only) disables sign-in.
+    governance: Optional[GovernanceStore] = None
+    _case_ctx: Dict[Tuple[str, str], Dict[str, Any]] = {}
+    _case_ctx_lock = threading.Lock()
 
     def send_head(self) -> Optional[BinaryIO]:
         """Serve only console assets; the repository also contains server secrets."""
@@ -349,8 +373,85 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    # ── sign-in ──────────────────────────────────────────────────────────────
+    def _session_token(self) -> Optional[str]:
+        cookie = http.cookies.SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie") or "")
+        except http.cookies.CookieError:
+            return None
+        morsel = cookie.get(SESSION_COOKIE)
+        return morsel.value if morsel else None
+
+    def _user(self) -> Optional[User]:
+        if not hasattr(self, "_cached_user"):
+            g = self.governance
+            self._cached_user = g.session_user(self._session_token()) if g else None
+        return self._cached_user
+
+    def _gate(self, path: str) -> bool:
+        """True if the request may go on; otherwise answers 401 (API) or redirects to the login page."""
+        if self.governance is None or path in PUBLIC_PATHS or self._user() is not None:
+            return True
+        if path.startswith("/api/"):
+            self._send(HTTPStatus.UNAUTHORIZED, "text/plain; charset=utf-8", "Sign in first.")
+        else:
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", "/login?" + urlencode({"next": self.path}))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+        return False
+
+    def _login_page(self) -> None:
+        if self._user() is not None:
+            self.send_response(HTTPStatus.FOUND)
+            self.send_header("Location", _safe_next((parse_qs(urlparse(self.path).query).get("next") or ["/frontend/"])[0]))
+            self.end_headers()
+            return
+        self._send(HTTPStatus.OK, "text/html; charset=utf-8", LOGIN_PAGE.read_text(encoding="utf-8"))
+
+    def _set_session_cookie(self, token: str, max_age: int) -> None:
+        self.send_header("Set-Cookie", f"{SESSION_COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age}")
+
+    def _login(self, body: Any) -> None:
+        g = self.governance
+        if g is None:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Sign-in is not enabled.")
+            return
+        body = body if isinstance(body, dict) else {}
+        user = g.authenticate(str(body.get("username") or ""), str(body.get("password") or ""))
+        if user is None:
+            self._send(HTTPStatus.UNAUTHORIZED, "text/plain; charset=utf-8", "Incorrect username or password.")
+            return
+        data = json.dumps({"username": user.username, "display_name": user.display_name,
+                           "next": _safe_next(str(body.get("next") or "/frontend/"))}).encode("utf-8")
+        self.send_response(HTTPStatus.OK)
+        self._set_session_cookie(g.create_session(user), SESSION_HOURS * 3600)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _logout(self) -> None:
+        if self.governance is not None:
+            self.governance.end_session(self._session_token())
+        data = b'{"ok": true}'
+        self.send_response(HTTPStatus.OK)
+        self._set_session_cookie("", 0)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_GET(self) -> None:  # noqa: N802 (stdlib naming)
+        self.__dict__.pop("_cached_user", None)
         url = urlparse(self.path)
+        if url.path == "/login":
+            self._login_page()
+            return
+        if not self._gate(url.path):
+            return
         if url.path == "/":
             self.send_response(HTTPStatus.FOUND)
             self.send_header("Location", "/frontend/")
@@ -375,15 +476,21 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path == "/api/root_cause":
             self._root_cause(parse_qs(url.query))
             return
+        if url.path in ("/api/me", "/api/cases", "/api/case", "/api/work_order"):
+            self._case_get(url.path, parse_qs(url.query))
+            return
         if url.path in MONITOR_GET:
             self._monitor(url.path, parse_qs(url.query, keep_blank_values=True), None)
             return
         super().do_GET()
 
     def do_POST(self) -> None:  # noqa: N802 (stdlib naming)
+        self.__dict__.pop("_cached_user", None)
         url = urlparse(self.path)
-        if url.path not in MONITOR_POST:
+        if url.path not in MONITOR_POST and url.path not in CASE_POST:
             self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Unknown endpoint.")
+            return
+        if not self._gate(url.path):
             return
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(min(length, 65536)) if length else b""
@@ -391,7 +498,14 @@ class Handler(SimpleHTTPRequestHandler):
             body = json.loads(raw.decode("utf-8")) if raw else None
         except ValueError:
             body = None
-        self._monitor(url.path, parse_qs(url.query, keep_blank_values=True), body)
+        if url.path == "/api/login":
+            self._login(body)
+        elif url.path == "/api/logout":
+            self._logout()
+        elif url.path in CASE_POST:
+            self._case_post(url.path, body)
+        else:
+            self._monitor(url.path, parse_qs(url.query, keep_blank_values=True), body)
 
     def _json(self, payload: Any) -> None:
         self._send(HTTPStatus.OK, "application/json; charset=utf-8", json.dumps(_no_nan(payload), default=str))
@@ -546,10 +660,143 @@ class Handler(SimpleHTTPRequestHandler):
             logger.exception("report failed")
             self._send(HTTPStatus.INTERNAL_SERVER_ERROR, "text/plain; charset=utf-8", f"Report failed: {exc}")
             return
+        self._record_report_opened(meter, time, (qs.get("alert_id") or [None])[0])
         if fmt == "html" and (qs.get("print") or ["0"])[0] == "1":
             # PDF export: the browser prints the same page (Save as PDF), so nothing is converted.
             body = body.replace("</body></html>", PRINT_SCRIPT + "</body></html>", 1)
         self._send(HTTPStatus.OK, ctype, body)
+
+    # ── engineer validation ──────────────────────────────────────────────────
+    def _case_context(self, meter: str, time: str) -> Dict[str, Any]:
+        """The episode the engineer report shows for this alert: id, AI verdict, confidence and urgency."""
+        if self.backend is None or not self.backend.available():
+            raise CaseError("Reports are not available on this server.")
+        key = (meter, _utc_anchor(time).isoformat())
+        with self._case_ctx_lock:
+            hit = self._case_ctx.get(key)
+        if hit is None:
+            rep = self.backend.report_dict(meter, time, "en")
+            s1 = rep.get("section_1_verdict") or {}
+            hit = {"episode_id": rep["episode_id"], "meter_id": rep.get("meter_id", meter),
+                   "incident_timestamp": str(rep.get("timestamp") or key[1]), "ai_label": s1.get("final_label_25"),
+                   "ai_confidence": s1.get("confidence"),
+                   "ai_urgency": ((rep.get("technician") or {}).get("severity") or {}).get("urgency")}
+            with self._case_ctx_lock:
+                self._case_ctx[key] = hit
+        return hit
+
+    def _record_report_opened(self, meter: str, time: str, alert_id: Optional[str]) -> None:
+        user = self._user()
+        if self.governance is None or user is None:
+            return
+        try:
+            ctx = self._case_context(meter, time)
+            self.governance.mark_report_opened(**ctx, alert_id=alert_id, user=user)
+        except Exception:  # noqa: BLE001 - the report itself was served; never fail it over the audit row
+            logger.exception("could not record that the engineer report was opened")
+
+    def _case_view(self, ctx: Dict[str, Any], lang: str) -> Dict[str, Any]:
+        from src.governance.work_order import ai_fix_text, label_name, label_options
+
+        case = self.governance.case(ctx["episode_id"]) or {}
+        dec = case.get("decision")
+        out = {
+            "episode_id": ctx["episode_id"], "meter_id": ctx["meter_id"], "incident_timestamp": ctx["incident_timestamp"],
+            "status": case.get("status", "NEW"),
+            "ai": {"label": ctx["ai_label"], "name": label_name(ctx["ai_label"], lang), "confidence": ctx["ai_confidence"]},
+            "report_opened_at": case.get("report_opened_at"), "report_opened_by": case.get("report_opened_by_name"),
+            "decision": None, "fix": None, "work_order": case.get("work_order"),
+            "labels": label_options(lang), "reason_codes": list(DISMISS_REASONS), "fix_template": None,
+        }
+        if dec:
+            corrected = dec.get("corrected_label")
+            out["decision"] = {
+                "decision": dec["decision"], "by": dec["engineer_name"], "at": dec["decided_at"],
+                "comment": dec["comment"], "reason_code": dec["reason_code"], "corrected_label": corrected,
+                "corrected_name": (dec.get("corrected_other") if corrected == OTHER_LABEL
+                                   else label_name(corrected, lang) if corrected else None),
+            }
+            if dec.get("final_fix_text") is not None:
+                out["fix"] = {"text": dec["final_fix_text"], "mode": dec["fix_mode"], "by": dec["fix_engineer_name"],
+                              "at": dec["fix_submitted_at"], "ai_text": dec["ai_fix_text"]}
+            elif dec["decision"] != "DISMISS":
+                # Shown in the console language; the stored ai_fix_text (decision language) decides kept/edited.
+                label = corrected if dec["decision"] == "RECTIFY" else ctx["ai_label"]
+                out["fix_template"] = ai_fix_text(label, lang) if label != OTHER_LABEL else ""
+        return out
+
+    def _case_args(self, src: Dict[str, Any]) -> Tuple[str, str, str]:
+        meter, time = str(src.get("meter") or ""), str(src.get("time") or "")
+        lang = str(src.get("lang") or "en")
+        if not meter or not time or lang not in LANGS:
+            raise CaseError(f"Required: meter, time (ISO). Optional: lang in {LANGS}.")
+        _utc_anchor(time)
+        return meter, time, lang
+
+    def _case_get(self, path: str, qs: Dict[str, Any]) -> None:
+        g, user = self.governance, self._user()
+        if g is None or user is None:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Sign-in is not enabled.")
+            return
+        if path == "/api/me":
+            self._json({"username": user.username, "display_name": user.display_name})
+            return
+        if path == "/api/cases":
+            self._json({"cases": g.statuses()})
+            return
+        q = {k: v[0] for k, v in qs.items() if v}
+        if path == "/api/work_order":
+            from src.governance.work_order import WO_LANGS, render_work_order_html
+
+            lang = q.get("lang", "en")
+            content = g.work_order(q.get("episode", ""))
+            if content is None or lang not in WO_LANGS:
+                self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "No work order for this episode.")
+                return
+            self._send(HTTPStatus.OK, "text/html; charset=utf-8", render_work_order_html(content, lang))
+            return
+        try:
+            meter, time, lang = self._case_args(q)
+            self._json(self._case_view(self._case_context(meter, time), lang))
+        except (CaseError, ValueError) as exc:
+            self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", str(exc))
+        except KeyError as exc:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", str(exc).strip("'\""))
+
+    def _case_post(self, path: str, body: Any) -> None:
+        from src.governance.work_order import ai_fix_text, build_content
+
+        g, user = self.governance, self._user()
+        if g is None or user is None:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Sign-in is not enabled.")
+            return
+        body = body if isinstance(body, dict) else {}
+        try:
+            meter, time, lang = self._case_args(body)
+            ctx = self._case_context(meter, time)
+            if path == "/api/case/decision":
+                decision = str(body.get("decision") or "").upper()
+                corrected = body.get("corrected_label")
+                fix_label = corrected if decision == "RECTIFY" else ctx["ai_label"]
+                g.decide(ctx["episode_id"], user, decision, ai_fix_text=ai_fix_text(fix_label, lang),
+                         corrected_label=corrected, corrected_other=body.get("corrected_other"),
+                         reason_code=body.get("reason_code"), comment=body.get("comment"))
+            else:
+                case = g.case(ctx["episode_id"]) or {}
+                dec = case.get("decision") or {}
+                if not dec or dec.get("decision") == "DISMISS":
+                    raise CaseConflict("Confirm or rectify the diagnosis before choosing the fix.")
+                content = build_content(meter_id=ctx["meter_id"], episode_id=ctx["episode_id"],
+                                        incident_timestamp=ctx["incident_timestamp"], ai_label=ctx["ai_label"],
+                                        ai_urgency=ctx["ai_urgency"], decision=dec)
+                g.submit_fix(ctx["episode_id"], user, str(body.get("final_fix_text") or ""), content)
+            self._json(self._case_view(ctx, lang))
+        except CaseConflict as exc:
+            self._send(HTTPStatus.CONFLICT, "text/plain; charset=utf-8", str(exc))
+        except (CaseError, ValueError) as exc:
+            self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", str(exc))
+        except KeyError as exc:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", str(exc).strip("'\""))
 
     def log_message(self, fmt: str, *args: Any) -> None:
         if args and "/api/" in str(args[0]):  # send_error passes an HTTPStatus, not the request line
@@ -570,6 +817,10 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
     dataset = args.dataset or default_dataset()
+    from src.governance.seed import ensure_demo_user
+
+    Handler.governance = GovernanceStore()
+    ensure_demo_user(Handler.governance)
     Handler.backend = ReportBackend(dataset)
     Handler.rc_backend = RootCauseBackend(Handler.backend)
     if dataset == "v5":
@@ -586,6 +837,7 @@ def main() -> None:
     rc = Handler.rc_backend
     providers = ", ".join(getattr(c, "name", f"{c.provider}/{c.model}")
                           for c in (rc.client, *rc.fallback_clients) if c is not None)
+    logger.info("Sign in at http://%s:%d/login", args.host, args.port)
     logger.info("Serving %s at http://%s:%d/web/ (reports: %s, root cause: %s, LLM: %s)", PROJECT_ROOT, args.host,
                 args.port, "on" if Handler.backend.available() else "off, no deployed escalator",
                 "on" if rc.available() else "off", providers or "none (rule baseline)")
