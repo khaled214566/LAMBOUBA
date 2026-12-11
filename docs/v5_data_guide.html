@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EnergyMind v5 — Complete Data Map &amp; Analyst Guide</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --surface: #12192e;
+    --surface-2: #18223d;
+    --border: #263354;
+    --text: #e6ecf7;
+    --muted: #93a4c7;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #c084fc;
+    --pink: #f472b6;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.55;
+    display: flex;
+    min-height: 100vh;
+  }
+  /* Sidebar */
+  aside {
+    width: 270px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 22px 16px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .brand {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  nav a {
+    display: block;
+    padding: 7px 10px;
+    margin: 2px 0;
+    border-radius: 6px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: background 0.15s, color 0.15s;
+  }
+  nav a:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  nav .nav-group {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    margin: 14px 10px 6px;
+    font-weight: 700;
+  }
+  /* Main */
+  main {
+    flex: 1;
+    min-width: 0;
+    padding: 32px 42px 80px;
+    max-width: 1320px;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #121c38 0%, #17254a 100%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 26px 30px;
+    margin-bottom: 28px;
+  }
+  header.hero h1 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  header.hero p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .pill {
+    font-size: 12px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: var(--accent);
+    font-family: var(--mono);
+  }
+  .pill.warn {
+    background: rgba(251, 191, 36, 0.12);
+    border-color: rgba(251, 191, 36, 0.3);
+    color: var(--amber);
+  }
+  .pill.green {
+    background: rgba(52, 211, 153, 0.12);
+    border-color: rgba(52, 211, 153, 0.3);
+    color: var(--green);
+  }
+  section {
+    margin-bottom: 42px;
+    scroll-margin-top: 20px;
+  }
+  h2 {
+    font-size: 19px;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .num {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  h3 {
+    font-size: 15px;
+    margin: 20px 0 10px;
+    color: #cbd5e1;
+  }
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .kpi .label {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .kpi .val {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 4px 0 2px;
+    font-family: var(--mono);
+    color: var(--text);
+  }
+  .kpi .sub {
+    font-size: 12px;
+    color: #7c8db5;
+  }
+  /* Cards & Alerts */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+  .alert {
+    border-radius: 10px;
+    padding: 13px 16px;
+    margin: 14px 0;
+    font-size: 13.5px;
+    border-left: 4px solid var(--amber);
+    background: rgba(251, 191, 36, 0.08);
+  }
+  .alert.danger {
+    border-left-color: var(--red);
+    background: rgba(248, 113, 113, 0.08);
+  }
+  .alert.info {
+    border-left-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  /* Tables */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    margin-bottom: 16px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    color: #cbd5e1;
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(255, 255, 255, 0.02); }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(148, 163, 184, 0.12);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: #bae6fd;
+  }
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .b-pk { background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+  .b-fk { background: rgba(129, 140, 248, 0.18); color: #a5b4fc; }
+  .b-null { background: rgba(251, 191, 36, 0.15); color: var(--amber); }
+  .b-sec { background: rgba(248, 113, 113, 0.18); color: var(--red); }
+  .b-ok { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+  .b-fam { background: rgba(192, 132, 252, 0.16); color: var(--purple); }
+  /* Search bar */
+  .search-box {
+    width: 100%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13.5px;
+    margin-bottom: 14px;
+    outline: none;
+  }
+  .search-box:focus { border-color: var(--accent); }
+  /* Collapsible */
+  details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  summary {
+    padding: 12px 16px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    list-style: none;
+  }
+  summary::-webkit-details-marker { display: none; }
+  summary .meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  details[open] summary {
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 10px 10px 0 0;
+  }
+  details .body { padding: 14px 16px; }
+  /* Split Bar */
+  .split-bar {
+    display: flex;
+    height: 22px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin: 10px 0 14px;
+  }
+  .split-bar div {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-family: var(--mono);
+    font-weight: 700;
+    color: #0b1020;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 14px;
+  }
+  .mini-list {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .mini-list li { margin-bottom: 4px; }
+  @media (max-width: 900px) {
+    aside { display: none; }
+    main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<aside>
+  <div class="brand">EnergyMind v5 Data Map</div>
+  <div class="brand-sub">STEG MS212 · Root-Cause Dataset</div>
+  <nav>
+    <div class="nav-group">Overview</div>
+    <a href="#overview">1. Executive Summary</a>
+    <a href="#er-map">2. Visual Data Map &amp; Joins</a>
+    <a href="#topology">3. Grid &amp; Comms Topology</a>
+    <div class="nav-group">Storage &amp; Schemas</div>
+    <a href="#inventory">4. Complete File Inventory</a>
+    <a href="#schemas">5. Table Schemas &amp; Profiles</a>
+    <div class="nav-group">ML &amp; Labels</div>
+    <a href="#splits">6. Splits &amp; Feature Matrix</a>
+    <a href="#labels">7. 25-Class Label Taxonomy</a>
+    <div class="nav-group">Root Causes</div>
+    <a href="#causes">8. 6 Families, 28 Causes &amp; Traps</a>
+    <a href="#caveats">9. Analyst Caveats &amp; Gotchas</a>
+  </nav>
+</aside>
+
+<main>
+  <header class="hero" id="overview">
+    <h1>EnergyMind v5 — Complete Data Analyst Guide</h1>
+    <p>Authoritative schema, topology, split, label, and root-cause map for <code>data/v5/</code> (Sagemcom MS212 simulated STEG low-voltage network, Sfax).</p>
+    <div class="meta-pills">
+      <span class="pill">generator: v5_root_causes</span>
+      <span class="pill">seed: 42 (deterministic)</span>
+      <span class="pill">window: 2026-11-13 → 2026-11-26 (14d)</span>
+      <span class="pill green">4,032,000 telemetry rows</span>
+      <span class="pill warn">2,159 cause events · 15.01% traps</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="kpi"><div class="label">Telemetry Rows</div><div class="val">4,032,000</div><div class="sub">200 meters × 14d × 1,440 min</div></div>
+    <div class="kpi"><div class="label">Network Hierarchy</div><div class="val">2 · 12 · 44</div><div class="sub">Substations · Feeders · Segments</div></div>
+    <div class="kpi"><div class="label">Concentrators</div><div class="val">5 DCUs</div><div class="sub">PLC/W-Mbus (4G bypasses DCU)</div></div>
+    <div class="kpi"><div class="label">Root-Cause Events</div><div class="val">2,159</div><div class="sub">6 families · 28 distinct causes</div></div>
+    <div class="kpi"><div class="label">Trap Episodes</div><div class="val">324 (15.0%)</div><div class="sub">10 trap kinds · 12 cross-family</div></div>
+    <div class="kpi"><div class="label">Engineered Features</div><div class="val">45 + 2</div><div class="sub">50 cols total in processed/</div></div>
+  </div>
+
+  <!-- SECTION 2: ER DIAGRAM -->
+  <section id="er-map">
+    <h2><span class="num">02</span> Visual Data Map &amp; Join Relationships</h2>
+    <div class="card" style="overflow-x:auto;">
+      <svg viewBox="0 0 1060 440" width="100%" style="min-width:860px; height:auto; font-family: ui-monospace, monospace;">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+          </marker>
+          <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+          </marker>
+        </defs>
+
+        <!-- Central Fact: telemetry.parquet -->
+        <rect x="350" y="135" width="320" height="150" rx="10" fill="#17254a" stroke="#38bdf8" stroke-width="2"/>
+        <text x="510" y="160" text-anchor="middle" fill="#38bdf8" font-size="14" font-weight="700">telemetry.parquet (FACT)</text>
+        <text x="510" y="178" text-anchor="middle" fill="#93a4c7" font-size="11">4,032,000 rows · 36 cols · meter × minute</text>
+        <text x="366" y="202" fill="#e6ecf7" font-size="11">PK: record_id | (meter_id, event_timestamp)</text>
+        <text x="366" y="220" fill="#a5b4fc" font-size="11">FK: meter_id, feeder_id, substation_id</text>
+        <text x="366" y="238" fill="#a5b4fc" font-size="11">FK: segment_id, dcu_id (NULL for 4G)</text>
+        <text x="366" y="256" fill="#34d399" font-size="11">Target: label (25 classes) + 7 tamper flags</text>
+        <text x="366" y="274" fill="#fbbf24" font-size="11">Physics: V, f, I_neutral, 6 energy registers</text>
+
+        <!-- Left Dimensions -->
+        <rect x="20" y="25" width="240" height="82" rx="8" fill="#12192e" stroke="#263354"/>
+        <text x="34" y="47" fill="#e6ecf7" font-size="12" font-weight="700">assets.parquet</text>
+        <text x="34" y="64" fill="#93a4c7" font-size="10.5">200 rows · meter_id (PK)</text>
+        <text x="34" y="81" fill="#93a4c7" font-size="10.5">model, batch_id, firmware,</text>
+        <text x="34" y="96" fill="#93a4c7" font-size="10.5">install_date, location (in/out)</text>
+
+        <rect x="20" y="130" width="240" height="82" rx="8" fill="#12192e" stroke="#263354"/>
+        <text x="34" y="152" fill="#e6ecf7" font-size="12" font-weight="700">customers.parquet</text>
+        <text x="34" y="169" fill="#93a4c7" font-size="10.5">200 rows · meter_id (PK)</text>
+        <text x="34" y="186" fill="#93a4c7" font-size="10.5">contract (PV/no_PV),</text>
+        <text x="34" y="201" fill="#93a4c7" font-size="10.5">occupant_change_date, prior_fraud</text>
+
+        <rect x="20" y="235" width="240" height="82" rx="8" fill="#12192e" stroke="#263354"/>
+        <text x="34" y="257" fill="#e6ecf7" font-size="12" font-weight="700">maintenance_log.parquet</text>
+        <text x="34" y="274" fill="#93a4c7" font-size="10.5">540 rows · asset_kind + asset_id</text>
+        <text x="34" y="291" fill="#93a4c7" font-size="10.5">ts (Nov 06 → Nov 26), action</text>
+        <text x="34" y="306" fill="#93a4c7" font-size="10.5">(meter/batch/feeder/substation)</text>
+
+        <rect x="20" y="340" width="240" height="75" rx="8" fill="#12192e" stroke="#263354"/>
+        <text x="34" y="362" fill="#e6ecf7" font-size="12" font-weight="700">dcu_log.parquet</text>
+        <text x="34" y="379" fill="#93a4c7" font-size="10.5">190 rows · dcu_id (DCU-01..05)</text>
+        <text x="34" y="396" fill="#93a4c7" font-size="10.5">ts, event (link_down/up, pkt_loss)</text>
+
+        <!-- Top Grid Context -->
+        <rect x="350" y="20" width="190" height="78" rx="8" fill="#12192e" stroke="#263354"/>
+        <text x="364" y="42" fill="#e6ecf7" font-size="12" font-weight="700">substation.parquet</text>
+        <text x="364" y="59" fill="#93a4c7" font-size="10.5">40,320 rows · (substation_id, ts)</text>
+        <text x="364" y="76" fill="#93a4c7" font-size="10.5">mv_voltage_kV, tap, total_kW</text>
+
+        <rect x="560" y="20" width="210" height="78" rx="8" fill="#12192e" stroke="#263354"/>
+        <text x="574" y="42" fill="#e6ecf7" font-size="12" font-weight="700">feeder_head.parquet</text>
+        <text x="574" y="59" fill="#93a4c7" font-size="10.5">241,920 rows · (feeder_id, ts)</text>
+        <text x="574" y="76" fill="#93a4c7" font-size="10.5">head_V, total_A, kW, breaker, tap</text>
+
+        <rect x="795" y="20" width="240" height="78" rx="8" fill="#12192e" stroke="#263354"/>
+        <text x="809" y="42" fill="#e6ecf7" font-size="12" font-weight="700">weather.parquet</text>
+        <text x="809" y="59" fill="#93a4c7" font-size="10.5">336 rows · hour_ts (Sfax hourly)</text>
+        <text x="809" y="76" fill="#93a4c7" font-size="10.5">temp_C, rain_mm, storm (bool)</text>
+
+        <!-- Right Downstream -->
+        <rect x="760" y="135" width="275" height="90" rx="8" fill="#12192e" stroke="#34d399"/>
+        <text x="774" y="158" fill="#34d399" font-size="12" font-weight="700">processed/ (ML Splits)</text>
+        <text x="774" y="176" fill="#93a4c7" font-size="10.5">train, val, test_temporal, test_spatial</text>
+        <text x="774" y="193" fill="#93a4c7" font-size="10.5">4,032,000 rows · 50 cols (45 features)</text>
+        <text x="774" y="210" fill="#93a4c7" font-size="10.5">partition_v5.py + feature_manifest.json</text>
+
+        <rect x="760" y="245" width="275" height="82" rx="8" fill="#12192e" stroke="#818cf8"/>
+        <text x="774" y="268" fill="#a5b4fc" font-size="12" font-weight="700">monitor_cache/ (Console Replay)</text>
+        <text x="774" y="285" fill="#93a4c7" font-size="10.5">test_replay.sqlite3 (2,880m, 2,643 ep)</text>
+        <text x="774" y="302" fill="#93a4c7" font-size="10.5">day_2026-11-26.parquet · daily_load.parquet</text>
+
+        <!-- Bottom Isolated Answer Key -->
+        <rect x="350" y="335" width="320" height="88" rx="8" fill="#2a1218" stroke="#f87171" stroke-dasharray="5,4" stroke-width="1.5"/>
+        <text x="510" y="357" text-anchor="middle" fill="#f87171" font-size="12" font-weight="700">answer_key/root_causes.parquet (ISOLATED)</text>
+        <text x="510" y="374" text-anchor="middle" fill="#fca5a5" font-size="10.5">2,159 rows · Never read by ML or Investigator tools</text>
+        <text x="510" y="391" text-anchor="middle" fill="#93a4c7" font-size="10.5">event_id, family (F1..F6), cause, meters, start_ts..end_ts</text>
+        <text x="510" y="408" text-anchor="middle" fill="#93a4c7" font-size="10.5">→ Feeds root_cause_eval_set.json (200 eval episodes)</text>
+
+        <!-- Arrows -->
+        <line x1="260" y1="66" x2="350" y2="165" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="260" y1="171" x2="350" y2="195" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="260" y1="276" x2="350" y2="235" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="260" y1="377" x2="350" y2="265" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="445" y1="98" x2="445" y2="135" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="620" y1="98" x2="620" y2="135" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="870" y1="98" x2="670" y2="155" stroke="#38bdf8" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <line x1="670" y1="185" x2="760" y2="185" stroke="#34d399" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="670" y1="255" x2="760" y2="280" stroke="#818cf8" stroke-width="1.5" marker-end="url(#arrow)"/>
+        <line x1="510" y1="285" x2="510" y2="335" stroke="#f87171" stroke-width="1.3" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- SECTION 3: TOPOLOGY -->
+  <section id="topology">
+    <h2><span class="num">03</span> Grid &amp; Communications Topology</h2>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Electrical Hierarchy</h3>
+        <ul class="mini-list">
+          <li><strong>Substation S1:</strong> 6 feeders (<code>feeder_01</code>–<code>feeder_06</code>), 23 segments, 102 meters (2,056,320 rows).</li>
+          <li><strong>Substation S2:</strong> 6 feeders (<code>feeder_07</code>–<code>feeder_12</code>), 21 segments, 98 meters (1,975,680 rows).</li>
+          <li><strong>Segments:</strong> 44 total (3–4 segments per feeder), each grouping ~3–6 houses on a shared service cable.</li>
+          <li><strong>Distance:</strong> <code>70.0 m</code> to <code>792.0 m</code> from transformer.</li>
+          <li><strong>Phases:</strong> <code>L1</code> (67 meters), <code>L2</code> (67 meters), <code>L3</code> (66 meters).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Communications &amp; DCU Mapping</h3>
+        <ul class="mini-list">
+          <li><strong>G3-PLC:</strong> 1,350,720 rows (67 meters) — routed through DCUs.</li>
+          <li><strong>Cellular-4G:</strong> 1,350,720 rows (67 meters) — bypasses DCUs (<code>dcu_id</code> is <strong>NULL</strong>).</li>
+          <li><strong>W-Mbus:</strong> 1,330,560 rows (66 meters) — routed through DCUs.</li>
+          <li><strong>DCUs (5 total):</strong> <code>DCU-01</code> (26m), <code>DCU-02</code> (25m), <code>DCU-03</code> (25m), <code>DCU-04</code> (27m), <code>DCU-05</code> (30m).</li>
+          <li><strong>Cross-substation DCU:</strong> <code>DCU-03</code> serves both <code>feeder_06</code> (S1) and <code>feeder_07</code> (S2).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Substation</th><th>Feeder</th><th>Meters</th><th>Segments</th><th>DCUs Attached</th><th>Notes</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>S1</code></td><td><code>feeder_01</code></td><td>17</td><td>4</td><td><code>DCU-01</code></td><td>PLC / W-Mbus + 4G</td></tr>
+          <tr><td><code>S1</code></td><td><code>feeder_02</code></td><td>17</td><td>4</td><td><em>None</em></td><td>All Cellular-4G</td></tr>
+          <tr><td><code>S1</code></td><td><code>feeder_03</code></td><td>17</td><td>3</td><td><code>DCU-01</code>, <code>DCU-02</code></td><td>Shared DCU boundary</td></tr>
+          <tr><td><code>S1</code></td><td><code>feeder_04</code></td><td>17</td><td>4</td><td><code>DCU-02</code></td><td></td></tr>
+          <tr><td><code>S1</code></td><td><code>feeder_05</code></td><td>17</td><td>4</td><td><em>None</em></td><td>All Cellular-4G</td></tr>
+          <tr><td><code>S1</code></td><td><code>feeder_06</code></td><td>17</td><td>4</td><td><code>DCU-03</code></td><td>Shares DCU-03 with S2</td></tr>
+          <tr><td><code>S2</code></td><td><code>feeder_07</code></td><td>17</td><td>3</td><td><code>DCU-03</code>, <code>DCU-04</code></td><td>Shares DCU-03 with S1</td></tr>
+          <tr><td><code>S2</code></td><td><code>feeder_08</code></td><td>17</td><td>3</td><td><em>None</em></td><td>All Cellular-4G</td></tr>
+          <tr><td><code>S2</code></td><td><code>feeder_09</code></td><td>16</td><td>3</td><td><code>DCU-04</code></td><td></td></tr>
+          <tr><td><code>S2</code></td><td><code>feeder_10</code></td><td>16</td><td>4</td><td><code>DCU-04</code>, <code>DCU-05</code></td><td></td></tr>
+          <tr><td><code>S2</code></td><td><code>feeder_11</code></td><td>16</td><td>4</td><td><em>None</em></td><td>All Cellular-4G</td></tr>
+          <tr><td><code>S2</code></td><td><code>feeder_12</code></td><td>16</td><td>4</td><td><code>DCU-05</code></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 4: FILE INVENTORY -->
+  <section id="inventory">
+    <h2><span class="num">04</span> Complete File Inventory (<code>data/v5/</code>)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Path (relative to <code>data/v5/</code>)</th><th>Grain</th><th>Rows</th><th>Cols</th><th>Size</th><th>Role</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>telemetry.parquet</code></td><td>meter × minute</td><td>4,032,000</td><td>36</td><td>121.97 MB</td><td>Primary raw smart-meter telemetry &amp; 25-class labels</td></tr>
+          <tr><td><code>feeder_head.parquet</code></td><td>feeder × minute</td><td>241,920</td><td>7</td><td>1.27 MB</td><td>Head V, total A, kW, breaker state, tap position</td></tr>
+          <tr><td><code>substation.parquet</code></td><td>substation × minute</td><td>40,320</td><td>5</td><td>0.39 MB</td><td>MV voltage (kV), tap position, total kW</td></tr>
+          <tr><td><code>assets.parquet</code></td><td>meter</td><td>200</td><td>6</td><td>0.01 MB</td><td>Model, batch_id, firmware, install_date, location</td></tr>
+          <tr><td><code>customers.parquet</code></td><td>meter</td><td>200</td><td>4</td><td>&lt;0.01 MB</td><td>Contract (PV/no_PV), occupant_change_date, prior_fraud</td></tr>
+          <tr><td><code>maintenance_log.parquet</code></td><td>intervention event</td><td>540</td><td>4</td><td>0.01 MB</td><td>Meter/batch/feeder/substation actions (Nov 06–26)</td></tr>
+          <tr><td><code>dcu_log.parquet</code></td><td>dcu × event</td><td>190</td><td>4</td><td>&lt;0.01 MB</td><td>link_down, link_up, packet_loss_burst</td></tr>
+          <tr><td><code>weather.parquet</code></td><td>hour</td><td>336</td><td>4</td><td>0.01 MB</td><td>Sfax hourly temp_C, rain_mm, storm flag</td></tr>
+          <tr><td><code>answer_key/root_causes.parquet</code></td><td>cause episode</td><td>2,159</td><td>11</td><td>0.06 MB</td><td><span class="badge b-sec">ISOLATED</span> Ground-truth root causes &amp; traps</td></tr>
+          <tr><td><code>processed/train.parquet</code></td><td>meter × minute</td><td>2,246,400</td><td>50</td><td>186.47 MB</td><td>Days 1–10 · 156 seen meters (45 features + 2 targets)</td></tr>
+          <tr><td><code>processed/val.parquet</code></td><td>meter × minute</td><td>449,280</td><td>50</td><td>42.06 MB</td><td>Days 11–12 · 156 seen meters</td></tr>
+          <tr><td><code>processed/test_temporal.parquet</code></td><td>meter × minute</td><td>449,280</td><td>50</td><td>42.23 MB</td><td>Days 13–14 · 156 seen meters</td></tr>
+          <tr><td><code>processed/test_spatial.parquet</code></td><td>meter × minute</td><td>887,040</td><td>50</td><td>79.88 MB</td><td>All 14 days · 44 held-out meters (zero-shot)</td></tr>
+          <tr><td><code>monitor_cache/test_replay.sqlite3</code></td><td>minute &amp; episode</td><td>2,880m / 2,643ep</td><td>3 tables</td><td>135.05 MB</td><td>Console replay DB (Nov 25–26, model F1 97.84%)</td></tr>
+          <tr><td><code>monitor_cache/day_2026-11-26.parquet</code></td><td>meter × minute</td><td>288,000</td><td>12</td><td>2.46 MB</td><td>Single-day scored telemetry cache</td></tr>
+          <tr><td><code>monitor_cache/daily_load.parquet</code></td><td>day × feeder</td><td>168</td><td>3</td><td>&lt;0.01 MB</td><td>Daily feeder load summary (14d × 12 feeders)</td></tr>
+          <tr><td><code>v5_meta.json</code></td><td>metadata</td><td>—</td><td>—</td><td>3.7 KB</td><td>Generator config, v4 vs v5 episode counts, trap stats</td></tr>
+          <tr><td><code>splits_manifest.json</code></td><td>metadata</td><td>—</td><td>—</td><td>—</td><td>Split counts, 44 held-out meter IDs, label counts</td></tr>
+          <tr><td><code>processed/feature_manifest.json</code></td><td>metadata</td><td>—</td><td>—</td><td>—</td><td>45 feature names, 2 targets, 5 Tier-1 classes</td></tr>
+          <tr><td><code>root_cause_eval_set.json</code></td><td>eval set</td><td>200 entries</td><td>—</td><td>—</td><td>Sampled from 731 eligible episodes (30 traps)</td></tr>
+          <tr><td><code>llm_cache/*.json</code></td><td>cache</td><td>2 files</td><td>—</td><td>—</td><td>Cached Groq investigator responses (prompt-hash keyed)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 5: TABLE SCHEMAS -->
+  <section id="schemas">
+    <h2><span class="num">05</span> Detailed Table Schemas &amp; Observed Profiles</h2>
+    <input type="text" id="schemaSearch" class="search-box" placeholder="Filter columns or tables (e.g., voltage, dcu_id, batch_id, trap_kind, breaker_state)...">
+
+    <details open>
+      <summary><code>telemetry.parquet</code> <span class="meta">4,032,000 rows · 36 columns · 121.97 MB</span></summary>
+      <div class="body">
+        <div class="table-wrap">
+          <table class="schema-table">
+            <thead><tr><th>Column</th><th>Arrow Type</th><th>Key / Nulls</th><th>Observed Values / Range</th></tr></thead>
+            <tbody>
+              <tr><td><code>record_id</code></td><td>int64</td><td><span class="badge b-pk">PK</span></td><td>1 → 4,032,000</td></tr>
+              <tr><td><code>meter_id</code></td><td>large_string</td><td><span class="badge b-fk">FK</span></td><td><code>MS212-TN-0001</code> .. <code>MS212-TN-0200</code> (200 unique)</td></tr>
+              <tr><td><code>feeder_id</code></td><td>large_string</td><td><span class="badge b-fk">FK</span></td><td><code>feeder_01</code> .. <code>feeder_12</code> (12 unique)</td></tr>
+              <tr><td><code>substation_id</code></td><td>large_string</td><td><span class="badge b-fk">FK</span></td><td><code>S1</code> (2,056,320), <code>S2</code> (1,975,680)</td></tr>
+              <tr><td><code>segment_id</code></td><td>large_string</td><td><span class="badge b-fk">FK</span></td><td>44 unique segments (e.g., <code>feeder_01_seg01</code>)</td></tr>
+              <tr><td><code>dcu_id</code></td><td>large_string</td><td><span class="badge b-null">1,350,720 NULL</span></td><td><code>DCU-01</code>..<code>DCU-05</code>; NULL iff <code>comm_channel == Cellular-4G</code></td></tr>
+              <tr><td><code>phase</code></td><td>large_string</td><td>0 nulls</td><td><code>L1</code> (1.35M), <code>L2</code> (1.35M), <code>L3</code> (1.33M)</td></tr>
+              <tr><td><code>distance_from_transformer_m</code></td><td>double</td><td>0 nulls</td><td>70.0 → 792.0 m</td></tr>
+              <tr><td><code>household_type</code></td><td>large_string</td><td>0 nulls</td><td><code>small_flat</code>, <code>family_home</code>, <code>high_usage_home</code></td></tr>
+              <tr><td><code>event_timestamp</code></td><td>large_string</td><td><span class="badge b-pk">PK</span></td><td><code>2026-11-13T00:00:00+00:00</code> → <code>2026-11-26T23:59:00+00:00</code></td></tr>
+              <tr><td><code>ingest_timestamp</code></td><td>large_string</td><td>0 nulls</td><td><code>event_timestamp</code> + telecom latency</td></tr>
+              <tr><td><code>comm_channel</code></td><td>large_string</td><td>0 nulls</td><td><code>G3-PLC</code> (1.35M), <code>Cellular-4G</code> (1.35M), <code>W-Mbus</code> (1.33M)</td></tr>
+              <tr><td><code>active_import_kWh</code></td><td>double</td><td>0 nulls</td><td>Cumulative import energy register (kWh)</td></tr>
+              <tr><td><code>active_export_kWh</code></td><td>double</td><td>0 nulls</td><td>Cumulative export energy register (kWh)</td></tr>
+              <tr><td><code>reactive_Q1_kvarh</code> .. <code>Q4_kvarh</code></td><td>double (×4)</td><td>0 nulls</td><td>4-quadrant cumulative reactive energy registers (kvarh)</td></tr>
+              <tr><td><code>voltage_V</code></td><td>double</td><td><span class="badge b-null">33,194 NULL</span></td><td>Phase-to-neutral voltage (V); NULL during <code>missing_data</code></td></tr>
+              <tr><td><code>frequency_Hz</code></td><td>double</td><td><span class="badge b-null">33,194 NULL</span></td><td>Nominal 50.0 Hz; NULL during <code>missing_data</code></td></tr>
+              <tr><td><code>neutral_current_A</code></td><td>double</td><td><span class="badge b-null">33,194 NULL</span></td><td>Neutral return current (A); NULL during <code>missing_data</code></td></tr>
+              <tr><td><code>voltage_interruptions</code></td><td>int16</td><td>0 nulls</td><td>Cumulative interruption counter</td></tr>
+              <tr><td><code>voltage_restorations</code></td><td>int16</td><td>0 nulls</td><td>Cumulative restoration counter</td></tr>
+              <tr><td><code>power_factor_variation_detected</code></td><td>int8</td><td>0 nulls</td><td>Binary flag (0/1)</td></tr>
+              <tr><td><code>tariff_register</code></td><td>large_string</td><td>0 nulls</td><td><code>T2</code> (1.85M), <code>T1</code> (1.18M), <code>T3</code> (1.01M)</td></tr>
+              <tr><td><code>breaker_state</code></td><td>large_string</td><td>0 nulls</td><td><code>CLOSED</code> (4,007,642), <code>OPEN</code> (24,358)</td></tr>
+              <tr><td><code>magnetic_field_detected</code></td><td>int8</td><td>0 nulls</td><td>Binary tamper flag (0/1)</td></tr>
+              <tr><td><code>top_cover_opened</code></td><td>int8</td><td>0 nulls</td><td>Binary tamper flag (latched for whole episode in v5)</td></tr>
+              <tr><td><code>terminal_cover_opened</code></td><td>int8</td><td>0 nulls</td><td>Binary tamper flag (latched for whole episode in v5)</td></tr>
+              <tr><td><code>io_swap</code></td><td>int8</td><td>0 nulls</td><td>Binary tamper flag (0/1)</td></tr>
+              <tr><td><code>phase_neutral_swap</code></td><td>int8</td><td>0 nulls</td><td>Binary tamper flag (0/1)</td></tr>
+              <tr><td><code>mains_power_cut</code></td><td>int8</td><td>0 nulls</td><td>Binary power-cut flag (0/1)</td></tr>
+              <tr><td><code>neutral_disturbance</code></td><td>int8</td><td>0 nulls</td><td>Binary tamper flag (0/1)</td></tr>
+              <tr><td><code>auto_diagnostic</code></td><td>large_string</td><td>0 nulls</td><td><code>OK</code> (3.67M), <code>WARNING</code> (226.6k), <code>ERROR</code> (105.0k), <code>ALARM</code> (29.8k)</td></tr>
+              <tr><td><code>quality_flags</code></td><td>int16</td><td>0 nulls</td><td>Bitmask: <code>0</code> (3.82M), <code>2</code> (117.6k), <code>34</code> (44.1k), <code>1</code> (33.2k), <code>32</code> (19.5k)</td></tr>
+              <tr><td><code>label</code></td><td>large_string</td><td>0 nulls</td><td>25 classes (4 normal + 21 anomaly)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary><code>feeder_head.parquet</code> &amp; <code>substation.parquet</code> <span class="meta">Grid head telemetry · 241,920 &amp; 40,320 rows</span></summary>
+      <div class="body grid-2">
+        <div class="table-wrap">
+          <table class="schema-table">
+            <thead><tr><th colspan="3"><code>feeder_head.parquet</code> (12 feeders × 20,160 min)</th></tr></thead>
+            <tbody>
+              <tr><td><code>feeder_id</code></td><td>large_string</td><td><code>feeder_01</code>..<code>feeder_12</code></td></tr>
+              <tr><td><code>ts</code></td><td>large_string</td><td>Nov 13 00:00 → Nov 26 23:59</td></tr>
+              <tr><td><code>head_voltage_V</code></td><td>double</td><td>0.0 → 276.0 V</td></tr>
+              <tr><td><code>total_current_A</code></td><td>double</td><td>Total feeder current (A)</td></tr>
+              <tr><td><code>delivered_kW</code></td><td>double</td><td>Total feeder active power</td></tr>
+              <tr><td><code>breaker_state</code></td><td>large_string</td><td><code>CLOSED</code> (240,641), <code>OPEN</code> (1,279)</td></tr>
+              <tr><td><code>tap_position</code></td><td>int64</td><td><code>0</code> (241,255), <code>±4</code>, <code>±5</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="schema-table">
+            <thead><tr><th colspan="3"><code>substation.parquet</code> (2 substations × 20,160 min)</th></tr></thead>
+            <tbody>
+              <tr><td><code>substation_id</code></td><td>large_string</td><td><code>S1</code> (20,160), <code>S2</code> (20,160)</td></tr>
+              <tr><td><code>ts</code></td><td>large_string</td><td>Nov 13 00:00 → Nov 26 23:59</td></tr>
+              <tr><td><code>mv_voltage_kV</code></td><td>double</td><td>0.0 → 34.49 kV</td></tr>
+              <tr><td><code>tap_position</code></td><td>int64</td><td><code>0</code> (all 40,320 rows)</td></tr>
+              <tr><td><code>total_kW</code></td><td>double</td><td>Substation total active power</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary><code>assets.parquet</code> &amp; <code>customers.parquet</code> <span class="meta">Static meter dimensions · 200 rows each</span></summary>
+      <div class="body grid-2">
+        <div class="table-wrap">
+          <table class="schema-table">
+            <thead><tr><th colspan="3"><code>assets.parquet</code> (PK: <code>meter_id</code>)</th></tr></thead>
+            <tbody>
+              <tr><td><code>meter_id</code></td><td>large_string</td><td>200 unique meters</td></tr>
+              <tr><td><code>model</code></td><td>large_string</td><td><code>MS212-A</code> (80), <code>MS212-B</code> (60), <code>MS212-C</code> (60)</td></tr>
+              <tr><td><code>batch_id</code></td><td>large_string</td><td><code>B1</code>..<code>B10</code> (20 meters each)</td></tr>
+              <tr><td><code>firmware</code></td><td>large_string</td><td><code>4.1</code> (80), <code>4.2</code> (60), <code>4.3</code> (60)</td></tr>
+              <tr><td><code>install_date</code></td><td>large_string</td><td><code>2012-12-04</code> → <code>2026-07-14</code></td></tr>
+              <tr><td><code>location</code></td><td>large_string</td><td><code>indoor</code> (123), <code>outdoor</code> (77)</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="schema-table">
+            <thead><tr><th colspan="3"><code>customers.parquet</code> (PK: <code>meter_id</code>)</th></tr></thead>
+            <tbody>
+              <tr><td><code>meter_id</code></td><td>large_string</td><td>200 unique meters</td></tr>
+              <tr><td><code>contract</code></td><td>large_string</td><td><code>no_PV</code> (171), <code>PV</code> (29)</td></tr>
+              <tr><td><code>occupant_change_date</code></td><td>large_string</td><td>17 non-null (<code>2026-08-18</code> → <code>2026-11-08</code>)</td></tr>
+              <tr><td><code>prior_fraud_cases</code></td><td>int64</td><td><code>0</code> (191), <code>1</code> (9)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary><code>maintenance_log.parquet</code>, <code>dcu_log.parquet</code> &amp; <code>weather.parquet</code> <span class="meta">Operational &amp; environmental context</span></summary>
+      <div class="body">
+        <div class="table-wrap">
+          <table class="schema-table">
+            <thead><tr><th>Table</th><th>Rows</th><th>Columns &amp; Observed Distributions</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><code>maintenance_log.parquet</code></td>
+                <td>540</td>
+                <td><code>ts</code> (<code>2026-11-06</code> → <code>2026-11-26</code>), <code>asset_kind</code> (<code>meter</code> 415, <code>batch</code> 93, <code>feeder</code> 28, <code>substation</code> 4), <code>asset_id</code>, <code>action</code> (meter replaced 172, inspection visit 149, terminal tightened 82, firmware pushes, tap changes, 6 planned outages, 6 disconnections/reconnections).</td>
+              </tr>
+              <tr>
+                <td><code>dcu_log.parquet</code></td>
+                <td>190</td>
+                <td><code>ts</code> (Nov 13 → Nov 26), <code>dcu_id</code> (DCU-04: 53, DCU-03: 39, DCU-01: 36, DCU-02: 35, DCU-05: 27), <code>event</code> (<code>packet_loss_burst</code> 118, <code>link_down</code> 36, <code>link_up</code> 36), <code>value</code> (double).</td>
+              </tr>
+              <tr>
+                <td><code>weather.parquet</code></td>
+                <td>336</td>
+                <td><code>hour_ts</code> (14d × 24h), <code>temp_C</code> (7.6 → 34.1 °C, mean 19.58 °C), <code>rain_mm</code> (27 rainy hours, max 10.8 mm), <code>storm</code> (4 storm hours).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+
+    <details>
+      <summary><code>answer_key/root_causes.parquet</code> &amp; <code>monitor_cache/</code> <span class="meta">2,159 cause episodes &amp; replay cache</span></summary>
+      <div class="body">
+        <div class="table-wrap">
+          <table class="schema-table">
+            <thead><tr><th>Column / Artifact</th><th>Type / Size</th><th>Details</th></tr></thead>
+            <tbody>
+              <tr><td><code>event_id</code></td><td>large_string</td><td>Unique episode ID (e.g., <code>EV01209</code>)</td></tr>
+              <tr><td><code>family</code></td><td>large_string</td><td><code>F1</code> (415), <code>F2</code> (1,011), <code>F3</code> (54), <code>F4</code> (40), <code>F5</code> (98), <code>F6</code> (541)</td></tr>
+              <tr><td><code>cause</code></td><td>large_string</td><td>28 distinct root causes</td></tr>
+              <tr><td><code>label</code></td><td>large_string</td><td>Target telemetry class (subset of 25 classes)</td></tr>
+              <tr><td><code>representative</code></td><td>large_string</td><td>Primary meter ID for the episode</td></tr>
+              <tr><td><code>meters</code></td><td>large_string</td><td>Comma-separated affected meters (1 to 102; 814 multi-meter events)</td></tr>
+              <tr><td><code>start_ts</code>, <code>end_ts</code></td><td>large_string</td><td>Episode UTC interval</td></tr>
+              <tr><td><code>is_trap</code>, <code>trap_kind</code></td><td>bool / str</td><td>324 traps (15.01%) across 10 <code>trap_kind</code> categories</td></tr>
+              <tr><td><code>cross_family</code></td><td>bool</td><td>12 cross-family power/comms trap events</td></tr>
+              <tr><td><code>monitor_cache/test_replay.sqlite3</code></td><td>135.05 MB</td><td><code>metadata</code> (1 row, <code>model_f1_pct: 97.84</code>), <code>minutes</code> (2,880 rows: Nov 25–26), <code>episodes</code> (2,643 rows)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- SECTION 6: SPLITS & FEATURES -->
+  <section id="splits">
+    <h2><span class="num">06</span> ML Splits &amp; Engineered Feature Matrix</h2>
+    <p style="font-size:13.5px; color:var(--muted);">Strategy: <code>spatio-temporal-hybrid</code> (<code>src/data/partition_v5.py</code>). 156 meters are seen in training/val/temporal test; 44 meters are strictly held out for zero-shot spatial evaluation.</p>
+
+    <div class="split-bar">
+      <div style="width:55.7%; background:#38bdf8;">train 55.7%</div>
+      <div style="width:11.1%; background:#818cf8;">val 11.1%</div>
+      <div style="width:11.1%; background:#34d399;">test_temp 11.1%</div>
+      <div style="width:22.0%; background:#fbbf24;">test_spatial 22.0%</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Split</th><th>Rows</th><th>Meters</th><th>Date Window (UTC)</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>train.parquet</code></td><td>2,246,400</td><td>156 seen</td><td>Days 1–10 (Nov 13–22)</td><td>Model training</td></tr>
+          <tr><td><code>val.parquet</code></td><td>449,280</td><td>156 seen</td><td>Days 11–12 (Nov 23–24)</td><td>Early stopping &amp; threshold tuning</td></tr>
+          <tr><td><code>test_temporal.parquet</code></td><td>449,280</td><td>156 seen</td><td>Days 13–14 (Nov 25–26)</td><td>Forward-time detection</td></tr>
+          <tr><td><code>test_spatial.parquet</code></td><td>887,040</td><td>44 held-out</td><td>All 14 days (Nov 13–26)</td><td>Zero-shot generalization on unseen meters</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>50-Column Feature Matrix Schema (<code>processed/feature_manifest.json</code>)</h3>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Identifiers &amp; Targets (5 cols)</h3>
+        <ul class="mini-list">
+          <li><strong>Keys (3):</strong> <code>record_id</code>, <code>meter_id</code>, <code>event_timestamp</code></li>
+          <li><strong>Targets (2):</strong> <code>label_25</code>, <code>label_tier1</code> (5 groups)</li>
+        </ul>
+        <h3 style="margin-top:14px;">Topology &amp; Calendar (8 features)</h3>
+        <ul class="mini-list">
+          <li><code>feeder_id</code>, <code>phase</code>, <code>distance_from_transformer_m</code>, <code>household_type</code></li>
+          <li><code>sin_time</code>, <code>cos_time</code>, <code>day_of_week</code>, <code>is_weekend</code></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Electrical, Residuals &amp; Rolling (23 features)</h3>
+        <ul class="mini-list">
+          <li><strong>Raw:</strong> <code>voltage_V</code>, <code>frequency_Hz</code>, <code>abs_freq_dev_Hz</code>, <code>neutral_current_A</code>, <code>telecom_latency_s</code></li>
+          <li><strong>Derived Power:</strong> <code>derived_load_kW</code>, <code>derived_export_kW</code>, <code>derived_q1_kvar</code>..<code>q4_kvar</code>, <code>derived_reactive_kvar</code>, <code>derived_apparent_kVA</code>, <code>derived_power_factor</code>, <code>derived_phase_current_A</code>, <code>neutral_imbalance_ratio</code></li>
+          <li><strong>Residuals &amp; 15m Rolling:</strong> <code>residual_voltage_V</code>, <code>residual_power_kW</code>, <code>voltage_roll_mean_15m</code>, <code>voltage_roll_std_15m</code>, <code>load_roll_mean_15m</code>, <code>load_roll_std_15m</code>, <code>residual_power_roll_mean_15m</code>, <code>neutral_imbalance_roll_mean_15m</code></li>
+        </ul>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Event Counters, Flags &amp; Diagnostics (14 features)</h3>
+      <p style="margin:0; font-size:13px; color:var(--muted);"><code>voltage_interruptions</code>, <code>voltage_restorations</code>, <code>power_factor_variation_detected</code>, <code>magnetic_field_detected</code>, <code>top_cover_opened</code>, <code>terminal_cover_opened</code>, <code>io_swap</code>, <code>phase_neutral_swap</code>, <code>mains_power_cut</code>, <code>neutral_disturbance</code>, <code>breaker_state</code>, <code>auto_diagnostic</code>, <code>quality_flags</code></p>
+    </div>
+  </section>
+
+  <!-- SECTION 7: LABELS -->
+  <section id="labels">
+    <h2><span class="num">07</span> 25-Class Label Taxonomy &amp; v4 → v5 Shifts</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Tier-1 Group</th><th>Label (<code>label_25</code>)</th><th>v5 Rows</th><th>v5 Episodes</th><th>v4 Ref Episodes</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td rowspan="4"><code>NORMAL</code></td><td><code>normal</code></td><td>2,878,067</td><td>—</td><td>—</td><td>Normal import load (Q1)</td></tr>
+          <tr><td><code>normal_capacitive_q4</code></td><td>184,766</td><td>—</td><td>—</td><td>Capacitive import (Q4)</td></tr>
+          <tr><td><code>normal_export_q2</code></td><td>148,386</td><td>—</td><td>—</td><td>Solar export, inductive (Q2)</td></tr>
+          <tr><td><code>normal_export_q3</code></td><td>37,058</td><td>—</td><td>—</td><td>Solar export, capacitive (Q3)</td></tr>
+
+          <tr><td rowspan="4"><code>GENUINE_GRID_EVENT</code></td><td><code>power_cut</code></td><td>24,358</td><td><strong>687</strong></td><td>400</td><td>+71.8% episodes (segment &amp; single-house cuts added)</td></tr>
+          <tr><td><code>undervoltage</code></td><td>15,623</td><td>419</td><td>400</td><td>Feeder/segment/substation undervoltage</td></tr>
+          <tr><td><code>overvoltage</code></td><td>14,507</td><td>407</td><td>400</td><td>Feeder/segment/substation overvoltage</td></tr>
+          <tr><td><code>frequency_deviation</code></td><td>8,400</td><td>400</td><td>400</td><td>Grid-wide frequency deviation</td></tr>
+
+          <tr><td rowspan="7"><code>FALSIFICATION_ATTACK</code></td><td><code>neutral_disturbance</code></td><td>44,410</td><td>877</td><td>877</td><td>Neutral current swings</td></tr>
+          <tr><td><code>tamper_multiple</code></td><td>42,804</td><td>860</td><td>860</td><td>Combined magnetic + neutral + cover</td></tr>
+          <tr><td><code>tamper_io_swap</code></td><td>41,596</td><td>808</td><td>808</td><td>Import routed to export register</td></tr>
+          <tr><td><code>tamper_phase_neutral_swap</code></td><td>39,830</td><td>776</td><td>776</td><td>Neutral current collapses</td></tr>
+          <tr><td><code>tamper_terminal_cover</code></td><td>39,737</td><td>854</td><td>854</td><td>Flag latched whole episode in v5</td></tr>
+          <tr><td><code>tamper_top_cover</code></td><td>39,362</td><td>842</td><td>842</td><td>Flag latched whole episode in v5</td></tr>
+          <tr><td><code>tamper_magnetic</code></td><td>35,615</td><td>860</td><td>833</td><td>Magnetic suppression / false alarms</td></tr>
+
+          <tr><td rowspan="4"><code>EQUIPMENT_FAULT</code></td><td><code>neutral_current_imbalance</code></td><td>44,107</td><td>910</td><td>910</td><td>Neutral current 2.5–4.5× phase</td></tr>
+          <tr><td><code>poor_power_factor</code></td><td>43,347</td><td>866</td><td>866</td><td>PF collapses to 0.45–0.60</td></tr>
+          <tr><td><code>overcurrent</code></td><td>42,381</td><td>858</td><td>858</td><td>Phase current 72–85 A</td></tr>
+          <tr><td><code>device_fault</code></td><td>36,020</td><td>878</td><td>835</td><td>All channels zero, diagnostic ERROR</td></tr>
+
+          <tr><td rowspan="6"><code>DATA_QUALITY_ISSUE</code></td><td><code>meter_drift</code></td><td>78,668</td><td>809</td><td>809</td><td>Power ramps 5–25% over 30m</td></tr>
+          <tr><td><code>random_corruption</code></td><td>42,300</td><td>848</td><td>848</td><td>Voltage bit-flip 750–999 V</td></tr>
+          <tr><td><code>dropout</code></td><td>41,208</td><td>817</td><td>799</td><td>V=0, I=0, breaker CLOSED</td></tr>
+          <tr><td><code>energy_power_mismatch</code></td><td>40,045</td><td>827</td><td>827</td><td>Register gains 50% of delivered energy</td></tr>
+          <tr><td><code>constant_bias</code></td><td>36,554</td><td>859</td><td>824</td><td>Power scaled ×0.70/0.80/1.25/1.35</td></tr>
+          <tr><td><code>missing_data</code></td><td>32,851</td><td>790</td><td>777</td><td>V, f, neutral_current are NaN</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- SECTION 8: ROOT CAUSES -->
+  <section id="causes">
+    <h2><span class="num">08</span> Root-Cause Catalogue (6 Families, 28 Causes, 10 Traps)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Family</th><th>Mapped Label(s)</th><th>Episodes</th><th>Causes (with exact counts)</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge b-fam">F1</span></td><td><code>device_fault</code></td><td>415</td><td><code>surge_damage</code> (93), <code>bad_batch</code> (88), <code>firmware_regression</code> (87), <code>end_of_life</code> (83), <code>water_ingress</code> (64)</td></tr>
+          <tr><td><span class="badge b-fam">F2</span></td><td><code>constant_bias</code>, <code>meter_drift</code></td><td>1,011</td><td><code>sensor_ageing</code> (457), <code>bad_calibration_after_swap</code> (147), <code>loose_terminal</code> (144), <code>batch_calibration</code> (137), <code>heat_stress</code> (126)</td></tr>
+          <tr><td><span class="badge b-fam">F3</span></td><td><code>overvoltage</code>, <code>undervoltage</code></td><td>54</td><td><code>light_load_night</code> (14), <code>floating_neutral</code> (13), <code>feeder_overload</code> (12), <code>tap_misset</code> (11), <code>upstream_supply</code> (4)</td></tr>
+          <tr><td><span class="badge b-fam">F4</span></td><td><code>power_cut</code></td><td>40</td><td><code>cable_fault</code> (18), <code>feeder_breaker_trip</code> (6), <code>customer_disconnection</code> (6), <code>planned_outage</code> (6), <code>substation_outage</code> (4)</td></tr>
+          <tr><td><span class="badge b-fam">F5</span></td><td><code>dropout</code>, <code>missing_data</code></td><td>98</td><td><code>dcu_failure</code> (30), <code>comms_module_fault</code> (23), <code>plc_noise</code> (23), <code>gprs_outage</code> (22)</td></tr>
+          <tr><td><span class="badge b-fam">F6</span></td><td><code>tamper_magnetic</code></td><td>541</td><td><code>genuine_magnet_fraud</code> (183), <code>device_sensor_glitch</code> (124), <code>external_field_false_alarm</code> (120), <code>repeat_offender</code> (114)</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Trap Episodes (324 total · 15.01%)</h3>
+        <ul class="mini-list">
+          <li><code>glitch_on_prior_offender</code>: 57</li>
+          <li><code>neighbour_unrelated_tamper</code>: 53</li>
+          <li><code>old_meter_surge</code>: 49</li>
+          <li><code>visit_before_batch_bias</code>: 47</li>
+          <li><code>storm_end_of_life</code>: 32</li>
+          <li><code>old_meter_ingress</code>: 30</li>
+          <li><code>old_meter_heat_stress</code>: 27</li>
+          <li><code>old_meter_dcu_failure</code>: 13</li>
+          <li><code>cross_family_power_comms</code>: 12</li>
+          <li><code>segment_over_in_feeder_event</code>: 4</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Eval Set (<code>root_cause_eval_set.json</code>)</h3>
+        <ul class="mini-list">
+          <li><strong>Eligible pool:</strong> 731 episodes (102 out-of-scope predictions excluded).</li>
+          <li><strong>Sampled eval set:</strong> 200 entries (170 non-trap, 30 trap).</li>
+          <li><strong>Family mix:</strong> F1 (52), F2 (48), F6 (41), F5 (31), F4 (15), F3 (13).</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 9: CAVEATS -->
+  <section id="caveats">
+    <h2><span class="num">09</span> Analyst Caveats &amp; Data Quality Gotchas</h2>
+    <div class="alert danger">
+      <strong>1. Anti-Leakage Boundary:</strong> Never join <code>answer_key/root_causes.parquet</code> into ML features or investigator tools. It is ground truth only for evaluation.
+    </div>
+    <div class="alert">
+      <strong>2. Structural NULLs in <code>dcu_id</code>:</strong> <code>1,350,720</code> rows (33.5%) have <code>dcu_id = NaN</code> because <code>Cellular-4G</code> meters bypass DCUs. Always guard string sorting/grouping on <code>dcu_id</code> with <code>.dropna()</code>.
+    </div>
+    <div class="alert info">
+      <strong>3. Physics NULLs &amp; <code>quality_flags</code>:</strong> <code>voltage_V</code>, <code>frequency_Hz</code>, and <code>neutral_current_A</code> each have exactly <code>33,194</code> NaNs (matching <code>quality_flags == 1</code>). Note that <code>missing_data</code> has <code>32,851</code> labeled rows, with <code>343</code> additional NaN rows occurring under overlapping/other labels.
+    </div>
+    <div class="alert info">
+      <strong>4. Manifest &amp; Window Quirks:</strong>
+      <ul class="mini-list" style="margin-top:6px;">
+        <li><code>processed/feature_manifest.json</code> reports <code>"tier2_classes_count": 26</code>, while actual <code>label</code> has <strong>25</strong> distinct classes.</li>
+        <li><code>maintenance_log.parquet</code> starts 7 days before telemetry (<code>2026-11-06</code> vs <code>2026-11-13</code>) to provide pre-window intervention history.</li>
+        <li><code>DCU-03</code> spans both substations (<code>feeder_06</code> in <code>S1</code> and <code>feeder_07</code> in <code>S2</code>).</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script>
+  const input = document.getElementById('schemaSearch');
+  input.addEventListener('input', () => {
+    const q = input.value.trim().toLowerCase();
+    document.querySelectorAll('#schemas details').forEach(det => {
+      let anyMatch = false;
+      det.querySelectorAll('tbody tr').forEach(tr => {
+        const hit = !q || tr.textContent.toLowerCase().includes(q);
+        tr.style.display = hit ? '' : 'none';
+        if (hit) anyMatch = true;
+      });
+      if (q && anyMatch) det.open = true;
+    });
+  });
+</script>
+</body>
+</html>
