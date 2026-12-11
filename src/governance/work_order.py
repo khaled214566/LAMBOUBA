@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from src.data.config import PROJECT_ROOT, TIER1_TARGET_MAP
-from src.governance.store import OTHER_LABEL, RECTIFY_LABELS
+from src.governance.store import OTHER_LABEL, RECTIFY_LABELS, normalize_fix
 from src.models.report_knowledge import class_knowledge, tier1_text, urgency_text
 
 WO_LANGS = ("en", "fr")
@@ -172,6 +172,16 @@ ul{margin:0;padding-inline-start:5mm}
 _BOLT = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#111"/></svg>')
 
 
+def action_text(content: Dict[str, Any], lang: str) -> str:
+    """The instruction to print. A fix the engineer kept unchanged is the class checklist, so it is printed
+    in the work order's language; an edited fix is the engineer's own words and is printed as written."""
+    action, label = content.get("action") or "", content.get("label")
+    if label and label != OTHER_LABEL:
+        if any(normalize_fix(action) == normalize_fix(ai_fix_text(label, other)) for other in WO_LANGS):
+            return ai_fix_text(label, lang)
+    return action
+
+
 def render_work_order_html(content: Dict[str, Any], lang: str = "en") -> str:
     lang = lang if lang in WO_LANGS else "en"
     e = html.escape
@@ -216,7 +226,7 @@ def render_work_order_html(content: Dict[str, Any], lang: str = "en") -> str:
   </section>
   <section class="action">
     <h2>{T('action')}</h2>
-    <div class="text" dir="auto">{e(content['action'])}</div>
+    <div class="text" dir="auto">{e(action_text(content, lang))}</div>
     <div class="by">{T('author')}: {e(content['approved_by'])}, {T('author_role')}</div>
   </section>
   <section class="box">

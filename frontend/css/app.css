@@ -425,3 +425,5 @@ button, select, input { font: inherit; color: inherit; }
 .confirm-dialog p { margin: 0 0 1rem; color: var(--text-muted); }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 @media (max-width: 720px) { .decision-choices { grid-template-columns: 1fr; } }
+
+.xai-drivers { margin-bottom: 1rem; }

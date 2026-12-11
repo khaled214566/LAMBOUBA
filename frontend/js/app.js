@@ -265,7 +265,6 @@ async function loadXaiFromApi(alertId = state.alertId) {
                 </div>
                 <div class="progress-bar-bg"><div class="progress-bar-fill ${f.direction === "against" ? "against" : ""}" style="width: ${Math.min(100, Math.abs(Number(f.impact_pct) || 0))}%;"></div></div>
             </div>`).join("");
-        $("xaiActions").innerHTML = data.actions.map((a) => `<li>${esc(a)}</li>`).join("");
         const done = state.rcResults.get(data.alert_id);
         if (done) renderRootCause(done);
         else $("rootCauseResult").replaceChildren();
@@ -283,7 +282,6 @@ function clearXai() {
     setText("xaiTitle", t("xaiEmptyTitle"));
     setText("xaiSubtitle", t("xaiEmptySub"));
     $("shapBars").innerHTML = "";
-    $("xaiActions").innerHTML = "";
     state.alert = null;
     setReportLinks(null);
     state.caseView = null;

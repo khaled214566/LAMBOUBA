@@ -236,3 +236,12 @@ def test_full_case_flow_over_http(server):
     assert call(c, f"{server}/api/work_order?episode=EP-unknown&lang=en")[0] == 404
     assert call(client(), f"{server}/api/work_order?episode={EPISODE}&lang=en")[0] == 401
 
+
+
+def test_work_order_prints_a_kept_fix_in_its_own_language():
+    from src.governance.work_order import action_text, ai_fix_text
+    content = {"label": "tamper_magnetic", "action": ai_fix_text("tamper_magnetic", "en")}
+    assert action_text(content, "fr") == ai_fix_text("tamper_magnetic", "fr") != content["action"]
+    assert action_text(content, "en") == content["action"]
+    edited = dict(content, action="Check the seal and call me.")
+    assert action_text(edited, "fr") == "Check the seal and call me."
