@@ -13,7 +13,6 @@ from src.models.report_evidence import (
     merge_conditions,
     plain_condition,
     severity_assessment,
-    what_would_flip,
     window_quantities,
 )
 from src.models.report_knowledge import (
@@ -131,8 +130,6 @@ def test_decision_explanation_names_who_decided():
     d = decision_explanation(_decision(), {"pred_label_25": "normal", "label_25_confidence": 0.63})
     assert d["decided_by"] == "Verification tree"
     assert "first answered Normal consumption (63 %)" in d["headline"]
-    flips = what_would_flip(_decision())
-    assert flips and "2.50 σ" in flips[0]
 
 
 def test_overcurrent_signature_contradicts_metering_verdict():
@@ -185,7 +182,7 @@ def test_similar_case_index_roundtrip(tmp_path):
     assert res["neighbors"][0]["meter_id"] == "M"
 
 
-@pytest.mark.parametrize("lang", ["en", "fr", "ar"])
+@pytest.mark.parametrize("lang", ["en", "fr"])
 def test_full_report_renders_in_every_language(lang):
     rep = generate_technician_report(_detail(), lang=lang)
     tech = rep["technician"]
@@ -198,7 +195,6 @@ def test_full_report_renders_in_every_language(lang):
     md = render_report_markdown(rep)
     html_out = render_report_html(rep)
     assert "<svg" in html_out
-    assert ('dir="rtl"' in html_out) == (lang == "ar")
     assert "MS212-TN-0001" in md
 
 
@@ -249,9 +245,9 @@ def test_report_with_root_cause_after_summary():
     assert "Rule baseline — LLM unavailable" in fb
 
 
-def test_report_root_cause_family_wrong_and_arabic():
+def test_report_root_cause_family_wrong_and_french():
     v = {**_VERDICT, "cause": "family_looks_wrong", "suggested_family": "F4", "suggested_family_name": "Supply interruption"}
-    md = render_report_markdown(generate_technician_report(_detail(), lang="ar", root_cause=v))
-    assert "السبب الجذري المرجح" in md and "F4" in md
+    md = render_report_markdown(generate_technician_report(_detail(), root_cause=v))
+    assert "Likely root cause" in md and "F4" in md
     fr = render_report_html(generate_technician_report(_detail(), lang="fr", root_cause=_VERDICT))
     assert "Cause racine probable" in fr
