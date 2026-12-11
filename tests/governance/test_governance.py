@@ -250,3 +250,22 @@ def test_console_files_are_revalidated_on_every_load(server, tmp_path, monkeypat
     call(c, f"{server}/api/login", {"username": "eng", "password": "correct-horse"})
     status, _, headers = call(c, f"{server}/frontend/js/app.js")
     assert status == 200 and headers.get("Cache-Control") == "no-cache"
+
+
+def test_kept_fix_in_another_console_language_is_recorded_as_kept(gov):
+    from src.governance.work_order import WO_LANGS
+    user = gov.authenticate("eng", "correct-horse")
+    _open(gov, user)
+    gov.decide(EPISODE, user, "CONFIRM", ai_fix_text=ai_fix_text("tamper_magnetic", "en"))
+    case = gov.submit_fix(EPISODE, user, ai_fix_text("tamper_magnetic", "fr"), {"meter_id": METER},
+                          ai_fix_variants=[ai_fix_text("tamper_magnetic", l) for l in WO_LANGS])
+    assert case["decision"]["fix_mode"] == "kept"
+
+
+def test_safe_next_refuses_other_hosts():
+    from src.geo.serve import _safe_next
+    for bad in ("//evil.example", "/\t/evil.example", "/\n/evil.example", "/\\evil.example",
+                "https://evil.example", "evil.example", "/\x7f/evil.example"):
+        assert _safe_next(bad) == "/frontend/", repr(bad)
+    assert _safe_next("/frontend/?x=1#a") == "/frontend/?x=1#a"
+    assert _safe_next("/web/") == "/web/"

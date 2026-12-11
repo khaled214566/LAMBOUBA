@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, Dict, Iterable, Iterator, List, Optional
 
 from src.data.config import PROJECT_ROOT
 from src.models.report_knowledge import CLASS_KNOWLEDGE
@@ -299,8 +299,13 @@ class GovernanceStore:
             conn.execute("UPDATE incidents SET status = ? WHERE incident_id = ?", (status, inc["incident_id"]))
         return self.case(episode_id)
 
-    def submit_fix(self, episode_id: str, user: User, final_fix_text: str, content: Dict[str, Any]) -> Dict[str, Any]:
-        """Records Decision 2 (final) and issues work order v1 with ``content`` as its frozen snapshot."""
+    def submit_fix(self, episode_id: str, user: User, final_fix_text: str, content: Dict[str, Any],
+                   ai_fix_variants: Iterable[str] = ()) -> Dict[str, Any]:
+        """Records Decision 2 (final) and issues work order v1 with ``content`` as its frozen snapshot.
+
+        ``ai_fix_variants`` are the AI fix in every console language: submitting any of them unchanged is
+        recorded as 'kept', whichever language the console was in when the decision was made.
+        """
         text = (final_fix_text or "").strip()
         if not text:
             raise CaseError("Write the instruction for the technician.")
@@ -315,7 +320,8 @@ class GovernanceStore:
                 raise CaseConflict("Confirm or rectify the diagnosis before choosing the fix.")
             if dec["final_fix_text"] is not None:
                 raise CaseConflict("The fix was already submitted and cannot be changed.")
-            mode = "kept" if normalize_fix(text) == normalize_fix(dec["ai_fix_text"]) else "edited"
+            kept = {normalize_fix(t) for t in (dec["ai_fix_text"], *ai_fix_variants) if t}
+            mode = "kept" if normalize_fix(text) in kept else "edited"
             conn.execute("UPDATE engineer_decisions SET final_fix_text = ?, fix_mode = ?, fix_user_id = ?, "
                          "fix_submitted_at = ? WHERE decision_id = ?",
                          (text, mode, user.user_id, _iso(now), dec["decision_id"]))
