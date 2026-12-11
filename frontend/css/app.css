@@ -449,3 +449,7 @@ button, select, input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
     .skeleton, #view-xai.is-loading .rc-panel::after { animation: none; }
 }
+
+.decision-auto { display: flex; gap: 0.6rem; align-items: flex-start; margin: 0.8rem 0; padding: 0.7rem 0.9rem;
+    border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 6px; background: var(--raised); font-size: 13.5px; }
+.decision-auto svg { flex: none; width: 18px; height: 18px; color: var(--accent); margin-top: 1px; }

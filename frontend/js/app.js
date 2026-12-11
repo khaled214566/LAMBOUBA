@@ -411,7 +411,7 @@ async function loadCase() {
     if (!a) return;
     const lang = state.lang;
     try {
-        const q = new URLSearchParams({ meter: a.meter_id, time: a.report_time, lang });
+        const q = new URLSearchParams({ meter: a.meter_id, time: a.report_time, lang, alert_id: a.alert_id || "" });
         const view = await api(`/api/case?${q}`);
         if (state.alert?.alert_id !== a.alert_id || state.lang !== lang) return;
         state.caseView = view;
@@ -468,7 +468,7 @@ function renderDecision(force = false) {
         body.innerHTML = "";
         return;
     }
-    if (!v.report_opened_at) {
+    if (!v.report_opened_at && !v.auto) {
         body.innerHTML = `<p class="decision-lock"><i data-lucide="lock"></i><span>${esc(t(reportReady(a) ? "decLocked" : "decLockedNoReport"))}</span></p>`;
     } else if (!v.decision) {
         body.innerHTML = decisionForm(v);
@@ -482,10 +482,14 @@ function renderDecision(force = false) {
         const wo = v.work_order;
         const links = ["en", "fr"].map((l) =>
             `<a class="btn-outline" target="_blank" rel="noopener" href="/api/work_order?${new URLSearchParams({ episode: v.episode_id, lang: l })}"><i data-lucide="printer"></i> ${l.toUpperCase()}</a>`).join("");
-        body.innerHTML = aiLine(v) + decisionSummary(v) + `
+        const who = v.auto
+            ? `<p class="decision-auto"><i data-lucide="bot"></i><span><b>${esc(t("decAutoTitle"))}.</b> ${esc(t("decAutoNote"))}</span></p>`
+            : decisionSummary(v);
+        const by = v.auto ? [t("decAutoAt"), fmtWhen(v.fix.at)] : [t("fixBy"), `${v.fix.by} · ${fmtWhen(v.fix.at)}`];
+        body.innerHTML = aiLine(v) + who + `
             <h4 class="box-inner-title">${esc(t("fixFinal"))} <span class="fix-mode ${v.fix.mode === "edited" ? "edited" : ""}">· ${esc(t(v.fix.mode === "edited" ? "fixEditedShort" : "fixKept"))}</span></h4>
             <div class="fix-final">${esc(v.fix.text)}</div>
-            <dl class="decision-summary" style="margin-top:.6rem"><dt>${esc(t("fixBy"))}</dt><dd>${esc(v.fix.by)} · ${esc(fmtWhen(v.fix.at))}</dd>
+            <dl class="decision-summary" style="margin-top:.6rem"><dt>${esc(by[0])}</dt><dd>${esc(by[1])}</dd>
                 <dt>${esc(t("woTitle"))}</dt><dd class="num">${esc(wo?.number || "")} · v${esc(wo?.version || 1)}</dd></dl>
             <div class="wo-links"><span class="report-links-label">${esc(t("woOpen"))}</span>${links}</div>`;
     }

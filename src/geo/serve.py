@@ -335,6 +335,8 @@ SESSION_COOKIE = "em_session"
 LOGIN_PAGE = PROJECT_ROOT / "frontend" / "login.html"
 #: Reachable without a session: only the login page and the sign-in request it sends.
 PUBLIC_PATHS = {"/login", "/api/login"}
+#: At this AI confidence the work order is issued automatically, without an engineer decision.
+AUTO_CONFIDENCE = 1.0
 CASE_POST = {"/api/login", "/api/logout", "/api/case/decision", "/api/case/fix"}
 
 
@@ -712,6 +714,23 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:  # noqa: BLE001 - the report itself was served; never fail it over the audit row
             logger.exception("could not record that the engineer report was opened")
 
+    @staticmethod
+    def _is_auto(ctx: Dict[str, Any]) -> bool:
+        """A diagnosis at exactly 100 % AI confidence needs no engineer decision."""
+        conf = ctx.get("ai_confidence")
+        return conf is not None and float(conf) >= AUTO_CONFIDENCE
+
+    def _auto_issue(self, ctx: Dict[str, Any], lang: str, alert_id: Optional[str]) -> None:
+        from src.governance.work_order import ai_fix_text, build_content
+
+        case = self.governance.case(ctx["episode_id"]) or {}
+        if case.get("decision"):
+            return
+        content = build_content(meter_id=ctx["meter_id"], episode_id=ctx["episode_id"],
+                                incident_timestamp=ctx["incident_timestamp"], ai_label=ctx["ai_label"],
+                                ai_urgency=ctx["ai_urgency"], decision={"decision": "CONFIRM"})
+        self.governance.auto_issue(**ctx, alert_id=alert_id, fix_text=ai_fix_text(ctx["ai_label"], lang), content=content)
+
     def _case_view(self, ctx: Dict[str, Any], lang: str) -> Dict[str, Any]:
         from src.governance.work_order import ai_fix_text, label_name, label_options
 
@@ -724,6 +743,7 @@ class Handler(SimpleHTTPRequestHandler):
             "report_opened_at": case.get("report_opened_at"), "report_opened_by": case.get("report_opened_by_name"),
             "decision": None, "fix": None, "work_order": case.get("work_order"),
             "labels": label_options(lang), "reason_codes": list(DISMISS_REASONS), "fix_template": None,
+            "auto": self._is_auto(ctx),
         }
         if dec:
             corrected = dec.get("corrected_label")
@@ -774,7 +794,10 @@ class Handler(SimpleHTTPRequestHandler):
             return
         try:
             meter, time, lang = self._case_args(q)
-            self._json(self._case_view(self._case_context(meter, time), lang))
+            ctx = self._case_context(meter, time)
+            if self._is_auto(ctx):
+                self._auto_issue(ctx, lang, q.get("alert_id") or None)
+            self._json(self._case_view(ctx, lang))
         except (CaseError, ValueError) as exc:
             self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", str(exc))
         except KeyError as exc:
@@ -791,6 +814,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             meter, time, lang = self._case_args(body)
             ctx = self._case_context(meter, time)
+            if self._is_auto(ctx):
+                raise CaseConflict("This case was handled automatically: the AI confidence is 100 %.")
             if path == "/api/case/decision":
                 decision = str(body.get("decision") or "").upper()
                 corrected = body.get("corrected_label")

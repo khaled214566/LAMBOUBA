@@ -42,6 +42,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    is_system INTEGER NOT NULL DEFAULT 0,
     password_hash TEXT NOT NULL,
     salt TEXT NOT NULL,
     created_at TEXT NOT NULL
@@ -98,6 +99,11 @@ CREATE TABLE IF NOT EXISTS work_orders (
 """
 
 
+#: Account that automatic decisions are recorded under (no password can match it).
+SYSTEM_USERNAME = "ai-auto"
+AUTO_COMMENT = "Issued automatically: AI confidence 100 %."
+
+
 class CaseError(ValueError):
     """A decision the case cannot accept (HTTP 400)."""
 
@@ -143,8 +149,11 @@ class GovernanceStore:
         with self._conn() as conn:
             conn.executescript(SCHEMA)
             # Accounts are identified by username only; older databases also stored a display name.
-            if "display_name" in {r["name"] for r in conn.execute("PRAGMA table_info(users)")}:
+            user_cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)")}
+            if "display_name" in user_cols:
                 conn.execute("ALTER TABLE users DROP COLUMN display_name")
+            if "is_system" not in user_cols:
+                conn.execute("ALTER TABLE users ADD COLUMN is_system INTEGER NOT NULL DEFAULT 0")
 
     @contextmanager
     def _conn(self) -> Iterator[sqlite3.Connection]:
@@ -160,7 +169,7 @@ class GovernanceStore:
     # ── accounts and sessions ────────────────────────────────────────────────
     def user_count(self) -> int:
         with self._conn() as conn:
-            return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            return conn.execute("SELECT COUNT(*) FROM users WHERE is_system = 0").fetchone()[0]
 
     def create_user(self, username: str, password: str) -> User:
         username = username.strip()
@@ -178,7 +187,8 @@ class GovernanceStore:
 
     def authenticate(self, username: str, password: str) -> Optional[User]:
         with self._conn() as conn:
-            row = conn.execute("SELECT * FROM users WHERE username = ?", ((username or "").strip(),)).fetchone()
+            row = conn.execute("SELECT * FROM users WHERE username = ? AND is_system = 0",
+                               ((username or "").strip(),)).fetchone()
         if row is None:
             hash_password(password or "")  # same cost whether or not the user exists
             return None
@@ -224,7 +234,8 @@ class GovernanceStore:
             conn.execute("UPDATE incidents SET alert_id = COALESCE(alert_id, ?) WHERE episode_id = ?",
                          (alert_id, episode_id))
             conn.execute(
-                "UPDATE incidents SET report_opened_at = ?, report_opened_by = ?, status = 'REPORT_OPENED' "
+                "UPDATE incidents SET report_opened_at = ?, report_opened_by = ?, "
+                "status = CASE WHEN status = 'NEW' THEN 'REPORT_OPENED' ELSE status END "
                 "WHERE episode_id = ? AND report_opened_at IS NULL", (now, user.user_id, episode_id))
         return self.case(episode_id)
 
@@ -339,17 +350,61 @@ class GovernanceStore:
             conn.execute("UPDATE engineer_decisions SET final_fix_text = ?, fix_mode = ?, fix_user_id = ?, "
                          "fix_submitted_at = ? WHERE decision_id = ?",
                          (text, mode, user.user_id, _iso(now), dec["decision_id"]))
-            snapshot = dict(content, action=text, approved_by=user.username, issued_at=_iso(now), version=1)
+            snapshot = dict(content, action=text, approved_by=user.username)
+            self._issue_work_order(conn, inc["incident_id"], dec["decision_id"], user, snapshot, now)
+        return self.case(episode_id)
+
+    @staticmethod
+    def _issue_work_order(conn: sqlite3.Connection, incident_id: int, decision_id: int, user: User,
+                          snapshot: Dict[str, Any], now: datetime) -> None:
+        snapshot = dict(snapshot, issued_at=_iso(now), version=1)
+        cur = conn.execute(
+            "INSERT INTO work_orders (incident_id, decision_id, version, content_json, created_by, created_at) "
+            "VALUES (?, ?, 1, ?, ?, ?)", (incident_id, decision_id, "{}", user.user_id, _iso(now)))
+        number = f"WO-{now:%Y-%m-%d}-{cur.lastrowid:05d}"
+        snapshot["number"] = number
+        conn.execute("UPDATE work_orders SET number = ?, content_json = ? WHERE work_order_id = ?",
+                     (number, json.dumps(snapshot, ensure_ascii=False), cur.lastrowid))
+        conn.execute("UPDATE incidents SET status = 'WORK_ORDER_ISSUED' WHERE incident_id = ?", (incident_id,))
+
+    def system_user(self) -> User:
+        """The account automatic decisions are recorded under. It cannot sign in."""
+        with self._lock, self._conn() as conn:
+            row = conn.execute("SELECT user_id, username FROM users WHERE username = ?", (SYSTEM_USERNAME,)).fetchone()
+            if row is None:
+                cur = conn.execute(
+                    "INSERT INTO users (username, is_system, password_hash, salt, created_at) VALUES (?, 1, ?, ?, ?)",
+                    (SYSTEM_USERNAME, secrets.token_hex(32), secrets.token_hex(16), _iso(_now())))
+                return User(cur.lastrowid, SYSTEM_USERNAME)
+            return User(row["user_id"], row["username"])
+
+    def auto_issue(self, *, episode_id: str, meter_id: str, incident_timestamp: str, ai_label: str,
+                   ai_confidence: float, ai_urgency: Optional[str], alert_id: Optional[str], fix_text: str,
+                   content: Dict[str, Any]) -> Dict[str, Any]:
+        """Confirms a 100 %-confidence diagnosis and issues its work order with the AI fix, without an engineer.
+
+        Recorded under the system account; does nothing if the case already has a decision.
+        """
+        system = self.system_user()
+        now = _now()
+        with self._lock, self._conn() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO incidents (episode_id, alert_id, meter_id, incident_timestamp, ai_label, "
+                "ai_confidence, ai_urgency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (episode_id, alert_id, meter_id, incident_timestamp, ai_label, ai_confidence, ai_urgency, _iso(now)))
+            conn.execute("UPDATE incidents SET alert_id = COALESCE(alert_id, ?) WHERE episode_id = ?", (alert_id, episode_id))
+            inc = conn.execute("SELECT * FROM incidents WHERE episode_id = ?", (episode_id,)).fetchone()
+            if conn.execute("SELECT 1 FROM engineer_decisions WHERE incident_id = ?", (inc["incident_id"],)).fetchone():
+                return self.case(episode_id)
+            text = (fix_text or "").strip()
             cur = conn.execute(
-                "INSERT INTO work_orders (incident_id, decision_id, version, content_json, created_by, created_at) "
-                "VALUES (?, ?, 1, ?, ?, ?)",
-                (inc["incident_id"], dec["decision_id"], "{}", user.user_id, _iso(now)))
-            number = f"WO-{now:%Y-%m-%d}-{cur.lastrowid:05d}"
-            snapshot["number"] = number
-            conn.execute("UPDATE work_orders SET number = ?, content_json = ? WHERE work_order_id = ?",
-                         (number, json.dumps(snapshot, ensure_ascii=False), cur.lastrowid))
-            conn.execute("UPDATE incidents SET status = 'WORK_ORDER_ISSUED' WHERE incident_id = ?",
-                         (inc["incident_id"],))
+                "INSERT INTO engineer_decisions (incident_id, user_id, ai_label, decision, comment, decided_at, "
+                "ai_fix_text, final_fix_text, fix_mode, fix_user_id, fix_submitted_at) "
+                "VALUES (?, ?, ?, 'CONFIRM', ?, ?, ?, ?, 'kept', ?, ?)",
+                (inc["incident_id"], system.user_id, ai_label, AUTO_COMMENT, _iso(now), text, text,
+                 system.user_id, _iso(now)))
+            snapshot = dict(content, action=text, approved_by=system.username, automatic=True)
+            self._issue_work_order(conn, inc["incident_id"], cur.lastrowid, system, snapshot, now)
         return self.case(episode_id)
 
     def work_order(self, episode_id: str) -> Optional[Dict[str, Any]]:

@@ -129,6 +129,7 @@ def test_work_order_prints_the_engineer_text_verbatim_and_hides_ai_details():
 class StubReports:
     dataset = "v5"
     calls = 0
+    confidence = 0.98
 
     def available(self):
         return True
@@ -138,7 +139,7 @@ class StubReports:
             raise KeyError(f"Unknown meter {meter!r}")
         StubReports.calls += 1
         return {"episode_id": EPISODE, "meter_id": meter, "timestamp": "2026-11-22T00:16:00+00:00",
-                "section_1_verdict": {"final_label_25": "tamper_magnetic", "confidence": 0.98},
+                "section_1_verdict": {"final_label_25": "tamper_magnetic", "confidence": self.confidence},
                 "technician": {"severity": {"urgency": "within_72h"}}}
 
     def report(self, meter, time, lang, fmt, root_cause=None):
@@ -297,3 +298,44 @@ def test_reset_cases_forgets_decisions_and_restarts_work_order_numbers(gov):
     gov.decide(EPISODE, user, "CONFIRM", ai_fix_text=ai_fix_text("tamper_magnetic"))
     case = gov.submit_fix(EPISODE, user, "Reseal.", {"meter_id": METER})
     assert case["work_order"]["number"].endswith("-00001")
+
+
+def test_system_account_cannot_sign_in_and_does_not_count_as_an_engineer(gov):
+    system = gov.system_user()
+    assert gov.system_user() == system and gov.user_count() == 1
+    assert gov.authenticate(system.username, "") is None
+
+
+def test_auto_issue_confirms_and_issues_a_work_order_once(gov):
+    content = build_content(meter_id=METER, episode_id=EPISODE, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                            ai_urgency="within_72h", decision={"decision": "CONFIRM"})
+    args = dict(episode_id=EPISODE, meter_id=METER, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                ai_confidence=1.0, ai_urgency="within_72h", alert_id="ALR-1",
+                fix_text=ai_fix_text("tamper_magnetic"), content=content)
+    case = gov.auto_issue(**args)
+    assert case["status"] == "WORK_ORDER_ISSUED" and case["decision"]["decision"] == "CONFIRM"
+    assert case["decision"]["fix_mode"] == "kept" and case["decision"]["engineer_name"] == "ai-auto"
+    assert gov.work_order(EPISODE)["automatic"] is True
+    number = case["work_order"]["number"]
+    assert gov.auto_issue(**args)["work_order"]["number"] == number
+    user = gov.authenticate("eng", "correct-horse")
+    assert _open(gov, user)["status"] == "WORK_ORDER_ISSUED"  # opening the report later keeps the status
+    with pytest.raises(CaseConflict):
+        gov.decide(EPISODE, user, "DISMISS", ai_fix_text=None, comment="no")
+
+
+def test_full_confidence_case_is_issued_automatically_over_http(server, monkeypatch):
+    monkeypatch.setattr(StubReports, "confidence", 1.0)
+    c = client()
+    call(c, f"{server}/api/login", {"username": "eng", "password": "correct-horse"})
+    q = f"meter={METER}&time=2026-11-22T00:16:00Z&lang=fr&alert_id=ALR-9"
+    status, body, _ = call(c, f"{server}/api/case?{q}")
+    view = json.loads(body)
+    assert status == 200 and view["auto"] is True and view["status"] == "WORK_ORDER_ISSUED"
+    assert view["fix"]["mode"] == "kept" and view["work_order"]["number"].startswith("WO-")
+    status, _, _ = call(c, f"{server}/api/case/decision",
+                        {"meter": METER, "time": "2026-11-22T00:16:00Z", "decision": "DISMISS", "comment": "x"})
+    assert status == 409
+    status, page, _ = call(c, f"{server}/api/work_order?episode={EPISODE}&lang=fr")
+    assert status == 200 and "Émis automatiquement" in page and "ai-auto" not in page
+    assert json.loads(call(c, f"{server}/api/cases")[1])["cases"][0]["alert_id"] == "ALR-9"
