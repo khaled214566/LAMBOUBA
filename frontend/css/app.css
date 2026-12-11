@@ -336,9 +336,7 @@ button, select, input { font: inherit; color: inherit; }
 .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 340px)); gap: 1rem; margin-bottom: 1rem; }
 .settings-card { display: flex; flex-direction: column; gap: 0.45rem; }
 .setting-caption { font-size: 12px; color: var(--text-muted); margin-top: 0.4rem; }
-.grid-map-actions { display: flex; gap: 0.5rem; }
-.grid-map-frame-box { padding: 0; overflow: hidden; }
-.grid-map-iframe { display: block; width: 100%; height: calc(100vh - 170px); min-height: 520px; border: 0; background: var(--bg); }
+.nav-external .nav-external-icon { width: 14px; height: 14px; margin-inline-start: auto; opacity: 0.55; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 1100px) {

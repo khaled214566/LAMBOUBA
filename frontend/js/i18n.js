@@ -43,10 +43,6 @@ const i18nDictionary = {
         detectorSub: "XGBoost + EWMA hybrid, macro-F1 on the spatial test split",
         gridTitle: "Substations and feeder heads",
 
-        gridMapTitle: "Sfax network map",
-        gridMapSub: "200 meters, 2 substations, 12 feeders",
-        btnReloadMap: "Reload map",
-        btnOpenFullscreen: "Full screen",
 
         monitoringTitle: "Meter readings",
         btnNextMeter: "Next meter",
@@ -211,10 +207,6 @@ const i18nDictionary = {
         detectorSub: "Hybride XGBoost + EWMA, macro-F1 sur le jeu de test spatial",
         gridTitle: "Postes et têtes de départ",
 
-        gridMapTitle: "Carte du réseau de Sfax",
-        gridMapSub: "200 compteurs, 2 postes, 12 départs",
-        btnReloadMap: "Recharger la carte",
-        btnOpenFullscreen: "Plein écran",
 
         monitoringTitle: "Mesures compteur",
         btnNextMeter: "Compteur suivant",
