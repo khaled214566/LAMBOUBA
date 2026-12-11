@@ -1086,7 +1086,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const refreshCase = () => { if (document.visibilityState === "visible" && state.alert && !state.caseView?.report_opened_at) loadCase(); };
     window.addEventListener("focus", refreshCase);
     document.addEventListener("visibilitychange", refreshCase);
-    api("/api/me").then((me) => setText("topbarUsername", me.display_name)).catch(() => {});
+    api("/api/me").then((me) => setText("topbarUsername", me.username)).catch(() => {});
     $("btnGenerateAnomaly")?.addEventListener("click", jumpToAnomaly);
     $("simType")?.addEventListener("change", renderJumpTarget);
     $("anomalySuccessBanner")?.addEventListener("click", (e) => {

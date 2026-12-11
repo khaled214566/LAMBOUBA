@@ -30,7 +30,7 @@ def fast_hash(monkeypatch):
 @pytest.fixture
 def gov(tmp_path):
     g = GovernanceStore(tmp_path / "gov.db")
-    g.create_user("eng", "Test Engineer", "correct-horse")
+    g.create_user("eng", "correct-horse")
     return g
 
 
@@ -41,7 +41,7 @@ def _open(g, user, label="tamper_magnetic"):
 
 # ── store ────────────────────────────────────────────────────────────────────
 def test_passwords_are_hashed_and_checked(gov, tmp_path):
-    assert gov.authenticate("eng", "correct-horse").display_name == "Test Engineer"
+    assert gov.authenticate("eng", "correct-horse").username == "eng"
     assert gov.authenticate("eng", "wrong") is None
     assert gov.authenticate("nobody", "correct-horse") is None
     import sqlite3
@@ -63,7 +63,7 @@ def test_decision_needs_the_report_opened_first(gov):
     with pytest.raises(CaseConflict):
         gov.decide(EPISODE, user, "CONFIRM", ai_fix_text="1. x")
     case = _open(gov, user)
-    assert case["status"] == "REPORT_OPENED" and case["report_opened_by_name"] == "Test Engineer"
+    assert case["status"] == "REPORT_OPENED" and case["report_opened_by_name"] == "eng"
 
 
 def test_confirm_then_fix_issues_one_work_order_and_is_final(gov):
@@ -116,7 +116,7 @@ def test_work_order_prints_the_engineer_text_verbatim_and_hides_ai_details():
     decision = {"decision": "CONFIRM"}
     content = build_content(meter_id=METER, episode_id=EPISODE, incident_timestamp=TIME, ai_label="tamper_magnetic",
                             ai_urgency="within_72h", decision=decision)
-    content.update(action="Remove the magnet <now> & reseal.", approved_by="Test Engineer",
+    content.update(action="Remove the magnet <now> & reseal.", approved_by="eng",
                    issued_at="2026-12-11T10:12:00+00:00", version=1, number="WO-2026-12-11-00001")
     page = render_work_order_html(content, "en")
     assert "Remove the magnet &lt;now&gt; &amp; reseal." in page
@@ -200,7 +200,7 @@ def test_login_cookie_is_httponly_and_next_stays_on_site(server):
                                  {"username": "eng", "password": "correct-horse", "next": "//evil.example/"})
     assert status == 200 and json.loads(body)["next"] == "/frontend/"
     assert "HttpOnly" in headers["Set-Cookie"] and "SameSite=Lax" in headers["Set-Cookie"]
-    assert json.loads(call(c, f"{server}/api/me")[1])["display_name"] == "Test Engineer"
+    assert json.loads(call(c, f"{server}/api/me")[1]) == {"username": "eng"}
     call(c, f"{server}/api/logout", {})
     assert call(c, f"{server}/api/me")[0] == 401
 
@@ -216,7 +216,7 @@ def test_full_case_flow_over_http(server):
 
     assert call(c, f"{server}/api/report?{q}&alert_id=ALR-1")[1] == "<html><body>engineer report</body></html>"
     view = json.loads(call(c, f"{server}/api/case?{q}")[1])
-    assert view["status"] == "REPORT_OPENED" and view["report_opened_by"] == "Test Engineer"
+    assert view["status"] == "REPORT_OPENED" and view["report_opened_by"] == "eng"
 
     status, body, _ = call(c, f"{server}/api/case/decision",
                            {**args, "decision": "RECTIFY", "corrected_label": "tamper_terminal_cover", "comment": "c"})
@@ -269,3 +269,17 @@ def test_safe_next_refuses_other_hosts():
         assert _safe_next(bad) == "/frontend/", repr(bad)
     assert _safe_next("/frontend/?x=1#a") == "/frontend/?x=1#a"
     assert _safe_next("/web/") == "/web/"
+
+
+def test_older_database_loses_the_display_name_column(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    with sqlite3.connect(path) as conn:
+        conn.execute("CREATE TABLE users (user_id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE "
+                     "COLLATE NOCASE, display_name TEXT NOT NULL, password_hash TEXT NOT NULL, salt TEXT NOT NULL, "
+                     "created_at TEXT NOT NULL)")
+    g = GovernanceStore(path)
+    g.create_user("eng", "correct-horse")
+    with sqlite3.connect(path) as conn:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
+    assert "display_name" not in cols and g.authenticate("eng", "correct-horse").username == "eng"

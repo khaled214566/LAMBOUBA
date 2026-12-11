@@ -440,7 +440,7 @@ class Handler(SimpleHTTPRequestHandler):
         if user is None:
             self._send(HTTPStatus.UNAUTHORIZED, "text/plain; charset=utf-8", "Incorrect username or password.")
             return
-        data = json.dumps({"username": user.username, "display_name": user.display_name,
+        data = json.dumps({"username": user.username,
                            "next": _safe_next(str(body.get("next") or "/frontend/"))}).encode("utf-8")
         self.send_response(HTTPStatus.OK)
         self._set_session_cookie(g.create_session(user), SESSION_HOURS * 3600)
@@ -756,7 +756,7 @@ class Handler(SimpleHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Sign-in is not enabled.")
             return
         if path == "/api/me":
-            self._json({"username": user.username, "display_name": user.display_name})
+            self._json({"username": user.username})
             return
         if path == "/api/cases":
             self._json({"cases": g.statuses()})
