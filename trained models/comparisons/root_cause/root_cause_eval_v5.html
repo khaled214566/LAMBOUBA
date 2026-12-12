@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Root-cause evaluation (v5)</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1f2933}
+table{border-collapse:collapse;width:100%;margin:1rem 0}td,th{border-bottom:1px solid #d9e2ec;padding:.35rem .5rem;
+text-align:left}th{background:#f0f4f8}.k{font-size:1.6rem;font-weight:600}</style></head><body>
+<h1>Root-cause evaluation on v5: rule baseline</h1>
+<p>200 eval episodes. Group A: the classifier's family is right (200).
+Group B: the family is wrong (0).</p>
+<table><tr><th>Group A metric</th><th>Value</th></tr>
+<tr><td>Top-1 (true cause named)</td><td class="k">66.5 %</td></tr>
+<tr><td>Top-2 (cause or runner-up)</td><td>87.0 %</td></tr>
+<tr><td>Chance (one of k+1 candidates)</td><td>17.9 %</td></tr>
+<tr><td>Majority cause per family</td><td>29.5 %</td></tr>
+<tr><td>Traps (30)</td><td>63.3 %</td></tr>
+<tr><td>Non-traps (170)</td><td>67.1 %</td></tr>
+<tr><td>Said "family looks wrong" when it was right</td><td>0.5 %</td></tr></table>
+<h2>Per family</h2><table><tr><th>Family</th><th>n</th><th>Top-1</th><th>Top-2</th><th>Chance</th>
+<th>Majority cause</th></tr><tr><td>F1</td><td>52</td><td>61.5 %</td><td>92.3 %</td><td>16.7 %</td><td>end_of_life</td></tr><tr><td>F2</td><td>48</td><td>60.4 %</td><td>85.4 %</td><td>16.7 %</td><td>batch_calibration</td></tr><tr><td>F3</td><td>13</td><td>84.6 %</td><td>92.3 %</td><td>16.7 %</td><td>light_load_night</td></tr><tr><td>F4</td><td>15</td><td>100.0 %</td><td>100.0 %</td><td>16.7 %</td><td>cable_fault</td></tr><tr><td>F5</td><td>31</td><td>80.7 %</td><td>93.5 %</td><td>20.0 %</td><td>comms_module_fault</td></tr><tr><td>F6</td><td>41</td><td>51.2 %</td><td>70.7 %</td><td>20.0 %</td><td>device_sensor_glitch</td></tr></table>
+<h2>Group B: classifier family wrong</h2><table><tr><th>Metric</th><th>Value</th></tr>
+<tr><td>Episodes</td><td>0 (0 cross-family traps)</td></tr>
+<tr><td>Mismatch detected</td><td>—</td></tr>
+<tr><td>Suggested family correct (of detected)</td><td>—</td></tr></table>
+</body></html>
