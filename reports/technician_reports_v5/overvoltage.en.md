@@ -1,7 +1,7 @@
 # Technician Field Report: Overvoltage
 **Meter:** `MS212-TN-0044` | **Time:** `2026-11-26T05:45:00+00:00` | **Episode:** `EP-MS212-TN-0044-06694`
 
-> MS212-TN-0044: Overvoltage (Grid event), very likely (100 %). Visit: within 24 hours.
+> MS212-TN-0044: Overvoltage (Grid event). Visit: within 24 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 Supply voltage above 253 V: wrong transformer tap, light load at night, or a broken neutral. On this meter, metered power (15-min avg): 0.40 kW (expected 0.25 kW, implied by the neutral current); neutral vs. phase current: 1.6 A vs. 2.8 A (×0.59) (expected about equal (×0.8–1.25)). Damage to appliances; a broken neutral is a fire risk.
 
 ## Why the system thinks so
-**Decided by:** Verification tree · **Confidence:** Very likely (100 %)
+**Decided by:** Verification tree
 
 The AI model first answered Normal capacitive load (Q4) (91 %). The verification tree overruled it.
 

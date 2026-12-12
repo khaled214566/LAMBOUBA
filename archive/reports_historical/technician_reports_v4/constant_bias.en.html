@@ -38,7 +38,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <h1>Constant metering offset</h1>
 <span class="tier">Metering / data issue</span>
 <span class="meta"> · Meter <b>MS212-TN-0003</b> · Time 2026-11-13T20:04:00+00:00</span>
-<div class="summary">MS212-TN-0003: Constant metering offset (Metering / data issue), likely (82 %). Visit: within a week.</div>
+<div class="summary">MS212-TN-0003: Constant metering offset (Metering / data issue). Visit: within a week.</div>
 
 <h2>Priority</h2>
 <div class="chips"><div class="chip lv0"><span>Safety risk</span><b>None</b></div><div class="chip lv2"><span>Revenue impact</span><b>Medium</b></div><div class="chip lv2"><span>Customer impact</span><b>Medium</b></div><div class="chip lv1"><span>Visit</span><b>Within a week</b></div></div>
@@ -48,7 +48,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <p>The meter over- or under-reads by a fixed percentage (calibration or current-sensor error). On this meter, the key readings are within their normal ranges. <b>Billing is wrong by a fixed percentage: lost revenue if under-reading, customer over-billed if over-reading.</b></p>
 
 <h2>Why the system thinks so</h2>
-<p><b>Decided by:</b> Verification tree · <b>Confidence:</b> Likely (82 %)</p>
+<p><b>Decided by:</b> Verification tree</p>
 <p>The AI model first answered Energy register mismatch (100 %). The verification tree overruled it.</p>
 <p>The verification tree checked 5 readings, in this order:</p>
 <ol><li>AI said cover tamper: No.</li><li>Line/load reversal (15 min): No.</li><li>AI said metering error: Yes.</li><li>Neutral/phase ratio, 15-min average was 1.07 ×, at or below the limit of 1.41 ×.</li><li>AI confidence in exact class was 100 %, above the limit of 100 %.</li></ol>

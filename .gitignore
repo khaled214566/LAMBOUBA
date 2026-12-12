@@ -6,7 +6,7 @@
 data/raw/
 data/realistic/processed/
 # Intermediate Parquet feature caches & splits
-
+graphify-out
 
 # SQLite, databases, and dumps
 *.sqlite3

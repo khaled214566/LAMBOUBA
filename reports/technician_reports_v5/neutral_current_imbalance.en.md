@@ -1,7 +1,7 @@
 # Technician Field Report: Neutral current imbalance
 **Meter:** `MS212-TN-0053` | **Time:** `2026-11-19T03:54:00+00:00` | **Episode:** `EP-MS212-TN-0053-08512`
 
-> MS212-TN-0053: Neutral current imbalance (Equipment fault), likely (89 %). Visit: within 72 hours.
+> MS212-TN-0053: Neutral current imbalance (Equipment fault). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 Much more current on the neutral than on the phase: shared neutral, wiring fault or diversion. On this meter, metered power (15-min avg): 0.42 kW (expected 0.58 kW, implied by the neutral current); neutral vs. phase current: 2.7 A vs. 2.0 A (×1.36) (expected about equal (×0.8–1.25)). Overheating of the neutral conductor and wrong billing.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) + Verification tree · **Confidence:** Likely (89 %)
+**Decided by:** AI model (XGBoost) + Verification tree
 
 The AI model answered Neutral current imbalance (89 %) and the verification tree confirmed it.
 

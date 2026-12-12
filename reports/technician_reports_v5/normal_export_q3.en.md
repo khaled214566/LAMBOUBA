@@ -1,7 +1,7 @@
 # Technician Field Report: Normal solar export (Q3)
 **Meter:** `MS212-TN-0015` | **Time:** `2026-11-13T09:35:00+00:00` | **Episode:** `EP-MS212-TN-0015-01327`
 
-> MS212-TN-0015: Normal solar export (Q3) (Normal), uncertain, verify before acting (54 %). Visit: no visit needed.
+> MS212-TN-0015: Normal solar export (Q3) (Normal). Visit: no visit needed.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 A registered PV inverter is exporting with capacitive behaviour. However, within the last 15 minutes: meter self-diagnostic: 4 of 15 minutes not OK (expected all OK). None, if the customer has a PV contract.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) + Verification tree · **Confidence:** Uncertain, verify before acting (54 %)
+**Decided by:** AI model (XGBoost) + Verification tree
 
 The AI model answered Normal solar export (Q3) (54 %) and the verification tree confirmed it.
 

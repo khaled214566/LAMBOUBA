@@ -9,10 +9,9 @@
       "name": "Normal solar export (Q3)",
       "tier1": "NORMAL",
       "tier1_name": "Normal",
-      "confidence": 0.5445,
-      "confidence_words": "Uncertain, verify before acting"
+      "confidence": 0.5445
     },
-    "summary": "MS212-TN-0015: Normal solar export (Q3) (Normal), uncertain, verify before acting (54 %). Visit: no visit needed.",
+    "summary": "MS212-TN-0015: Normal solar export (Q3) (Normal). Visit: no visit needed.",
     "severity": {
       "safety": "none",
       "revenue": "none",
@@ -822,6 +821,6 @@
     "Confirm the declared PV contract; if none, check for line/load reversal."
   ],
   "engine_note": "MS212-TN-0015 @ 2026-11-13T09:35:00+00:00: normal_export_q3 (NORMAL) [confirm, conf=0.54] \u2014 SPLIT: voltage_V_now (213.2000) <= 248.4500",
-  "executive_note": "MS212-TN-0015: Normal solar export (Q3) (Normal), uncertain, verify before acting (54 %). Visit: no visit needed.",
+  "executive_note": "MS212-TN-0015: Normal solar export (Q3) (Normal). Visit: no visit needed.",
   "llm_polished": false
 }

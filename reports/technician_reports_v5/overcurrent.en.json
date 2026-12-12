@@ -9,10 +9,9 @@
       "name": "Overcurrent",
       "tier1": "EQUIPMENT_FAULT",
       "tier1_name": "Equipment fault",
-      "confidence": 0.6897,
-      "confidence_words": "Possible, verify on site"
+      "confidence": 0.6897
     },
-    "summary": "MS212-TN-0015: Overcurrent (Equipment fault), possible, verify on site (69 %). Visit: within 24 hours.",
+    "summary": "MS212-TN-0015: Overcurrent (Equipment fault). Visit: within 24 hours.",
     "severity": {
       "safety": "high",
       "revenue": "none",
@@ -781,6 +780,6 @@
     "Check the customer breaker rating matches the contract."
   ],
   "engine_note": "MS212-TN-0015 @ 2026-11-14T14:18:00+00:00: overcurrent (EQUIPMENT_FAULT) [abstain_keep_baseline, conf=0.69] \u2014 SPLIT: voltage_V_now (216.9000) <= 248.4500",
-  "executive_note": "MS212-TN-0015: Overcurrent (Equipment fault), possible, verify on site (69 %). Visit: within 24 hours.",
+  "executive_note": "MS212-TN-0015: Overcurrent (Equipment fault). Visit: within 24 hours.",
   "llm_polished": false
 }

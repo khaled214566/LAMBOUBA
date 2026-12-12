@@ -9,10 +9,9 @@
       "name": "Overvoltage",
       "tier1": "GENUINE_GRID_EVENT",
       "tier1_name": "Grid event",
-      "confidence": 0.9988,
-      "confidence_words": "Very likely"
+      "confidence": 0.9988
     },
-    "summary": "MS212-TN-0044: Overvoltage (Grid event), very likely (100 %). Visit: within 24 hours.",
+    "summary": "MS212-TN-0044: Overvoltage (Grid event). Visit: within 24 hours.",
     "severity": {
       "safety": "high",
       "revenue": "none",
@@ -769,6 +768,6 @@
     "Check transformer tap and regulator."
   ],
   "engine_note": "MS212-TN-0044 @ 2026-11-26T05:45:00+00:00: overvoltage (GENUINE_GRID_EVENT) [override, conf=1.00] \u2014 SPLIT: voltage_V_now (250.0000) > 248.4500",
-  "executive_note": "MS212-TN-0044: Overvoltage (Grid event), very likely (100 %). Visit: within 24 hours.",
+  "executive_note": "MS212-TN-0044: Overvoltage (Grid event). Visit: within 24 hours.",
   "llm_polished": false
 }

@@ -1,7 +1,7 @@
 # Technician Field Report: Main cover opened
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-13T05:17:00+00:00` | **Episode:** `EP-MS212-TN-0006-00034`
 
-> MS212-TN-0006: Main cover opened (Fraud / tampering), very likely (100 %). Visit: within 72 hours.
+> MS212-TN-0006: Main cover opened (Fraud / tampering). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The sealed main enclosure of the meter was opened, which is needed to modify its electronics. On this meter, meter tamper / event sensors: Main cover opened (expected none active); meter self-diagnostic: 2 of 15 minutes not OK (expected all OK). Suspected fraud preparation; the meter's accuracy can no longer be trusted.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) + Verification tree · **Confidence:** Very likely (100 %)
+**Decided by:** AI model (XGBoost) + Verification tree
 
 The AI model answered Main cover opened (100 %) and the verification tree confirmed it.
 

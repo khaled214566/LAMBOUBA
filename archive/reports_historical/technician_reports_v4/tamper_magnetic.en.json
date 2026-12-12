@@ -9,10 +9,9 @@
       "name": "Magnet tampering",
       "tier1": "FALSIFICATION_ATTACK",
       "tier1_name": "Fraud / tampering",
-      "confidence": 0.6608,
-      "confidence_words": "Possible, verify on site"
+      "confidence": 0.6608
     },
-    "summary": "MS212-TN-0003: Magnet tampering (Fraud / tampering), possible, verify on site (66 %). Visit: within 72 hours.",
+    "summary": "MS212-TN-0003: Magnet tampering (Fraud / tampering). Visit: within 72 hours.",
     "severity": {
       "safety": "low",
       "revenue": "high",
@@ -847,6 +846,6 @@
     "Photograph evidence, reseal, and open a fraud file if confirmed."
   ],
   "engine_note": "MS212-TN-0003 @ 2026-11-14T07:01:00+00:00: tamper_magnetic (FALSIFICATION_ATTACK) [abstain_keep_baseline, conf=0.66] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0003: Magnet tampering (Fraud / tampering), possible, verify on site (66 %). Visit: within 72 hours.",
+  "executive_note": "MS212-TN-0003: Magnet tampering (Fraud / tampering). Visit: within 72 hours.",
   "llm_polished": false
 }

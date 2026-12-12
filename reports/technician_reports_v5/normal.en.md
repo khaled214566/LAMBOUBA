@@ -1,7 +1,7 @@
 # Technician Field Report: Normal consumption
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-13T00:00:00+00:00` | **Episode:** `EP-MS212-TN-0006-00001`
 
-> MS212-TN-0006: Normal consumption (Normal), likely (80 %). Visit: no visit needed.
+> MS212-TN-0006: Normal consumption (Normal). Visit: no visit needed.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The meter and supply behave as expected. However, within the last 15 minutes: metered power (15-min avg): 0.00 kW (expected 2.03 kW, implied by the neutral current). None.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Likely (80 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Normal consumption (80 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

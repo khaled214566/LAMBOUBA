@@ -1,7 +1,7 @@
 # Technician Field Report: Overcurrent
 **Meter:** `MS212-TN-0015` | **Time:** `2026-11-14T14:18:00+00:00` | **Episode:** `EP-MS212-TN-0015-01433`
 
-> MS212-TN-0015: Overcurrent (Equipment fault), possible, verify on site (69 %). Visit: within 24 hours.
+> MS212-TN-0015: Overcurrent (Equipment fault). Visit: within 24 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 Current above the meter's 60 A rating: overload or short circuit downstream. On this meter, metered power (15-min avg): 3.24 kW (expected 9.11 kW, implied by the neutral current); neutral vs. phase current: 45.0 A vs. 16.0 A (×2.81) (expected about equal (×0.8–1.25)). Heating of the meter and cables, fire risk.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Possible, verify on site (69 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Overcurrent (69 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

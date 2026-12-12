@@ -1,7 +1,7 @@
 # Technician Field Report: Constant metering offset
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-16T02:18:00+00:00` | **Episode:** `EP-MS212-TN-0006-00532`
 
-> MS212-TN-0006: Constant metering offset (Metering / data issue), very likely (100 %). Visit: within a week.
+> MS212-TN-0006: Constant metering offset (Metering / data issue). Visit: within a week.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 The meter over- or under-reads by a fixed percentage (calibration or current-sensor error). On this meter, meter self-diagnostic: 1 of 15 minutes not OK (expected all OK). Billing is wrong by a fixed percentage: lost revenue if under-reading, customer over-billed if over-reading.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) + Verification tree · **Confidence:** Very likely (100 %)
+**Decided by:** AI model (XGBoost) + Verification tree
 
 The AI model answered Constant metering offset (100 %) and the verification tree confirmed it.
 

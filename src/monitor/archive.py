@@ -9,7 +9,7 @@ from pathlib import Path
 from statistics import median
 from typing import Any, Dict, Optional
 
-from src.monitor.replay import CACHE_DIR, SIGNAL_BY_TIER1, _r, alert_view, audit_csv, audit_row
+from src.monitor.replay import CACHE_DIR, SIGNAL_BY_TIER1, _pct, _r, alert_view, audit_csv, audit_row
 
 REPLAY_PATH = CACHE_DIR / "test_replay.sqlite3"
 BUILD_COMMAND = "python -m src.monitor.build_replay"
@@ -219,6 +219,6 @@ class ReplayArchive:
             "signal": signal, "start": alert["start"], "end": alert["end"], "report_time": alert["report_time"],
             "labels": labels, "anomaly_series": anomaly, "normal_series": normal,
             "verdict": label, "tier1": alert["tier1"],
-            "confidence": _r(alert["confidence"] * 100, 1) if alert["confidence"] is not None else None,
+            "confidence": _pct(alert["confidence"]) if alert["confidence"] is not None else None,
             "episode_index": index + 1, "episode_count": len(episodes), "rc_eligible": alert["rc_eligible"],
         }

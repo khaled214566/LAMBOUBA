@@ -1,7 +1,7 @@
 # Technician Field Report: Progressive metering drift
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-13T06:49:00+00:00` | **Episode:** `EP-MS212-TN-0006-00048`
 
-> MS212-TN-0006: Progressive metering drift (Metering / data issue), possible, verify on site (77 %). Visit: within a week.
+> MS212-TN-0006: Progressive metering drift (Metering / data issue). Visit: within a week.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The meter's error grows over time (ageing sensor or failing calibration). On this meter, meter self-diagnostic: 1 of 15 minutes not OK (expected all OK). Billing error that worsens until the meter is replaced.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Possible, verify on site (77 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Progressive metering drift (77 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

@@ -8,14 +8,18 @@ const GEO_BASE = "../data/geo/";
 
 export const SEVERITIES = ["healthy", "warning", "critical", "unknown"];
 
-//: Must stay in step with the --healthy/--warning/--critical/--unknown
-//: custom properties in css/app.css: the map and the chrome have to agree.
-export const SEVERITY_COLOR = {
-  healthy:  "#2fb888",
-  warning:  "#e5a136",
-  critical: "#e8544f",
-  unknown:  "#6f7d8c",
+//: Must stay in step with the --green/--orange/--red/--grey-status custom
+//: properties in css/app.css (the console's status colours), per theme: the
+//: map and the chrome have to agree. Updated in place by setSeverityTheme().
+const SEVERITY_THEMES = {
+  dark:  { healthy: "#74b27a", warning: "#d9a23a", critical: "#e0645a", unknown: "#8b929b" },
+  light: { healthy: "#3d8645", warning: "#a86f00", critical: "#c0392f", unknown: "#6b737c" },
 };
+export const SEVERITY_COLOR = { ...SEVERITY_THEMES.dark };
+
+export function setSeverityTheme(theme) {
+  Object.assign(SEVERITY_COLOR, SEVERITY_THEMES[theme] ?? SEVERITY_THEMES.dark);
+}
 
 const SEVERITY_RANK = { healthy: 0, unknown: 1, warning: 2, critical: 3 };
 

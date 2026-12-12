@@ -9,24 +9,39 @@
  * far cheaper than maintaining feature state for every row, and it keeps the
  * colour expression trivial. */
 
-import { SEVERITY_COLOR } from "../data/store.js";
+import { SEVERITY_COLOR, setSeverityTheme } from "../data/store.js";
+import { t } from "../ui/prefs.js";
 
+// `label` is a key into ui/prefs.js.
 export const LAYER_GROUPS = [
-  { id: "neighborhoods", label: "Quarter boundaries", layers: ["hood-fill", "hood-line"], on: true,
+  { id: "neighborhoods", label: "layerNeighborhoods", layers: ["hood-fill", "hood-line"], on: true,
     count: (s) => s.neighborhoods.features.length },
-  { id: "buildings",     label: "3D buildings",       layers: ["buildings-3d"],           on: true,
+  { id: "buildings",     label: "layerBuildings",      layers: ["buildings-3d"],           on: true,
     count: (s) => s.buildings.features.length },
-  { id: "roads",         label: "Streets",            layers: ["roads-line"],             on: false,
+  { id: "roads",         label: "layerRoads",         layers: ["roads-line"],             on: false,
     count: (s) => s.roads.features.length },
-  { id: "feeders",       label: "Feeder trunks",      layers: ["feeder-casing", "feeder-line"], on: true,
+  { id: "feeders",       label: "layerFeeders",       layers: ["feeder-casing", "feeder-line"], on: true,
     count: (s) => s.feeders.features.length },
-  { id: "meters",        label: "Smart meters",       layers: ["meters-halo", "meters-dot"], on: true,
+  { id: "meters",        label: "layerMeters",        layers: ["meters-halo", "meters-dot"], on: true,
     count: (s) => s.meters.features.length },
-  { id: "anomalies",     label: "Episode markers",    layers: ["anomaly-ring"],           on: true },
-  { id: "substation",    label: "Substation",         layers: ["substation-dot"],         on: true },
+  { id: "anomalies",     label: "layerAnomalies",    layers: ["anomaly-ring"],           on: true },
+  { id: "substation",    label: "layerSubstation",        layers: ["substation-dot"],         on: true },
 ];
 
-const NEUTRAL_BUILDING = "#223041";
+/** Non-status map colours, per console theme. */
+const MAP_THEMES = {
+  dark: {
+    building: "#2b3137", hover: "#3d444d", selected: "#52b8a6", hood: "#8b929b",
+    road: "#4a525b", casing: "#16191d", feeder: "#3fa08f", halo: "#969ca5",
+    unseen: "#e4e2dc", outline: "#e4e2dc", substation: "#e8c547", subStroke: "#16191d",
+  },
+  light: {
+    building: "#d3d8dd", hover: "#bfc6cc", selected: "#186357", hood: "#5b646e",
+    road: "#a9b0b7", casing: "#ffffff", feeder: "#1f7a6c", halo: "#5b646e",
+    unseen: "#1c2126", outline: "#1c2126", substation: "#c99a00", subStroke: "#1c2126",
+  },
+};
+let C = MAP_THEMES.dark;
 
 /** Colour expression shared by every status-bearing layer. */
 const severityColor = (fallback) => [
@@ -79,14 +94,52 @@ function buildingColor(muted) {
   const tinted = ["healthy", "warning", "critical", "unknown"].filter((s) => !muted.has(s));
   const match = ["match", ["get", "severity"]];
   for (const s of tinted) match.push(s, SEVERITY_COLOR[s]);
-  match.push(NEUTRAL_BUILDING);
+  match.push(C.building);
 
   return [
     "case",
-    ["boolean", ["feature-state", "selected"], false], "#9fd0f5",
-    ["boolean", ["feature-state", "hover"], false], "#3b4f66",
+    ["boolean", ["feature-state", "selected"], false], C.selected,
+    ["boolean", ["feature-state", "hover"], false], C.hover,
     match,
   ];
+}
+
+const selectedOr = (color) =>
+  ["case", ["boolean", ["feature-state", "selected"], false], C.selected, color];
+
+/** Every theme-dependent paint property, as [layer, property, value]. */
+function themedPaint(muted) {
+  return [
+    ["hood-fill", "fill-color", severityColor(C.hood)],
+    ["hood-line", "line-color", selectedOr(C.hood)],
+    ["roads-line", "line-color", C.road],
+    ["buildings-3d", "fill-extrusion-color", buildingColor(muted)],
+    ["feeder-casing", "line-color", C.casing],
+    ["feeder-line", "line-color", selectedOr(C.feeder)],
+    ["anomaly-ring", "circle-color", severityColor(C.halo)],
+    ["anomaly-ring", "circle-stroke-color", severityColor(C.halo)],
+    ["meters-halo", "circle-stroke-color", ["case", ["get", "unseen_in_training"], C.unseen, C.halo]],
+    ["meters-dot", "circle-color", severityColor(C.halo)],
+    ["meters-dot", "circle-stroke-color", C.outline],
+    ["substation-dot", "circle-color", C.substation],
+    ["substation-dot", "circle-stroke-color", C.subStroke],
+  ];
+}
+
+let mutedNow = new Set();
+
+/** Picks the palette for a theme; recolours the layers if they exist yet. */
+export function setMapTheme(map, theme) {
+  C = MAP_THEMES[theme] ?? MAP_THEMES.dark;
+  setSeverityTheme(theme);
+  if (!map) return;
+  for (const [layer, prop, value] of themedPaint(mutedNow)) {
+    if (map.getLayer(layer)) map.setPaintProperty(layer, prop, value);
+  }
+}
+
+export function layerLabel(group) {
+  return t(group.label);
 }
 
 export function addLayers(map, store) {
@@ -114,7 +167,7 @@ export function addLayers(map, store) {
     type: "fill",
     source: "hoods",
     paint: {
-      "fill-color": severityColor("#7f9bb3"),
+      "fill-color": severityColor(C.hood),
       "fill-opacity": [
         "case",
         ["boolean", ["feature-state", "selected"], false], 0.22,
@@ -128,11 +181,7 @@ export function addLayers(map, store) {
     type: "line",
     source: "hoods",
     paint: {
-      "line-color": [
-        "case",
-        ["boolean", ["feature-state", "selected"], false], "#9fd0f5",
-        "#7f9bb3",
-      ],
+      "line-color": selectedOr(C.hood),
       "line-width": [
         "case",
         ["boolean", ["feature-state", "selected"], false], 2.6,
@@ -150,7 +199,7 @@ export function addLayers(map, store) {
     source: "roads",
     layout: { "line-cap": "round", "line-join": "round", visibility: "none" },
     paint: {
-      "line-color": "#53657a",
+      "line-color": C.road,
       "line-width": [
         "interpolate", ["linear"], ["zoom"],
         13, ["match", ["get", "highway"], "primary", 1.6, "secondary", 1.2, 0.5],
@@ -182,7 +231,7 @@ export function addLayers(map, store) {
     type: "line",
     source: "feeders",
     layout: { "line-cap": "round", "line-join": "round" },
-    paint: { "line-color": "#0d1117", "line-width": 6, "line-opacity": 0.7 },
+    paint: { "line-color": C.casing, "line-width": 6, "line-opacity": 0.7 },
   });
   map.addLayer({
     id: "feeder-line",
@@ -190,11 +239,7 @@ export function addLayers(map, store) {
     source: "feeders",
     layout: { "line-cap": "round", "line-join": "round" },
     paint: {
-      "line-color": [
-        "case",
-        ["boolean", ["feature-state", "selected"], false], "#9fd0f5",
-        "#4a9eda",
-      ],
+      "line-color": selectedOr(C.feeder),
       "line-width": [
         "case",
         ["boolean", ["feature-state", "selected"], false], 3.4,
@@ -215,10 +260,10 @@ export function addLayers(map, store) {
              ["!=", ["get", "severity"], "healthy"]],
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 7, 17, 20],
-      "circle-color": severityColor("#6b7682"),
+      "circle-color": severityColor(C.halo),
       "circle-opacity": 0.18,
       "circle-stroke-width": 1.4,
-      "circle-stroke-color": severityColor("#6b7682"),
+      "circle-stroke-color": severityColor(C.halo),
       "circle-stroke-opacity": 0.85,
     },
   });
@@ -235,7 +280,7 @@ export function addLayers(map, store) {
       // trained on get a brighter, thicker ring instead; the inspector and
       // legend state it in words as well.
       "circle-stroke-width": ["case", ["get", "unseen_in_training"], 2.4, 1.2],
-      "circle-stroke-color": ["case", ["get", "unseen_in_training"], "#f0f6fb", "#93a6b8"],
+      "circle-stroke-color": ["case", ["get", "unseen_in_training"], C.unseen, C.halo],
     },
   });
   map.addLayer({
@@ -251,9 +296,9 @@ export function addLayers(map, store) {
         13, ["case", ["boolean", ["feature-state", "selected"], false], 5, 3],
         17, ["case", ["boolean", ["feature-state", "selected"], false], 10, 6.5],
       ],
-      "circle-color": severityColor("#6b7682"),
+      "circle-color": severityColor(C.halo),
       "circle-stroke-width": ["case", ["boolean", ["feature-state", "selected"], false], 2, 0],
-      "circle-stroke-color": "#eaf3fa",
+      "circle-stroke-color": C.outline,
     },
   });
 
@@ -264,9 +309,9 @@ export function addLayers(map, store) {
     source: "substation",
     paint: {
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 5, 17, 11],
-      "circle-color": "#e8c547",
+      "circle-color": C.substation,
       "circle-stroke-width": 1.6,
-      "circle-stroke-color": "#0d1117",
+      "circle-stroke-color": C.subStroke,
     },
   });
 }
@@ -294,6 +339,7 @@ export function setGroupVisible(map, groupId, visible) {
  * only one of the two that the map layers actually carry.
  */
 export function setSeverityFilter(map, muted) {
+  mutedNow = new Set(muted);
   const base = muted.size
     ? ["!", ["in", ["get", "severity"], ["literal", [...muted]]]]
     : null;

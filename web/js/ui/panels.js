@@ -12,14 +12,23 @@
  */
 
 import { SEVERITIES, TIER1_LABELS, prettyClass } from "../data/store.js";
-import { LAYER_GROUPS, setGroupVisible, setSeverityFilter } from "../map/layers.js";
+import { LAYER_GROUPS, layerLabel, setGroupVisible, setSeverityFilter } from "../map/layers.js";
 import { esc } from "../map/interactions.js";
+import { t, icons } from "./prefs.js";
+
+// A confidence (0–1) as a one-decimal percentage that reads 100 only when it is exactly 1.
+function pctNum(p) {
+  const n = Number(p);
+  const v = Math.round(n * 1000) / 10;
+  return (v >= 100 && n < 1 ? 99.9 : v).toFixed(1);
+}
 
 const $ = (id) => document.getElementById(id);
 
-const SEV_LABEL = {
-  healthy: "Nominal", warning: "Warning", critical: "Critical", unknown: "Degraded",
-};
+const SEV_KEY = { healthy: "nominalCap", warning: "warningCap", critical: "criticalCap", unknown: "degradedCap" };
+const SEV_LABEL = new Proxy({}, { get: (_, sev) => t(SEV_KEY[sev] ?? sev) });
+const tierLabel = (tier) => (tier in TIER1_LABELS ? t(`tier${tier}`) : tier);
+const feederName = (id) => String(id).replace("feeder_", `${t("feeder")} `);
 
 const TIER_SEV = {
   NORMAL: "healthy",
@@ -29,12 +38,10 @@ const TIER_SEV = {
   FALSIFICATION_ATTACK: "critical",
 };
 
-const PROVENANCE_WORDS = {
-  real: "Real OpenStreetMap geometry",
-  synthetic_from_topology:
-    "Position derived from the electrical topology — not a surveyed location",
-  derived_from_osm_place_points:
-    "Extent derived from OSM place points — not an administrative boundary",
+const PROVENANCE_KEY = {
+  real: "provWordReal",
+  synthetic_from_topology: "provWordTopology",
+  derived_from_osm_place_points: "provWordPlace",
 };
 
 /** True when the page is served by `python -m src.geo.serve` with a deployed
@@ -74,13 +81,13 @@ function reportLinks(ep) {
     `/api/report?meter=${encodeURIComponent(ep.meter_id)}&time=${encodeURIComponent(reportTime(ep))}&lang=${lang}${eligible ? "&root_cause=1" : ""}`;
   const rc = eligible
     ? `<div class="rc-box" data-meter="${esc(ep.meter_id)}" data-time="${esc(reportTime(ep))}">` +
-      `<button type="button" class="rc-btn">Generate root cause</button>` +
-      `<select class="rc-lang" aria-label="Root-cause language">` +
+      `<button type="button" class="rc-btn">${t("rcGenerate")}</button>` +
+      `<select class="rc-lang" aria-label="${t("rcLang")}">` +
       `<option value="en">EN</option><option value="fr">FR</option></select>` +
       `<div class="rc-result"></div></div>`
     : "";
   return (
-    `<div class="ep-report">Field report: ` +
+    `<div class="ep-report">${t("fieldReport")} ` +
     `<a data-lang="en" href="${q("en")}" target="_blank" rel="noopener">EN</a>` +
     `<a data-lang="fr" href="${q("fr")}" target="_blank" rel="noopener">FR</a></div>` +
     rc
@@ -88,28 +95,29 @@ function reportLinks(ep) {
 }
 
 const RC_SOURCE = {
-  llm: ["AI investigator", "rc-llm"],
-  rule: ["Rule baseline", "rc-rule"],
-  rule_fallback: ["Rule baseline — LLM unavailable", "rc-fallback"],
+  llm: ["rcLlm", "rc-llm"],
+  rule: ["rcRule", "rc-rule"],
+  rule_fallback: ["rcFallback", "rc-fallback"],
 };
 
 function rcHTML(v) {
-  const [srcText, srcCls] = RC_SOURCE[v.source] ?? [v.source, "rc-rule"];
+  const [srcKey, srcCls] = RC_SOURCE[v.source] ?? [v.source, "rc-rule"];
+  const srcText = t(srcKey);
   const who = [v.provider, v.model].filter(Boolean).join(" · ");
   const source = v.source === "llm" && who ? `${srcText} (${who})` : srcText;
-  const conf = v.confidence == null ? "—" : `${Math.round(Number(v.confidence) * 100)} %`;
+  const conf = v.confidence == null ? "—" : `${pctNum(v.confidence)} %`;
   const trail = (v.evidence ?? [])
     .map((e) => `<li><b>${esc(e.tool)}</b> — ${esc(e.fact)}</li>`).join("");
   return (
     `<div class="rc-cause"><b>${esc(v.cause_description ?? v.cause)}</b></div>` +
-    `<div class="ep-meta"><code>${esc(v.cause)}</code> · confidence ${conf} ` +
+    `<div class="ep-meta"><code>${esc(v.cause)}</code> · ${t("confidence")} ${conf} ` +
     `<span class="rc-src ${srcCls}">${esc(source)}</span></div>` +
     (v.suggested_family
-      ? `<div class="ep-meta">Class looks wrong — suggested family <b>${esc(v.suggested_family)}</b>` +
+      ? `<div class="ep-meta">${t("rcSuggested")} <b>${esc(v.suggested_family)}</b>` +
         (v.suggested_family_name ? ` (${esc(v.suggested_family_name)})` : "") + `</div>`
       : "") +
     (v.runner_up
-      ? `<div class="ep-meta">Runner-up: ${esc(v.runner_up_description ?? v.runner_up)}</div>` : "") +
+      ? `<div class="ep-meta">${t("rcRunnerUp")} ${esc(v.runner_up_description ?? v.runner_up)}</div>` : "") +
     (v.explanation ? `<div class="rc-expl">${esc(v.explanation)}</div>` : "") +
     (trail ? `<ol class="rc-trail">${trail}</ol>` : "")
   );
@@ -125,7 +133,7 @@ document.addEventListener("click", async (ev) => {
   const url = `/api/root_cause?meter=${encodeURIComponent(box.dataset.meter)}` +
     `&time=${encodeURIComponent(box.dataset.time)}&lang=${lang}`;
   btn.disabled = true;
-  out.innerHTML = `<span class="rc-spin" aria-hidden="true"></span> Investigating…`;
+  out.innerHTML = `<span class="rc-spin" aria-hidden="true"></span> ${t("rcInvestigating")}`;
   try {
     const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) {
@@ -136,7 +144,7 @@ document.addEventListener("click", async (ev) => {
     // the server translates it when the report language differs.
     out.innerHTML = rcHTML(await res.json());
   } catch (err) {
-    out.innerHTML = `<div class="rc-msg">Root-cause request failed: ${esc(String(err))}</div>`;
+    out.innerHTML = `<div class="rc-msg">${t("rcFailed")} ${esc(String(err))}</div>`;
   } finally {
     btn.disabled = false;
   }
@@ -201,16 +209,17 @@ export class Shell {
   #buildReplayBadge() {
     const s = this.store.status;
     const badge = $("replay-badge");
+    $("replay-mode").textContent = t("replay");
     if (this.store.followReplay) {
-      $("replay-detail").textContent = "PowerSense · v5 test data";
-      badge.title = "Follows the PowerSense replay. Map colors show confirmed alerts.";
+      $("replay-detail").textContent = t("followDetail");
+      badge.title = t("followTitle");
       return;
     }
     if (!s) {
       badge.classList.add("is-error");
-      $("replay-mode").textContent = "NO MODEL";
-      $("replay-detail").textContent = "geometry only";
-      badge.title = "No detector output was found; the map shows geometry only.";
+      $("replay-mode").textContent = t("noModel");
+      $("replay-detail").textContent = t("geometryOnly");
+      badge.title = t("noModelTitle");
       return;
     }
     const rule = s.confirmation_rule ?? {};
@@ -238,6 +247,18 @@ export class Shell {
     $("scope-value").textContent = text;
   }
 
+  /** Re-renders every generated string after a language change. */
+  relocalize() {
+    this.#buildLayerList();
+    this.#buildTierFilter();
+    for (const sev of this.mutedSeverities) {
+      const input = document.querySelector(`#tier-filter input[data-sev="${sev}"]`);
+      if (input) input.checked = false;
+    }
+    this.#buildReplayBadge();
+    this.refreshAll(false);
+  }
+
   // ── Layers ─────────────────────────────────────────────────────────────
   #buildLayerList() {
     const ul = $("layer-list");
@@ -245,8 +266,8 @@ export class Shell {
     for (const g of LAYER_GROUPS) {
       const li = document.createElement("li");
       li.innerHTML =
-        `<label><input type="checkbox" ${g.on ? "checked" : ""}><span class="tgl"></span>` +
-        `<span>${esc(g.label)}</span>` +
+        `<label><input type="checkbox" ${this.#layerOn(g) ? "checked" : ""}><span class="tgl"></span>` +
+        `<span>${esc(layerLabel(g))}</span>` +
         (g.count ? `<span class="lcount">${g.count(this.store)}</span>` : "") +
         `</label>`;
       ul.appendChild(li);
@@ -255,10 +276,16 @@ export class Shell {
     }
   }
 
+  #layerOn(g) {
+    const id = g.layers[0];
+    return this.map.getLayer(id) ? this.map.getLayoutProperty(id, "visibility") !== "none" : g.on;
+  }
+
   #buildTierFilter() {
     const ul = $("tier-filter");
     ul.innerHTML = "";
-    for (const [tier, label] of Object.entries(TIER1_LABELS)) {
+    for (const tier of Object.keys(TIER1_LABELS)) {
+      const label = tierLabel(tier);
       const sev = TIER_SEV[tier];
       const li = document.createElement("li");
       li.innerHTML =
@@ -273,7 +300,7 @@ export class Shell {
     }
     const note = document.createElement("li");
     note.className = "muted";
-    note.textContent = "Filters meters by the detector's Tier-1 output at the selected time.";
+    note.textContent = t("filterNote");
     ul.appendChild(note);
   }
 
@@ -350,7 +377,7 @@ export class Shell {
       const p = f.properties;
       const s = this.store.feederSummary(p.feeder_id, this.atMs);
       li.innerHTML =
-        `<span class="e-name">${esc(p.feeder_id.replace("feeder_", "Feeder "))}</span>` +
+        `<span class="e-name">${esc(feederName(p.feeder_id))}</span>` +
         `<span class="e-sub">${p.trunk_length_m} m · ${p.bearing_deg}&deg;</span>` +
         `<span class="e-right"><span class="e-count">${p.meter_count}</span>` +
         `${sevBar(s.counts, s.meterCount)}</span>`;
@@ -377,7 +404,7 @@ export class Shell {
 
     $("alarm-count").textContent = rows.length;
     if (!rows.length) {
-      ul.innerHTML = `<li class="empty-row">No active episodes at this time.</li>`;
+      ul.innerHTML = `<li class="empty-row">${t("noEpisodesNow")}</li>`;
       return;
     }
 
@@ -400,7 +427,7 @@ export class Shell {
     if (rows.length > 80) {
       const li = document.createElement("li");
       li.className = "empty-row";
-      li.textContent = `…and ${rows.length - 80} more.`;
+      li.textContent = t("andMore", rows.length - 80);
       ul.appendChild(li);
     }
   }
@@ -428,7 +455,7 @@ export class Shell {
       for (const h of hits) {
         const li = document.createElement("li");
         li.innerHTML =
-          `<span class="r-kind">${h.kind}</span>${esc(h.label)}` +
+          `<span class="r-kind">${esc(t(`kind${h.kind}`))}</span>${esc(h.label)}` +
           (h.sub ? `<small>${esc(h.sub)}</small>` : "");
         li.addEventListener("click", () => {
           const src = { quarter: "hoods", feeder: "feeders", meter: "meters" }[h.kind];
@@ -511,7 +538,7 @@ export class Shell {
       range.disabled = true;
       $("btn-play").disabled = true;
       $("tl-time").textContent = "--:--";
-      $("tl-date").textContent = "no timeline";
+      $("tl-date").textContent = t("noTimeline");
       return;
     }
 
@@ -581,13 +608,13 @@ export class Shell {
     if (this.store.followReplay) {
       const time = this.atMs === null ? null : new Date(this.atMs).toISOString();
       $("tl-time").textContent = time?.slice(11, 16) ?? "--:--";
-      $("tl-date").textContent = time ? `${time.slice(0, 10)} · UTC` : "Waiting for PowerSense…";
+      $("tl-date").textContent = time ? `${time.slice(0, 10)} · UTC` : t("waiting");
       return;
     }
     const date = this.store.operationalDate ?? "—";
     if (this.atMs === null) {
-      $("tl-time").textContent = "ALL DAY";
-      $("tl-date").textContent = `${date} · worst seen`;
+      $("tl-time").textContent = t("allDay");
+      $("tl-date").textContent = `${date} · ${t("worstSeen")}`;
     } else {
       const d = new Date(this.atMs);
       $("tl-time").textContent =
@@ -671,12 +698,10 @@ export class Shell {
     if (!sel) {
       el.innerHTML =
         `<div class="inspector-empty">` +
-        `<svg viewBox="0 0 48 48" class="ie-glyph" aria-hidden="true">` +
-        `<circle cx="24" cy="24" r="4"/><path d="M24 20V6M24 28l11 11M24 28L13 39"/>` +
-        `<circle cx="24" cy="6" r="2.6"/><circle cx="35" cy="39" r="2.6"/>` +
-        `<circle cx="13" cy="39" r="2.6"/></svg>` +
-        `<h2>Inspector</h2><p>Select a quarter, building, feeder or meter to inspect it.</p></div>`;
-      this.setScope(this.map.getZoom() < 5 ? "Global overview" : "Whole network");
+        `<i data-lucide="mouse-pointer-click" class="ie-glyph"></i>` +
+        `<h2>${t("inspector")}</h2><p>${t("inspectorHint")}</p></div>`;
+      icons(el);
+      this.setScope(t(this.map.getZoom() < 5 ? "globalOverview" : "wholeNetwork"));
       return;
     }
 
@@ -721,18 +746,19 @@ export class Shell {
   }
 
   #provNote(provenance) {
-    const words = PROVENANCE_WORDS[provenance] ?? `Provenance: ${provenance ?? "unknown"}`;
+    const words = PROVENANCE_KEY[provenance]
+      ? t(PROVENANCE_KEY[provenance]) : `${t("provenanceIs")} ${provenance ?? "—"}`;
     return `<p class="note">${esc(words)}.</p>`;
   }
 
   #windowLabel() {
-    if (this.store.followReplay) return "active now";
-    return this.atMs === null ? "whole day" : "active now";
+    if (this.store.followReplay) return t("activeNow");
+    return t(this.atMs === null ? "wholeDay" : "activeNow");
   }
 
   #meterHTML(meterId) {
     const f = this.store.meterById(meterId);
-    if (!f) return `<div class="inspector-empty"><p>Unknown meter.</p></div>`;
+    if (!f) return `<div class="inspector-empty"><p>${t("unknownMeter")}</p></div>`;
     const p = f.properties;
     const rec = this.store.meterStatus.get(meterId);
     const sev = this.store.meterSeverity(meterId, this.atMs);
@@ -740,55 +766,54 @@ export class Shell {
       .sort((a, b) => a.startMs - b.startMs);
     const live = this.store.followReplay;
 
-    this.setScope(`${p.quarter_name ?? "Unassigned"} › ${p.meter_id}`);
+    this.setScope(`${p.quarter_name ?? t("unassigned")} › ${p.meter_id}`);
 
     const head =
-      `<div class="insp-head"><span class="insp-kind">MS212 smart meter</span>` +
+      `<div class="insp-head"><span class="insp-kind">${t("kindMeter")}</span>` +
       `<h2 class="insp-title mono">${esc(p.meter_id)}</h2>` +
       `<p class="insp-subtitle">` +
       (p.quarter_id
         ? `<a data-goto-quarter="${esc(p.quarter_id)}">${esc(p.quarter_name)}</a>`
-        : "outside any named quarter") +
-      ` · ${esc(p.feeder_id.replace("feeder_", "Feeder "))} · phase ${esc(p.phase)}</p>` +
+        : t("outsideQuarter")) +
+      ` · ${esc(feederName(p.feeder_id))} · ${t("phase")} ${esc(p.phase)}</p>` +
       `<div class="insp-badges"><span class="badge ${sev}">${SEV_LABEL[sev]}</span>` +
       (rec?.unseen_in_training
-        ? `<span class="badge unknown">unseen in training</span>` : "") +
-      `<span class="badge derived">derived position</span></div></div>`;
+        ? `<span class="badge unknown">${t("unseenBadge")}</span>` : "") +
+      `<span class="badge derived">${t("derivedPosition")}</span></div></div>`;
 
     const telemetry = rec
-      ? `<section class="insp-section insp-detector"><h3>Detector output</h3>` +
+      ? `<section class="insp-section insp-detector"><h3>${t("detectorOutput")}</h3>` +
         `<div class="readout">` +
-        `<span class="readout-value">${rec.latest_confidence == null ? "—" : (rec.latest_confidence * 100).toFixed(1)}</span>` +
+        `<span class="readout-value">${rec.latest_confidence == null ? "—" : pctNum(rec.latest_confidence)}</span>` +
         (rec.latest_confidence == null ? "" : `<span class="readout-unit">%</span>`) +
-        `<span class="readout-label">model confidence<br>latest reading</span></div>` +
+        `<span class="readout-label">${t("modelConfidence")}<br>${t("latestReading")}</span></div>` +
         `<dl class="kv">` +
-        `<dt>Latest classification</dt><dd class="wrap">${esc(prettyClass(rec.latest_pred_label_25))}</dd>` +
-        `<dt>Tier-1 group</dt><dd class="wrap">${esc(TIER1_LABELS[rec.latest_pred_label_tier1] ?? rec.latest_pred_label_tier1)}</dd>` +
-        (live ? `<dt>Active alerts</dt><dd>${eps.length}</dd>` :
-          `<dt>Minutes flagged</dt><dd>${rec.anomaly_minutes} / ${rec.rows}</dd>` +
-          `<dt>Episodes today</dt><dd>${rec.episode_count}</dd>`) +
-        `<dt>Last reading</dt><dd>${esc(String(rec.latest_timestamp).slice(11, 16))} UTC</dd>` +
-        `</dl><p class="note">Confidence is the classifier's softmax output on this meter's ` +
-        `held-out telemetry. It is not a calibrated probability of fraud.</p></section>`
-      : `<section class="insp-section insp-detector"><h3>Detector output</h3>` +
-        `<p class="empty-hint">No detector output for this meter.</p></section>`;
+        `<dt>${t("latestClass")}</dt><dd class="wrap">${esc(prettyClass(rec.latest_pred_label_25))}</dd>` +
+        `<dt>${t("tier1Group")}</dt><dd class="wrap">${esc(tierLabel(rec.latest_pred_label_tier1))}</dd>` +
+        (live ? `<dt>${t("activeAlerts")}</dt><dd>${eps.length}</dd>` :
+          `<dt>${t("minutesFlagged")}</dt><dd>${rec.anomaly_minutes} / ${rec.rows}</dd>` +
+          `<dt>${t("episodesToday")}</dt><dd>${rec.episode_count}</dd>`) +
+        `<dt>${t("lastReading")}</dt><dd>${esc(String(rec.latest_timestamp).slice(11, 16))} UTC</dd>` +
+        `</dl><p class="note">${t("confidenceNote")}</p></section>`
+      : `<section class="insp-section insp-detector"><h3>${t("detectorOutput")}</h3>` +
+        `<p class="empty-hint">${t("noDetector")}</p></section>`;
 
     const episodes =
       `<section class="insp-section insp-episodes" data-episode-ids="${esc(live ? eps.map((ep) => ep.id).join(" ") : "")}">` +
-      `<h3>Episodes <small>${this.#windowLabel()}</small></h3>` +
+      `<h3>${t("episodes")} <small>${this.#windowLabel()}</small></h3>` +
       (eps.length
         ? `<div class="ep-list">${eps.map(epHTML).join("")}</div>`
-        : `<p class="empty-hint">No episodes in this window.</p>`) +
+        : `<p class="empty-hint">${t("noEpisodesWindow")}</p>`) +
       `</section>`;
 
     const asset =
-      `<section class="insp-section"><h3>Asset &amp; topology</h3><dl class="kv">` +
-      `<dt>Household type</dt><dd class="wrap">${esc(prettyClass(p.household_type))}</dd>` +
-      `<dt>Comms channel</dt><dd>${esc(p.comm_channel ?? "—")}</dd>` +
-      `<dt>Phase</dt><dd>${esc(p.phase)}</dd>` +
-      `<dt>Distance from transformer</dt><dd>${p.distance_from_transformer_m} m</dd>` +
-      `<dt>Placement</dt><dd class="wrap">${esc(prettyClass(p.placement))}</dd>` +
-      `<dt>Hosting building</dt><dd>${p.building_osm_id ? esc(p.building_osm_id) : "—"}</dd>` +
+      `<section class="insp-section"><h3>${t("assetTopology")}</h3><dl class="kv">` +
+      `<dt>${t("householdType")}</dt><dd class="wrap">${esc(prettyClass(p.household_type))}</dd>` +
+      `<dt>${t("commsChannel")}</dt><dd>${esc(p.comm_channel ?? "—")}</dd>` +
+      `<dt>${t("phaseCap")}</dt><dd>${esc(p.phase)}</dd>` +
+      `<dt>${t("distTransformer")}</dt><dd>${p.distance_from_transformer_m} m</dd>` +
+      `<dt>${t("placement")}</dt><dd class="wrap">${esc(prettyClass(p.placement))}</dd>` +
+      `<dt>${t("hostingBuilding")}</dt><dd>${p.building_osm_id ? esc(p.building_osm_id) : "—"}</dd>` +
       `</dl>${this.#provNote(p.geometry_provenance)}</section>`;
 
     return head + telemetry + episodes + asset;
@@ -796,48 +821,46 @@ export class Shell {
 
   #buildingHTML(osmId) {
     const f = this.store.buildingById(osmId);
-    if (!f) return `<div class="inspector-empty"><p>Unknown building.</p></div>`;
+    if (!f) return `<div class="inspector-empty"><p>${t("unknownBuilding")}</p></div>`;
     const p = f.properties;
     const meter = this.store.meterByBuilding.get(osmId);
     const realHeight = p.height_source === "osm_levels";
-    this.setScope(`Building ${p.osm_id}`);
+    this.setScope(`${t("building")} ${p.osm_id}`);
 
     const head =
-      `<div class="insp-head"><span class="insp-kind">Building</span>` +
-      `<h2 class="insp-title">${esc(p.name || prettyClass(p.building) || "Unnamed building")}</h2>` +
+      `<div class="insp-head"><span class="insp-kind">${t("building")}</span>` +
+      `<h2 class="insp-title">${esc(p.name || prettyClass(p.building) || t("unnamedBuilding"))}</h2>` +
       `<p class="insp-subtitle mono">${esc(p.osm_id)}</p>` +
-      `<div class="insp-badges"><span class="badge healthy">real geometry</span>` +
+      `<div class="insp-badges"><span class="badge healthy">${t("realGeometry")}</span>` +
       `<span class="badge ${realHeight ? "healthy" : "derived"}">` +
-      `height: ${realHeight ? "OSM tags" : "estimated"}</span></div></div>`;
+      `${t("heightIs")} ${t(realHeight ? "osmTags" : "estimated")}</span></div></div>`;
 
     const facts =
-      `<section class="insp-section"><h3>Footprint</h3>` +
+      `<section class="insp-section"><h3>${t("footprint")}</h3>` +
       `<div class="readout"><span class="readout-value">${Number(p.height_m).toFixed(1)}</span>` +
       `<span class="readout-unit">m</span>` +
-      `<span class="readout-label">height<br>${realHeight ? "from OSM" : "estimated"}</span></div>` +
+      `<span class="readout-label">${t("height")}<br>${t(realHeight ? "fromOsm" : "estimated")}</span></div>` +
       `<dl class="kv">` +
-      `<dt>Type</dt><dd class="wrap">${esc(prettyClass(p.building))}</dd>` +
-      `<dt>Footprint area</dt><dd>${p.footprint_m2} m&sup2;</dd>` +
-      `<dt>Height source</dt><dd class="wrap">${esc(prettyClass(p.height_source))}</dd>` +
+      `<dt>${t("type")}</dt><dd class="wrap">${esc(prettyClass(p.building))}</dd>` +
+      `<dt>${t("footprintArea")}</dt><dd>${p.footprint_m2} m&sup2;</dd>` +
+      `<dt>${t("heightSource")}</dt><dd class="wrap">${esc(prettyClass(p.height_source))}</dd>` +
       `</dl>` +
       (realHeight
-        ? `<p class="note">Height comes from this building's own OSM tags.</p>`
-        : `<p class="note">OSM carries no height for this building. The value shown is ` +
-          `estimated from its footprint area and type, and is illustrative only.</p>`) +
-      `<p class="note">Geometry &copy; OpenStreetMap contributors (ODbL).</p></section>`;
+        ? `<p class="note">${t("heightOsmNote")}</p>`
+        : `<p class="note">${t("heightEstNote")}</p>`) +
+      `<p class="note">${t("geometryCopyright")}</p></section>`;
 
     const energy = meter
-      ? `<section class="insp-section"><h3>Metered customer</h3>` +
+      ? `<section class="insp-section"><h3>${t("meteredCustomer")}</h3>` +
         `<div class="ep-list"><div class="ep ${this.store.meterSeverity(meter.properties.meter_id, this.atMs)}" ` +
         `data-goto-meter="${esc(meter.properties.meter_id)}">` +
         `<div class="ep-top"><span class="ep-cls">${esc(meter.properties.meter_id)}</span>` +
-        `<span class="ep-conf">phase ${esc(meter.properties.phase)}</span></div>` +
+        `<span class="ep-conf">${t("phase")} ${esc(meter.properties.phase)}</span></div>` +
         `<div class="ep-meta">${esc(meter.properties.feeder_id)} · ` +
-        `${meter.properties.distance_from_transformer_m} m from transformer</div></div></div>` +
-        `<p class="note">The meter was placed on this footprint by the topology projection; ` +
-        `it is not a surveyed service address.</p></section>`
-      : `<section class="insp-section"><h3>Metered customer</h3>` +
-        `<p class="empty-hint">No meter in this network is associated with this building.</p>` +
+        `${meter.properties.distance_from_transformer_m} m ${t("fromTransformer")}</div></div></div>` +
+        `<p class="note">${t("meterPlacedNote")}</p></section>`
+      : `<section class="insp-section"><h3>${t("meteredCustomer")}</h3>` +
+        `<p class="empty-hint">${t("noMeterBuilding")}</p>` +
         `</section>`;
 
     return head + energy + facts;
@@ -845,33 +868,33 @@ export class Shell {
 
   #quarterHTML(quarterId) {
     const f = this.store.quarterById(quarterId);
-    if (!f) return `<div class="inspector-empty"><p>Unknown quarter.</p></div>`;
+    if (!f) return `<div class="inspector-empty"><p>${t("unknownQuarter")}</p></div>`;
     const p = f.properties;
     const s = this.store.quarterSummary(quarterId, this.atMs);
     this.setScope(p.name);
 
     const head =
-      `<div class="insp-head"><span class="insp-kind">Neighborhood</span>` +
+      `<div class="insp-head"><span class="insp-kind">${t("quarter")}</span>` +
       `<h2 class="insp-title">${esc(p.name)}</h2>` +
       `<p class="insp-subtitle">${esc(p.place)}</p>` +
       `<div class="insp-badges"><span class="badge ${s.worst}">${SEV_LABEL[s.worst]}</span>` +
-      `<span class="badge healthy">name: real OSM</span>` +
-      `<span class="badge derived">boundary: derived</span></div></div>`;
+      `<span class="badge healthy">${t("nameRealOsm")}</span>` +
+      `<span class="badge derived">${t("boundaryDerived")}</span></div></div>`;
 
     const mix =
-      `<section class="insp-section"><h3>Status <small>${this.#windowLabel()}</small></h3>` +
+      `<section class="insp-section"><h3>${t("status")} <small>${this.#windowLabel()}</small></h3>` +
       `<div class="readout"><span class="readout-value">${s.episodes}</span>` +
-      `<span class="readout-unit">episodes</span>` +
-      `<span class="readout-label">across<br>${s.meterCount} meters</span></div>` +
+      `<span class="readout-unit">${t("episodesLower")}</span>` +
+      `<span class="readout-label">${t("across")}<br>${s.meterCount} ${t("meters")}</span></div>` +
       sevBarWide(s.counts, s.meterCount) +
       `</section>`;
 
     const facts =
-      `<section class="insp-section"><h3>Coverage</h3><dl class="kv">` +
-      `<dt>Meters</dt><dd>${p.meter_count}</dd>` +
-      `<dt>Buildings in extent</dt><dd>${p.building_count}</dd>` +
-      `<dt>Feeders</dt><dd class="wrap">${(p.feeders ?? []).length}</dd>` +
-      `<dt>OSM place node</dt><dd>${esc(p.osm_id)}</dd>` +
+      `<section class="insp-section"><h3>${t("coverage")}</h3><dl class="kv">` +
+      `<dt>${t("metersCap")}</dt><dd>${p.meter_count}</dd>` +
+      `<dt>${t("buildingsInExtent")}</dt><dd>${p.building_count}</dd>` +
+      `<dt>${t("feeders")}</dt><dd class="wrap">${(p.feeders ?? []).length}</dd>` +
+      `<dt>${t("osmPlaceNode")}</dt><dd>${esc(p.osm_id)}</dd>` +
       `</dl>${this.#provNote(p.geometry_provenance)}</section>`;
 
     const meters = this.#meterRows(s.meters, 40);
@@ -880,23 +903,23 @@ export class Shell {
 
   #feederHTML(feederId) {
     const f = this.store.feederById(feederId);
-    if (!f) return `<div class="inspector-empty"><p>Unknown feeder.</p></div>`;
+    if (!f) return `<div class="inspector-empty"><p>${t("unknownFeeder")}</p></div>`;
     const p = f.properties;
     const s = this.store.feederSummary(feederId, this.atMs);
-    this.setScope(p.feeder_id.replace("feeder_", "Feeder "));
+    this.setScope(feederName(p.feeder_id));
 
     const head =
-      `<div class="insp-head"><span class="insp-kind">LV feeder</span>` +
-      `<h2 class="insp-title">${esc(p.feeder_id.replace("feeder_", "Feeder "))}</h2>` +
-      `<p class="insp-subtitle mono">${p.trunk_length_m} m trunk · bearing ${p.bearing_deg}&deg;</p>` +
+      `<div class="insp-head"><span class="insp-kind">${t("lvFeeder")}</span>` +
+      `<h2 class="insp-title">${esc(feederName(p.feeder_id))}</h2>` +
+      `<p class="insp-subtitle mono">${p.trunk_length_m} m ${t("trunk")} · ${t("bearing")} ${p.bearing_deg}&deg;</p>` +
       `<div class="insp-badges"><span class="badge ${s.worst}">${SEV_LABEL[s.worst]}</span>` +
-      `<span class="badge derived">derived route</span></div></div>`;
+      `<span class="badge derived">${t("derivedRoute")}</span></div></div>`;
 
     const mix =
-      `<section class="insp-section"><h3>Status <small>${this.#windowLabel()}</small></h3>` +
+      `<section class="insp-section"><h3>${t("status")} <small>${this.#windowLabel()}</small></h3>` +
       `<div class="readout"><span class="readout-value">${s.counts.critical + s.counts.warning}</span>` +
-      `<span class="readout-unit">meters at risk</span>` +
-      `<span class="readout-label">of<br>${s.meterCount} on feeder</span></div>` +
+      `<span class="readout-unit">${t("metersAtRisk")}</span>` +
+      `<span class="readout-label">${t("of")}<br>${s.meterCount} ${t("onFeeder")}</span></div>` +
       sevBarWide(s.counts, s.meterCount) +
       `</section>`;
 
@@ -904,10 +927,8 @@ export class Shell {
       a.properties.distance_from_transformer_m - b.properties.distance_from_transformer_m);
 
     const note =
-      `<section class="insp-section"><h3>Route</h3>` +
-      `<p class="note">The trunk is a straight radial run from the substation anchor at the ` +
-      `feeder's bearing, densified every 40 m. It represents the electrical topology in the ` +
-      `dataset, not a surveyed cable route.</p></section>`;
+      `<section class="insp-section"><h3>${t("route")}</h3>` +
+      `<p class="note">${t("routeNote")}</p></section>`;
 
     return head + mix + this.#meterRows(sorted, 40, true) + note;
   }
@@ -919,7 +940,7 @@ export class Shell {
       const sev = this.store.meterSeverity(id, this.atMs);
       const right = showDistance
         ? `${m.properties.distance_from_transformer_m} m`
-        : `phase ${m.properties.phase}`;
+        : `${t("phase")} ${m.properties.phase}`;
       return `<div class="ep ${sev}" data-goto-meter="${esc(id)}">` +
              `<div class="ep-top"><span class="ep-cls mono">${esc(id)}</span>` +
              `<span class="ep-conf">${esc(right)}</span></div>` +
@@ -927,9 +948,9 @@ export class Shell {
     }).join("");
 
     const more = meters.length > limit
-      ? `<p class="empty-hint">…and ${meters.length - limit} more.</p>` : "";
+      ? `<p class="empty-hint">${t("andMore", meters.length - limit)}</p>` : "";
 
-    return `<section class="insp-section"><h3>Meters <small>${meters.length}</small></h3>` +
+    return `<section class="insp-section"><h3>${t("metersCap")} <small>${meters.length}</small></h3>` +
            `<div class="ep-list">${rows}</div>${more}</section>`;
   }
 }
@@ -954,7 +975,7 @@ function sevBarWide(counts, total) {
     .map((s) => `<dt>${SEV_LABEL[s]}</dt><dd>${counts[s]}</dd>`)
     .join("");
   return `<span class="sevbar" style="width:100%;height:6px;margin-bottom:10px">${bar}</span>` +
-         `<dl class="kv">${legend || "<dt>No meters</dt><dd>0</dd>"}</dl>`;
+         `<dl class="kv">${legend || `<dt>${t("noMeters")}</dt><dd>0</dd>`}</dl>`;
 }
 
 function epHTML(ep) {
@@ -963,17 +984,17 @@ function epHTML(ep) {
   return (
     `<div class="ep ${ep.severity}">` +
     `<div class="ep-top"><span class="ep-cls">${esc(prettyClass(ep.pred_label_25))}</span>` +
-    `<span class="ep-conf">${conf === null ? "—" : (conf * 100).toFixed(1) + "%"}</span></div>` +
+    `<span class="ep-conf">${conf === null ? "—" : pctNum(conf) + "%"}</span></div>` +
     (conf === null ? ""
       : `<div class="conf-bar"><i class="conf-fill" style="width:${(conf * 100).toFixed(1)}%"></i></div>`) +
-    `<div class="ep-meta">${esc(ep.start.slice(11, 16))}–${ep.active ? "now" : esc(ep.end.slice(11, 16))} · ` +
+    `<div class="ep-meta">${esc(ep.start.slice(11, 16))}–${ep.active ? t("now") : esc(ep.end.slice(11, 16))} · ` +
     (ep.active ? "" : `${ep.duration_min} min · `) +
-    `${esc(TIER1_LABELS[ep.pred_label_tier1] ?? ep.pred_label_tier1)}</div>` +
+    `${esc(tierLabel(ep.pred_label_tier1))}</div>` +
     (ep.true_label_25 == null ? "" :
-      `<div class="ep-meta">Labelled: ${esc(prettyClass(ep.true_label_25))}${agree ? "" : " <b>(disagrees)</b>"}</div>`) +
+      `<div class="ep-meta">${t("labelled")} ${esc(prettyClass(ep.true_label_25))}${agree ? "" : ` <b>(${t("disagrees")})</b>`}</div>`) +
     (ep.detected
-      ? `<div class="ep-meta">Confirmed after ${ep.detection_delay_min} min</div>`
-      : `<div class="ep-meta ep-missed">Not confirmed by the k-of-n rule</div>`) +
+      ? `<div class="ep-meta">${t("confirmedAfter", ep.detection_delay_min)}</div>`
+      : `<div class="ep-meta ep-missed">${t("notConfirmed")}</div>`) +
     reportLinks(ep) +
     `</div>`
   );

@@ -1,7 +1,7 @@
 # Technician Field Report: Terminal cover opened
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-14T12:19:00+00:00` | **Episode:** `EP-MS212-TN-0006-00240`
 
-> MS212-TN-0006: Terminal cover opened (Fraud / tampering), very likely (100 %). Visit: within 72 hours.
+> MS212-TN-0006: Terminal cover opened (Fraud / tampering). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The terminal cover was removed, giving access to the wiring for a bypass or tap. On this meter, meter tamper / event sensors: Terminal cover opened (expected none active); meter self-diagnostic: 2 of 15 minutes not OK (expected all OK). Possible bypass of the meter; unbilled energy if a bridge was installed.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) + Verification tree · **Confidence:** Very likely (100 %)
+**Decided by:** AI model (XGBoost) + Verification tree
 
 The AI model answered Terminal cover opened (100 %) and the verification tree confirmed it.
 

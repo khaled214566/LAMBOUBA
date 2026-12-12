@@ -15,6 +15,8 @@ const state = {
     mapReady: false,
     mapWin: null,
     reportSeq: null,
+    reportRows: [],       // every audit-log row of the last load
+    reportPage: 1,        // audit-log page shown, REPORTS_PER_PAGE rows each
     caseView: null,       // engineer decision state of the alert in the XAI view
     caseKey: "",          // what the decision panel currently shows (re-rendered only when it changes)
     caseStatuses: new Map(), // alert_id -> case status, for the alert badges
@@ -41,6 +43,15 @@ function t(key) {
 function setText(id, value) {
     const el = $(id);
     if (el && el.textContent !== String(value ?? "")) el.textContent = value;
+}
+
+// A confidence (0–1) as a one-decimal percentage. It reads 100 only when it is exactly 1,
+// because at 100 % the work order is issued without an engineer.
+function pctText(p) {
+    if (p === null || p === undefined || Number.isNaN(Number(p))) return "--";
+    const n = Number(p);
+    const v = Math.round(n * 1000) / 10;
+    return `${(v >= 100 && n < 1 ? 99.9 : v).toFixed(1)}%`;
 }
 
 function fmt(value, unit) {
@@ -266,6 +277,7 @@ async function loadXaiFromApi(alertId = state.alertId) {
                     <span>${esc(f.name)}</span>
                     <span class="font-bold">${f.direction === "against" ? "−" : ""}${esc(Math.abs(Number(f.impact_pct) || 0))}%</span>
                 </div>
+                <div class="shap-reading">${esc(t("reading"))}: ${esc(f.reading)}${f.note ? ` · ${esc(f.note)}` : ""}</div>
                 <div class="progress-bar-bg"><div class="progress-bar-fill ${f.direction === "against" ? "against" : ""}" style="width: ${Math.min(100, Math.abs(Number(f.impact_pct) || 0))}%;"></div></div>
             </div>`).join("");
         const done = state.rcResults.get(data.alert_id);
@@ -341,12 +353,12 @@ function rcSourceText(v) {
 }
 
 function renderRootCause(v) {
-    const conf = Math.round((Number(v.confidence) || 0) * 100);
+    const conf = pctText(Number(v.confidence) || 0);
     const evidence = (v.evidence || []).filter((e) => e.fact);
     $("rootCauseResult").innerHTML = `
         <div class="rc-verdict">
             <p class="rc-cause">${esc(v.cause_description || v.cause)}</p>
-            <p class="rc-meta"><span class="num">${conf}%</span> ${esc(t("rcConfidence"))}
+            <p class="rc-meta"><span class="num">${conf}</span> ${esc(t("rcConfidence"))}
                 <span class="rc-source ${v.source === "llm" ? "is-ai" : ""}">${esc(rcSourceText(v))}</span></p>
         </div>
         ${v.explanation ? `<p class="rc-explanation">${esc(v.explanation)}</p>` : ""}
@@ -440,7 +452,7 @@ function decisionSummary(v) {
 }
 
 function aiLine(v) {
-    const conf = v.ai.confidence == null ? "" : ` <span class="num">${Math.round(v.ai.confidence * 100)}%</span> ${esc(t("decConfidence"))}`;
+    const conf = v.ai.confidence == null ? "" : ` <span class="num">${pctText(v.ai.confidence)}</span> ${esc(t("decConfidence"))}`;
     return `<div class="decision-ai"><span class="k">${esc(t("decAiDiagnosis"))}</span>
         <b>${esc(v.ai.name)}</b> <code class="num">${esc(v.ai.label)}</code><span>${conf}</span></div>`;
 }
@@ -633,6 +645,115 @@ async function signOut() {
     try { await fetch("/api/logout", { method: "POST" }); } finally { window.location.href = "/login"; }
 }
 
+// ---------- accounts (administrators only) ----------
+async function loadAccounts() {
+    const tbody = document.querySelector("#accountsTable tbody");
+    try {
+        const data = await api("/api/users");
+        tbody.innerHTML = data.users.map((u) => `<tr>
+                <td><b>${esc(u.full_name || "—")}</b></td>
+                <td class="font-mono">${esc(u.username)}</td>
+                <td><span class="tag-pill ${u.role === "admin" ? "accent" : "muted"}">${esc(t(u.role === "admin" ? "roleAdmin" : "roleEngineer"))}</span></td>
+                <td>${esc(localTime(u.created_at))}</td>
+                <td>${esc(u.created_by || t("accSetup"))}</td>
+            </tr>`).join("");
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5" class="decision-error">${esc(err.message)}</td></tr>`;
+    }
+}
+
+async function createAccount(e) {
+    e.preventDefault();
+    const error = $("accError");
+    const ok = $("accOk");
+    const body = {
+        full_name: $("accFullName").value.trim(),
+        username: $("accUsername").value.trim(),
+        password: $("accPassword").value,
+        role: $("accRole").value,
+    };
+    ok.textContent = "";
+    error.textContent = !body.full_name ? t("accNeedName")
+        : !/^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$/.test(body.username) ? t("accNeedUser")
+        : body.password.length < 8 ? t("accNeedPass")
+        : body.password !== $("accPassword2").value ? t("accPassMismatch") : "";
+    if (error.textContent) return;
+    const btn = $("btnCreateAccount");
+    btn.disabled = true;
+    try {
+        const made = await api("/api/users", {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+        });
+        $("accountForm").reset();
+        ok.textContent = `${t("accCreated")}: ${made.full_name} (${made.username})`;
+        loadAccounts();
+    } catch (err) {
+        error.textContent = err.message;
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+// ---------- decision log ----------
+// Local time for reading; the CSV export keeps the exact UTC value.
+function localTime(iso) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? iso : d.toLocaleString(state.lang === "fr" ? "fr-FR" : "en-GB");
+}
+
+function decisionLogQuery() {
+    const q = new URLSearchParams();
+    const op = $("decLogOperator").value;
+    const action = $("decLogAction").value;
+    if (op) q.set("operator", op);
+    if (action) q.set("action", action);
+    return q;
+}
+
+function decisionLogDetails(e) {
+    const parts = [];
+    if (e.corrected_name) parts.push(`${t("decCorrected")}: ${e.corrected_name}`);
+    if (e.reason_code) parts.push(`${t("decReasonShort")}: ${t(`reason_${e.reason_code}`)}`);
+    if (e.comment) parts.push(`${t("decCommentShort")}: ${e.comment}`);
+    if (e.fix_mode) parts.push(`${t("fixFinal")} (${t(e.fix_mode === "edited" ? "fixEditedShort" : "fixKept")}): ${e.fix_text}`);
+    return parts.map((p) => `<div class="dec-log-detail">${esc(p)}</div>`).join("");
+}
+
+async function loadDecisionLog() {
+    const status = $("decLogStatus");
+    const tbody = document.querySelector("#decisionLogTable tbody");
+    const select = $("decLogOperator");
+    const q = decisionLogQuery();
+    q.set("lang", state.lang);
+    const key = q.toString();
+    state.decLogKey = key;
+    try {
+        const data = await api(`/api/decision_log?${key}`);
+        if (state.decLogKey !== key) return;
+        const chosen = select.value;
+        select.innerHTML = `<option value="">${esc(t("decLogAllOperators"))}</option>`
+            + data.operators.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
+        select.value = data.operators.includes(chosen) ? chosen : "";
+        status.textContent = data.events.length ? `${t("decLogCount")}: ${data.events.length}` : t("decLogEmpty");
+        tbody.innerHTML = data.events.map((e) => {
+            const conf = e.ai_confidence == null ? "" : ` · ${pctText(e.ai_confidence)}`;
+            return `<tr>
+                <td title="${esc(e.occurred_at)}">${esc(localTime(e.occurred_at))}</td>
+                <td><b>${esc(e.operator_name)}</b><div class="text-muted font-mono">${esc(e.username)}</div></td>
+                <td>${esc(t(`decLogAct${e.action}`))}</td>
+                <td class="font-mono">${esc(e.meter_id)}<div class="text-muted" title="${esc(e.episode_id)}">${esc(t("decLogIncident"))} ${esc(fmtWhen(e.incident_timestamp))}</div></td>
+                <td>${esc(e.ai_name || e.ai_label)}<span class="text-muted">${esc(conf)}</span></td>
+                <td>${esc(t(`d${e.decision}`))}</td>
+                <td class="dec-log-details">${decisionLogDetails(e)}</td>
+                <td class="font-mono">${esc(e.work_order_number || "—")}</td>
+            </tr>`;
+        }).join("");
+    } catch (err) {
+        if (state.decLogKey === key) status.textContent = err.message;
+    }
+}
+
 // ---------- reports ----------
 async function loadReportsFromApi() {
     const replay = state.replay;
@@ -650,7 +771,19 @@ async function loadReportsFromApi() {
     try {
         const data = await api(`/api/reports?seq=${seq}`);
         if (!currentRequest()) return;
-        tbody.innerHTML = data.reports.map((r) => `
+        state.reportRows = data.reports;
+        renderReportsPage();
+        download.disabled = false;
+    } catch (err) {
+        if (currentRequest()) status.textContent = err.message;
+    }
+}
+
+// The audit log shows REPORTS_PER_PAGE rows at a time; the CSV export and print keep every row.
+const REPORTS_PER_PAGE = 10;
+
+function reportRowHTML(r) {
+    return `
             <tr>
                 <td class="font-mono">${esc(r.event_id)}</td>
                 <td>${esc(r.timestamp)}</td>
@@ -662,11 +795,35 @@ async function loadReportsFromApi() {
                 <td><span class="${r.status === "RESOLVED" ? "scada-badge-resolved" : "scada-badge-warning"}">${esc(r.status)}</span></td>
                 <td class="report-cell">${["en", "fr"].map((lang) => `<a class="btn-link" target="_blank" rel="noopener"
                        href="${esc(reportUrl(r.meter_id, r.report_time, lang, r.rc_eligible))}">${lang.toUpperCase()}</a>`).join("")}</td>
-            </tr>`).join("");
-        download.disabled = false;
-    } catch (err) {
-        if (currentRequest()) status.textContent = err.message;
-    }
+            </tr>`;
+}
+
+function renderReportsPage(all = false) {
+    const rows = state.reportRows;
+    const pages = Math.max(1, Math.ceil(rows.length / REPORTS_PER_PAGE));
+    state.reportPage = Math.min(Math.max(1, state.reportPage), pages);
+    const start = (state.reportPage - 1) * REPORTS_PER_PAGE;
+    const shown = all ? rows : rows.slice(start, start + REPORTS_PER_PAGE);
+    document.querySelector("#scadaReportsTable tbody").innerHTML = shown.map(reportRowHTML).join("");
+
+    const pager = $("reportsPager");
+    pager.classList.toggle("hidden", pages < 2);
+    if (pages < 2) return;
+    // First, last and the pages around the current one; gaps become "…".
+    const wanted = [...new Set([1, state.reportPage - 1, state.reportPage, state.reportPage + 1, pages])]
+        .filter((n) => n >= 1 && n <= pages).sort((x, y) => x - y);
+    const nums = wanted.map((n, i) => (i && n - wanted[i - 1] > 1 ? `<span class="pager-gap">…</span>` : "") + `
+        <button type="button" class="pager-btn${n === state.reportPage ? " active" : ""}" data-page="${n}"
+                ${n === state.reportPage ? 'aria-current="page"' : ""}>${n}</button>`).join("");
+    pager.innerHTML = `
+        <span class="pager-info">${esc(t("pagerShowing").replace("{from}", start + 1)
+            .replace("{to}", Math.min(start + REPORTS_PER_PAGE, rows.length)).replace("{total}", rows.length))}</span>
+        <button type="button" class="pager-btn" data-page="${state.reportPage - 1}" ${state.reportPage === 1 ? "disabled" : ""}
+                aria-label="${esc(t("pagerPrev"))}"><i data-lucide="chevron-left"></i></button>
+        ${nums}
+        <button type="button" class="pager-btn" data-page="${state.reportPage + 1}" ${state.reportPage === pages ? "disabled" : ""}
+                aria-label="${esc(t("pagerNext"))}"><i data-lucide="chevron-right"></i></button>`;
+    window.lucide?.createIcons({ root: pager });
 }
 
 // ---------- live monitoring ----------
@@ -696,7 +853,7 @@ function renderTelemetry(switchMeter = false) {
 
     const p = d.prediction;
     const color = p.severity === "OK" ? "green" : severityStyle(p.severity).color;
-    const conf = p.confidence === null ? "--" : `${Math.round(p.confidence * 100)}%`;
+    const conf = p.confidence === null ? "--" : pctText(p.confidence);
     $("livePrediction").innerHTML = `<span class="tag-pill ${color}">${esc(p.severity)}</span>
         <span>${esc(t("detector"))}: <strong>${esc(p.label)}</strong> (${esc(p.tier1)}, ${esc(conf)})</span>`;
 
@@ -851,6 +1008,8 @@ function applyLanguage(lang) {
 
 function onLanguageChange(lang) {
     applyLanguage(lang);
+    if (isActive("decisions")) loadDecisionLog();
+    if (isActive("accounts")) loadAccounts();
     if (!state.replay) return;
     renderReplayStatus();
     if (isActive("dashboard")) renderDashboard();
@@ -866,6 +1025,8 @@ function switchView(viewName) {
     $(`view-${viewName}`)?.classList.add("active");
     document.querySelector(`.sidebar-nav [data-view="${viewName}"]`)?.classList.add("active");
 
+    if (viewName === "decisions") loadDecisionLog(); // independent of the replay
+    if (viewName === "accounts") loadAccounts();
     if (!state.replay) return;
     if (viewName === "monitoring") renderTelemetry();
     if (viewName === "dashboard") renderDashboard();
@@ -1114,7 +1275,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const refreshCase = () => { if (document.visibilityState === "visible" && state.alert && !state.caseView?.report_opened_at) loadCase(); };
     window.addEventListener("focus", refreshCase);
     document.addEventListener("visibilitychange", refreshCase);
-    api("/api/me").then((me) => setText("topbarUsername", me.username)).catch(() => {});
+    api("/api/me").then((me) => {
+        setText("topbarUsername", me.full_name || me.username);
+        $("topbarUsername").title = me.username;
+        // Only a hint: the server refuses account requests from anyone but an administrator.
+        $("navAccounts").classList.toggle("hidden", me.role !== "admin");
+    }).catch(() => {});
+    $("accountForm").addEventListener("submit", createAccount);
     $("btnGenerateAnomaly")?.addEventListener("click", jumpToAnomaly);
     $("simType")?.addEventListener("change", renderJumpTarget);
     $("anomalySuccessBanner")?.addEventListener("click", (e) => {
@@ -1126,6 +1293,21 @@ document.addEventListener("DOMContentLoaded", () => {
 
     $("btnDownloadPdf")?.addEventListener("click", () => window.print());
     $("btnRefreshReports").addEventListener("click", loadReportsFromApi);
+    $("reportsPager").addEventListener("click", (e) => {
+        const btn = e.target.closest(".pager-btn");
+        if (!btn || btn.disabled) return;
+        state.reportPage = Number(btn.dataset.page);
+        renderReportsPage();
+    });
+    // Printing the audit log prints every row, not only the page on screen.
+    window.addEventListener("beforeprint", () => { if (state.reportRows.length) renderReportsPage(true); });
+    window.addEventListener("afterprint", () => { if (state.reportRows.length) renderReportsPage(); });
+    $("btnRefreshDecisions").addEventListener("click", loadDecisionLog);
+    $("decLogOperator").addEventListener("change", loadDecisionLog);
+    $("decLogAction").addEventListener("change", loadDecisionLog);
+    $("btnDecisionsCsv").addEventListener("click", () => {
+        window.location.href = `${API_BASE}/api/decision_log/csv?${decisionLogQuery()}`;
+    });
     $("btnDownloadCsv")?.addEventListener("click", () => {
         if (state.reportSeq !== null) window.location.href = `${API_BASE}/api/reports/csv?seq=${state.reportSeq}`;
     });

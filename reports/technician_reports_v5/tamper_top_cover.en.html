@@ -38,7 +38,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <h1>Main cover opened</h1>
 <span class="tier">Fraud / tampering</span>
 <span class="meta"> · Meter <b>MS212-TN-0006</b> · Time 2026-11-13T05:17:00+00:00</span>
-<div class="summary">MS212-TN-0006: Main cover opened (Fraud / tampering), very likely (100 %). Visit: within 72 hours.</div>
+<div class="summary">MS212-TN-0006: Main cover opened (Fraud / tampering). Visit: within 72 hours.</div>
 
 <h2>Priority</h2>
 <div class="chips"><div class="chip lv2"><span>Safety risk</span><b>Medium</b></div><div class="chip lv2"><span>Revenue impact</span><b>Medium</b></div><div class="chip lv1"><span>Customer impact</span><b>Low</b></div><div class="chip lv2"><span>Visit</span><b>Within 72 hours</b></div></div>
@@ -48,7 +48,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <p>The sealed main enclosure of the meter was opened, which is needed to modify its electronics. On this meter, meter tamper / event sensors: Main cover opened (expected none active); meter self-diagnostic: 2 of 15 minutes not OK (expected all OK). <b>Suspected fraud preparation; the meter&#x27;s accuracy can no longer be trusted.</b></p>
 
 <h2>Why the system thinks so</h2>
-<p><b>Decided by:</b> AI model (XGBoost) + Verification tree · <b>Confidence:</b> Very likely (100 %)</p>
+<p><b>Decided by:</b> AI model (XGBoost) + Verification tree</p>
 <p>The AI model answered Main cover opened (100 %) and the verification tree confirmed it.</p>
 <p>The verification tree checked 5 readings, in this order:</p>
 <ol><li>Supply voltage now was 224.2 V, at or below the limit of 248.4 V.</li><li>AI said cover tamper: Yes.</li><li>Main cover opened (15 min): Yes.</li><li>AI confidence in category was 100 %, above the limit of 93 %.</li><li>Terminal cover opened (15 min): No.</li></ol>

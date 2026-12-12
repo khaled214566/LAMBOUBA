@@ -180,6 +180,22 @@ def test_xai_view_from_a_real_report_shape():
     x = xai_view(alert, report, lang="fr")
     assert x["title"].startswith("Overvoltage") and x["subtitle"] == "Voltage above 253 V."
     assert x["top_features"][0] == {"feature": "voltage_V", "name": "Tension d'alimentation", "impact_pct": 75.0,
-                                    "direction": "supports"}
+                                    "direction": "supports", "reading": x["top_features"][0]["reading"], "note": ""}
+    assert x["top_features"][0]["reading"].startswith("262")
     assert x["top_features"][1]["direction"] == "against"
     assert x["actions"] == ["Check the tap changer — tap 5"] and x["alert_id"] == "M1@x" and x["rc_eligible"]
+
+
+def test_xai_view_notes_a_flag_that_fired_earlier_in_the_episode():
+    from src.monitor.replay import xai_view
+
+    alert = {"id": "M1@x", "meter_id": "M1", "label": "tamper_magnetic", "confidence": 0.9,
+             "start": "2026-11-15T06:06:00+00:00", "report_time": "2026-11-15T06:08:00+00:00"}
+    report = {"section_2_why_classified": {"top_shap_features": [
+        {"feature": "magnetic_field_detected", "value": 0.0, "shap_contribution": -1.7}]}}
+    history = pd.DataFrame({
+        "event_timestamp": [f"2026-11-15T06:{m:02d}:00+00:00" for m in (5, 6, 7, 8, 9)],
+        "magnetic_field_detected": [1, 1, 1, 0, 1]})
+    f = xai_view(alert, report, history=history)["top_features"][0]
+    assert f["reading"] == "No"
+    assert f["note"] == "Fired earlier in this episode: 2 of 3 minutes, last at 06:07."

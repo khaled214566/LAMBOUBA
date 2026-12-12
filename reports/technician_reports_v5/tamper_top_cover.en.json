@@ -9,10 +9,9 @@
       "name": "Main cover opened",
       "tier1": "FALSIFICATION_ATTACK",
       "tier1_name": "Fraud / tampering",
-      "confidence": 0.9985,
-      "confidence_words": "Very likely"
+      "confidence": 0.9985
     },
-    "summary": "MS212-TN-0006: Main cover opened (Fraud / tampering), very likely (100 %). Visit: within 72 hours.",
+    "summary": "MS212-TN-0006: Main cover opened (Fraud / tampering). Visit: within 72 hours.",
     "severity": {
       "safety": "medium",
       "revenue": "medium",
@@ -821,6 +820,6 @@
     "If the seal is broken, replace the meter and send it to the lab."
   ],
   "engine_note": "MS212-TN-0006 @ 2026-11-13T05:17:00+00:00: tamper_top_cover (FALSIFICATION_ATTACK) [confirm, conf=1.00] \u2014 SPLIT: voltage_V_now (224.2000) <= 248.4500",
-  "executive_note": "MS212-TN-0006: Main cover opened (Fraud / tampering), very likely (100 %). Visit: within 72 hours.",
+  "executive_note": "MS212-TN-0006: Main cover opened (Fraud / tampering). Visit: within 72 hours.",
   "llm_polished": false
 }

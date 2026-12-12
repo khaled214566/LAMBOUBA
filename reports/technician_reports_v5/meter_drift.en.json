@@ -9,10 +9,9 @@
       "name": "Progressive metering drift",
       "tier1": "DATA_QUALITY_ISSUE",
       "tier1_name": "Metering / data issue",
-      "confidence": 0.7741,
-      "confidence_words": "Possible, verify on site"
+      "confidence": 0.7741
     },
-    "summary": "MS212-TN-0006: Progressive metering drift (Metering / data issue), possible, verify on site (77 %). Visit: within a week.",
+    "summary": "MS212-TN-0006: Progressive metering drift (Metering / data issue). Visit: within a week.",
     "severity": {
       "safety": "none",
       "revenue": "medium",
@@ -836,6 +835,6 @@
     "Replace and bench-test the meter if out of IEC class 1."
   ],
   "engine_note": "MS212-TN-0006 @ 2026-11-13T06:49:00+00:00: meter_drift (DATA_QUALITY_ISSUE) [abstain_keep_baseline, conf=0.77] \u2014 SPLIT: voltage_V_now (220.0000) <= 248.4500",
-  "executive_note": "MS212-TN-0006: Progressive metering drift (Metering / data issue), possible, verify on site (77 %). Visit: within a week.",
+  "executive_note": "MS212-TN-0006: Progressive metering drift (Metering / data issue). Visit: within a week.",
   "llm_polished": false
 }

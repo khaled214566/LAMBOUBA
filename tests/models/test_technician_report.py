@@ -19,7 +19,6 @@ from src.models.report_knowledge import (
     CLASS_KNOWLEDGE,
     FEATURE_GLOSSARY,
     LANGUAGES,
-    confidence_words,
     format_value,
 )
 from src.models.similar_cases import SimilarCaseIndex
@@ -111,9 +110,8 @@ def test_knowledge_covers_every_class_and_feature():
 def test_format_value_units_flags_and_percent():
     assert format_value("voltage_V", 228.04) == "228.0 V"
     assert format_value("flag_top_cover_any_15m", 1.0, "fr") == "Oui"
-    assert format_value("b_tier1_conf", 0.634) == "63 %"
-    assert confidence_words(0.97) == "Very likely"
-    assert confidence_words(0.3, "fr").startswith("Incertain")
+    assert format_value("b_tier1_conf", 0.634) == "63.4 %"
+    assert format_value("b_label25_conf", 0.9998) == "99.9 %"
 
 
 def test_merge_and_plain_conditions_are_readable():
@@ -129,7 +127,7 @@ def test_merge_and_plain_conditions_are_readable():
 def test_decision_explanation_names_who_decided():
     d = decision_explanation(_decision(), {"pred_label_25": "normal", "label_25_confidence": 0.63})
     assert d["decided_by"] == "Verification tree"
-    assert "first answered Normal consumption (63 %)" in d["headline"]
+    assert "first answered Normal consumption (63.0 %)" in d["headline"]
 
 
 def test_overcurrent_signature_contradicts_metering_verdict():
@@ -251,3 +249,11 @@ def test_report_root_cause_family_wrong_and_french():
     assert "Likely root cause" in md and "F4" in md
     fr = render_report_html(generate_technician_report(_detail(), lang="fr", root_cause=_VERDICT))
     assert "Cause racine probable" in fr
+
+def test_confidence_reads_100_only_when_exactly_one():
+    from src.models.report_knowledge import confidence_pct, confidence_text
+
+    assert confidence_text(0.9976) == "99.8 %"
+    assert confidence_pct(0.99996) == 99.9  # would round to 100.0, but the AI is not certain
+    assert confidence_text(1.0) == "100.0 %"
+    assert confidence_text(None) == "—"

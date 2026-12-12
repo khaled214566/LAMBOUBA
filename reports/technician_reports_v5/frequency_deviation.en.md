@@ -1,7 +1,7 @@
 # Technician Field Report: Frequency deviation
 **Meter:** `MS212-TN-0092` | **Time:** `2026-11-25T11:11:00+00:00` | **Episode:** `EP-MS212-TN-0092-17902`
 
-> MS212-TN-0092: Frequency deviation (Grid event), likely (89 %). Visit: within a week.
+> MS212-TN-0092: Frequency deviation (Grid event). Visit: within a week.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 Grid frequency away from 50 Hz, a system-wide generation/load imbalance or a local islanded source. On this meter, metered power (15-min avg): 2.88 kW (expected 1.68 kW, implied by the neutral current); grid frequency: 49.24 Hz (expected 49.5–50.5 Hz). Usually a network-level event; if only this meter, suspect a local generator.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Likely (89 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Frequency deviation (89 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

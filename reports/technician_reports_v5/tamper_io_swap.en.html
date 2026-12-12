@@ -38,7 +38,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <h1>Line/load reversal</h1>
 <span class="tier">Fraud / tampering</span>
 <span class="meta"> · Meter <b>MS212-TN-0037</b> · Time 2026-11-20T04:12:00+00:00</span>
-<div class="summary">MS212-TN-0037: Line/load reversal (Fraud / tampering), very likely (100 %). Visit: within 24 hours.</div>
+<div class="summary">MS212-TN-0037: Line/load reversal (Fraud / tampering). Visit: within 24 hours.</div>
 
 <h2>Priority</h2>
 <div class="chips"><div class="chip lv2"><span>Safety risk</span><b>Medium</b></div><div class="chip lv3"><span>Revenue impact</span><b>High</b></div><div class="chip lv1"><span>Customer impact</span><b>Low</b></div><div class="chip lv3"><span>Visit</span><b>Within 24 hours</b></div></div>
@@ -48,7 +48,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <p>Supply and load wires were swapped so consumption is counted as export. On this meter, meter tamper / event sensors: Line/load reversal sensor (expected none active); meter self-diagnostic: 6 of 15 minutes not OK (expected all OK). <b>Full consumption unbilled, possibly credited to the customer.</b></p>
 
 <h2>Why the system thinks so</h2>
-<p><b>Decided by:</b> Verification tree · <b>Confidence:</b> Very likely (100 %)</p>
+<p><b>Decided by:</b> Verification tree</p>
 <p>The AI model first answered Normal consumption (79 %). The verification tree overruled it.</p>
 <p>The verification tree checked 5 readings, in this order:</p>
 <ol><li>Supply voltage now was 229.5 V, at or below the limit of 248.4 V.</li><li>AI said cover tamper: No.</li><li>Line/load reversal (15 min): Yes.</li><li>AI confidence in category was 79 %, at or below the limit of 89 %.</li><li>Downward power-gap trend was 0.64, above the limit of 0.22.</li></ol>

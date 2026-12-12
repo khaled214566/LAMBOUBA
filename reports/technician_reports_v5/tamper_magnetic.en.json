@@ -9,8 +9,7 @@
       "name": "Magnet tampering",
       "tier1": "FALSIFICATION_ATTACK",
       "tier1_name": "Fraud / tampering",
-      "confidence": 0.9854,
-      "confidence_words": "Very likely"
+      "confidence": 0.9854
     },
     "summary": "MS212-TN-0063: Magnet tampering (Fraud / tampering). Visit: within 72 hours.",
     "severity": {

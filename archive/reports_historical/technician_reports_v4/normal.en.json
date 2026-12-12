@@ -9,10 +9,9 @@
       "name": "Normal consumption",
       "tier1": "NORMAL",
       "tier1_name": "Normal",
-      "confidence": 0.9999,
-      "confidence_words": "Very likely"
+      "confidence": 0.9999
     },
-    "summary": "MS212-TN-0003: Normal consumption (Normal), very likely (100 %). Visit: no visit needed.",
+    "summary": "MS212-TN-0003: Normal consumption (Normal). Visit: no visit needed.",
     "severity": {
       "safety": "none",
       "revenue": "none",
@@ -781,6 +780,6 @@
     "No field visit needed. The alert was cleared by verification."
   ],
   "engine_note": "MS212-TN-0003 @ 2026-11-13T00:27:00+00:00: normal (NORMAL) [confirm, conf=1.00] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0003: Normal consumption (Normal), very likely (100 %). Visit: no visit needed.",
+  "executive_note": "MS212-TN-0003: Normal consumption (Normal). Visit: no visit needed.",
   "llm_polished": false
 }

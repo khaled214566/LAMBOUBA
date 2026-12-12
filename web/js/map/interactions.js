@@ -7,6 +7,8 @@
  * should clear the selection. Without that, a click on a meter would both
  * select the meter and immediately deselect it. */
 
+import { t } from "../ui/prefs.js";
+
 const HOVER_LAYERS = [
   { layer: "meters-dot",   source: "meters",    key: "meter_id",   kind: "meter" },
   { layer: "buildings-3d", source: "buildings", key: "osm_id",     kind: "building" },
@@ -120,14 +122,14 @@ export class Selection {
              `${esc(props.quarter_name ?? "—")} · ${esc(props.feeder_id)} · ${esc(props.phase)}`;
     } else if (kind === "building") {
       const m = props.meter_id;
-      html = `<strong>${esc(props.building ?? "building")}</strong><br>` +
+      html = `<strong>${esc(props.building ?? t("building").toLowerCase())}</strong><br>` +
              `${Number(props.height_m).toFixed(1)} m` +
-             (m ? ` · meter ${esc(m)}` : " · no metered customer");
+             (m ? ` · ${t("meter").toLowerCase()} ${esc(m)}` : ` · ${t("noMeteredCustomer")}`);
     } else if (kind === "feeder") {
-      html = `<strong>${esc(props.feeder_id)}</strong><br>LV feeder trunk (derived route)`;
+      html = `<strong>${esc(props.feeder_id)}</strong><br>${t("feederTip")}`;
     } else {
       html = `<strong>${esc(props.name)}</strong><br>` +
-             `${props.meter_count ?? 0} meters · ${props.building_count ?? 0} buildings`;
+             `${props.meter_count ?? 0} ${t("meters")} · ${props.building_count ?? 0} ${t("buildingsLower")}`;
     }
     this.popup.setLngLat(lngLat).setHTML(html).addTo(this.map);
   }

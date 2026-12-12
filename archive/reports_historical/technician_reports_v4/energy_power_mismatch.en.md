@@ -1,7 +1,7 @@
 # Technician Field Report: Energy register mismatch
 **Meter:** `MS212-TN-0035` | **Time:** `2026-11-18T15:52:00+00:00` | **Episode:** `EP-MS212-TN-0035-05451`
 
-> MS212-TN-0035: Energy register mismatch (Metering / data issue), very likely (100 %). Visit: within 72 hours.
+> MS212-TN-0035: Energy register mismatch (Metering / data issue). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The energy register advances more slowly than the measured power implies. On this meter, metered power (15-min avg): 0.24 kW (expected 0.41 kW, implied by the neutral current); neutral vs. phase current: 2.2 A vs. 1.3 A (×1.71) (expected about equal (×0.8–1.25)). About half of the energy is not billed.
 
 ## Why the system thinks so
-**Decided by:** Verification tree · **Confidence:** Very likely (100 %)
+**Decided by:** Verification tree
 
 The AI model first answered Constant metering offset (47 %). The verification tree overruled it.
 
