@@ -35,7 +35,7 @@ from src.models.report_knowledge import (
     MS212_V_MAX,
     MS212_V_MIN,
     class_knowledge,
-    confidence_words,
+    confidence_text,
     feature_info,
     format_value,
     t,
@@ -353,7 +353,7 @@ def decision_explanation(decision: Any, baseline: Dict[str, Any], lang: str = "e
     ai_name = t("ai_model", lang)
     b_lbl = str(baseline.get("pred_label_25", ""))
     b_conf = _f(baseline.get("label_25_confidence"))
-    b_txt = f"{label_name(b_lbl, lang)} ({b_conf * 100:.0f} %)" if not math.isnan(b_conf) else label_name(b_lbl, lang)
+    b_txt = f"{label_name(b_lbl, lang)} ({confidence_text(b_conf)})" if not math.isnan(b_conf) else label_name(b_lbl, lang)
 
     if decision.architecture_name == "b_ewma_only":
         decided_by = ai_name
@@ -586,8 +586,8 @@ def data_checks(label: str, q: Dict[str, Any], decision: Any, baseline: Dict[str
 
     b_conf = _f(baseline.get("label_25_confidence"))
     if decision.decision_mode == "override" and not math.isnan(b_conf) and b_conf >= 0.95:
-        info(f"The AI model was {b_conf * 100:.0f} % sure of {label_name(str(baseline.get('pred_label_25')), lang)} before it was overruled.",
-             f"Le modèle IA était sûr à {b_conf * 100:.0f} % de {label_name(str(baseline.get('pred_label_25')), lang)} avant d'être corrigé.")
+        info(f"The AI model was {confidence_text(b_conf)} sure of {label_name(str(baseline.get('pred_label_25')), lang)} before it was overruled.",
+             f"Le modèle IA était sûr à {confidence_text(b_conf)} de {label_name(str(baseline.get('pred_label_25')), lang)} avant d'être corrigé.")
     return out
 
 
@@ -656,9 +656,9 @@ def narrative(label: str, readings: List[Dict[str, Any]], lang: str = "en") -> D
     }
 
 
-def summary_line(meter_id: str, label: str, tier1: str, confidence: float, urgency: str, lang: str = "en") -> str:
+def summary_line(meter_id: str, label: str, tier1: str, urgency: str, lang: str = "en") -> str:
     return _L(
         lang,
-        f"{meter_id}: {label_name(label, lang)} ({tier1_text(tier1, lang)}), {confidence_words(confidence, lang).lower()} ({confidence * 100:.0f} %). Visit: {urgency_text(urgency, lang).lower()}.",
-        f"{meter_id} : {label_name(label, lang)} ({tier1_text(tier1, lang)}), {confidence_words(confidence, lang).lower()} ({confidence * 100:.0f} %). Intervention : {urgency_text(urgency, lang).lower()}.",
+        f"{meter_id}: {label_name(label, lang)} ({tier1_text(tier1, lang)}). Visit: {urgency_text(urgency, lang).lower()}.",
+        f"{meter_id} : {label_name(label, lang)} ({tier1_text(tier1, lang)}). Intervention : {urgency_text(urgency, lang).lower()}.",
     )

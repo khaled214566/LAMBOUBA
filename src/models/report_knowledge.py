@@ -13,7 +13,6 @@ Contents
 * ``CLASS_KNOWLEDGE``   — for each of the 26 labels: plain name, cause, data
   signature, impact, severity matrix, field checklist with tools and safety.
 * ``UI_TEXT``           — section titles and fixed phrases in EN / FR.
-* ``CONFIDENCE_BANDS``  — calibrated probability → words.
 
 Languages: EN and FR.
 """
@@ -231,7 +230,7 @@ def format_value(name: str, value, lang: str = "en") -> str:
     if info.kind == "flag":
         return t("yes", lang) if v > 0 else t("no", lang)
     if info.unit == "%":
-        return f"{v * 100:.0f} %"
+        return confidence_text(v) if name.endswith("_conf") else f"{v * 100:.0f} %"
     s = f"{v:,.{info.decimals}f}"
     return f"{s} {info.unit}".strip()
 
@@ -785,14 +784,6 @@ TIER1_TEXT: Dict[str, Dict[str, str]] = {
     "DATA_QUALITY_ISSUE": {"en": "Metering / data issue", "fr": "Problème de comptage / données"},
 }
 
-#: Lower bound of each band on the calibrated probability (v4: T = 0.735).
-CONFIDENCE_BANDS: Tuple[Tuple[float, Dict[str, str]], ...] = (
-    (0.95, {"en": "Very likely", "fr": "Très probable"}),
-    (0.80, {"en": "Likely", "fr": "Probable"}),
-    (0.60, {"en": "Possible, verify on site", "fr": "Possible, à vérifier sur place"}),
-    (0.00, {"en": "Uncertain, verify before acting", "fr": "Incertain, vérifier avant d'agir"}),
-)
-
 
 def t(key: str, lang: str = "en") -> str:
     d = UI_TEXT.get(key, {})
@@ -811,10 +802,20 @@ def tier1_text(tier1: str, lang: str = "en") -> str:
     return TIER1_TEXT.get(tier1, {}).get(lang, tier1)
 
 
-def confidence_words(p: Optional[float], lang: str = "en") -> str:
-    if p is None:
+def confidence_pct(p: float) -> float:
+    """A confidence (0–1) as a percentage with one decimal.
+
+    Never 100.0 unless the confidence is exactly 1: at 100 % the work order is
+    issued without an engineer, so 0.9996 must read 99.9 %, not 100 %.
+    """
+    v = round(float(p) * 100, 1)
+    return 99.9 if v >= 100 and float(p) < 1 else v
+
+
+def confidence_text(p: Optional[float]) -> str:
+    """``confidence_pct`` as text, e.g. ``99.8 %``; a dash when unknown."""
+    if p is None or p != p:
         return "—"
-    for lo, words in CONFIDENCE_BANDS:
-        if p >= lo:
-            return words.get(lang, words["en"])
-    return CONFIDENCE_BANDS[-1][1].get(lang, "")
+    return f"{confidence_pct(p):.1f} %"
+
+

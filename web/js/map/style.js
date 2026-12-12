@@ -20,7 +20,31 @@ export const BASEMAP = {
 
 export const GLOBE_VIEW = { center: [10.76, 20], zoom: 1.35, pitch: 0, bearing: 0 };
 
-export function buildStyle() {
+/** Raster paint for the basemap, per console theme. */
+const BASEMAP_PAINT = {
+  dark: {
+    "raster-saturation": -0.9,
+    "raster-brightness-max": 0.42,
+    "raster-brightness-min": 0.03,
+    "raster-contrast": 0.12,
+    "raster-opacity": 0.85,
+  },
+  light: {
+    "raster-saturation": -0.92,
+    "raster-brightness-max": 1,
+    "raster-brightness-min": 0.42,
+    "raster-contrast": -0.08,
+    "raster-opacity": 0.9,
+  },
+};
+
+export function setBasemapTheme(map, theme) {
+  const paint = BASEMAP_PAINT[theme] ?? BASEMAP_PAINT.dark;
+  if (!map.getLayer("basemap")) return;
+  for (const [prop, value] of Object.entries(paint)) map.setPaintProperty("basemap", prop, value);
+}
+
+export function buildStyle(theme = "dark") {
   return {
     version: 8,
     projection: { type: "globe" },
@@ -44,26 +68,19 @@ export function buildStyle() {
         id: "basemap",
         type: "raster",
         source: BASEMAP.id,
-        paint: {
-          // Desaturate and darken the basemap so status colour carries the
-          // information rather than competing with cartography.
-          // Push the basemap down to a near-monochrome substrate: all the
-          // chroma on screen should belong to grid status, not cartography.
-          "raster-saturation": -0.88,
-          "raster-brightness-max": 0.46,
-          "raster-brightness-min": 0.02,
-          "raster-contrast": 0.14,
-          "raster-opacity": 0.82,
-        },
+        // Desaturate the basemap so status colour carries the information
+        // rather than competing with cartography: all the chroma on screen
+        // should belong to grid status. Dark or light to match the console.
+        paint: { ...BASEMAP_PAINT[theme] },
       },
     ],
   };
 }
 
-export function createMap(container) {
+export function createMap(container, theme) {
   return new maplibregl.Map({
     container,
-    style: buildStyle(),
+    style: buildStyle(theme),
     center: GLOBE_VIEW.center,
     zoom: GLOBE_VIEW.zoom,
     attributionControl: { compact: true },

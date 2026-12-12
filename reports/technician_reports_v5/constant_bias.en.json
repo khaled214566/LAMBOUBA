@@ -9,10 +9,9 @@
       "name": "Constant metering offset",
       "tier1": "DATA_QUALITY_ISSUE",
       "tier1_name": "Metering / data issue",
-      "confidence": 0.9995,
-      "confidence_words": "Very likely"
+      "confidence": 0.9995
     },
-    "summary": "MS212-TN-0006: Constant metering offset (Metering / data issue), very likely (100 %). Visit: within a week.",
+    "summary": "MS212-TN-0006: Constant metering offset (Metering / data issue). Visit: within a week.",
     "severity": {
       "safety": "none",
       "revenue": "medium",
@@ -833,6 +832,6 @@
     "If out of class, replace the meter and send it for bench calibration."
   ],
   "engine_note": "MS212-TN-0006 @ 2026-11-16T02:18:00+00:00: constant_bias (DATA_QUALITY_ISSUE) [confirm, conf=1.00] \u2014 SPLIT: voltage_V_now (215.7000) <= 248.4500",
-  "executive_note": "MS212-TN-0006: Constant metering offset (Metering / data issue), very likely (100 %). Visit: within a week.",
+  "executive_note": "MS212-TN-0006: Constant metering offset (Metering / data issue). Visit: within a week.",
   "llm_polished": false
 }

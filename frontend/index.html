@@ -77,6 +77,14 @@
                         <i data-lucide="file-text"></i>
                         <span data-i18n="navReports">Audit log</span>
                     </li>
+                    <li class="nav-item" data-view="decisions">
+                        <i data-lucide="user-check"></i>
+                        <span data-i18n="navDecisions">Decision log</span>
+                    </li>
+                    <li class="nav-item hidden" data-view="accounts" id="navAccounts">
+                        <i data-lucide="users"></i>
+                        <span data-i18n="navAccounts">Accounts</span>
+                    </li>
                     <li class="nav-item" data-view="settings">
                         <i data-lucide="settings"></i>
                         <span data-i18n="navSettings">Settings</span>
@@ -360,6 +368,90 @@
                             </thead>
                             <tbody></tbody>
                         </table>
+                    </div>
+                    <nav class="table-pager hidden" id="reportsPager" aria-label="Audit log pages"></nav>
+                </section>
+
+                <!-- Decision log: every engineer decision, who made it and when -->
+                <section id="view-decisions" class="view-panel">
+                    <div class="panel-header-row">
+                        <div>
+                            <h2 data-i18n="decLogTitle">Decision log</h2>
+                            <p class="panel-sub" data-i18n="decLogSub">Every engineer decision, with who made it and when. Entries cannot be changed or deleted.</p>
+                        </div>
+                        <div class="report-actions-strip">
+                            <select id="decLogOperator" class="dropdown-small" aria-label="Operator"></select>
+                            <select id="decLogAction" class="dropdown-small" aria-label="Action">
+                                <option value="" data-i18n="decLogAllActions">All actions</option>
+                                <option value="DECISION" data-i18n="decLogActDECISION">Diagnosis decision</option>
+                                <option value="FIX_SUBMITTED" data-i18n="decLogActFIX_SUBMITTED">Fix submitted, work order issued</option>
+                            </select>
+                            <button type="button" class="btn-outline" id="btnRefreshDecisions"><i data-lucide="refresh-cw"></i> <span data-i18n="btnRefreshReports">Refresh</span></button>
+                            <button type="button" class="btn-primary" id="btnDecisionsCsv"><i data-lucide="download"></i> <span data-i18n="btnDownloadCsv">Export CSV</span></button>
+                        </div>
+                    </div>
+                    <p class="panel-sub" id="decLogStatus"></p>
+                    <div class="scada-table-card">
+                        <table class="scada-table" id="decisionLogTable">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="thTimestamp">Time</th>
+                                    <th data-i18n="thOperator">Operator</th>
+                                    <th data-i18n="decLogThAction">Action</th>
+                                    <th data-i18n="thLocation">Meter</th>
+                                    <th data-i18n="decLogThAi">AI diagnosis</th>
+                                    <th data-i18n="decDecision">Decision</th>
+                                    <th data-i18n="decLogThDetails">Details</th>
+                                    <th data-i18n="decLogThWo">Work order</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Accounts (administrators only; the server refuses everyone else) -->
+                <section id="view-accounts" class="view-panel">
+                    <div class="panel-header-row">
+                        <div>
+                            <h2 data-i18n="accTitle">Accounts</h2>
+                            <p class="panel-sub" data-i18n="accSub">Give each person their own account: the decision log names whoever signed in.</p>
+                        </div>
+                    </div>
+                    <div class="accounts-layout">
+                        <form class="scada-table-card accounts-form" id="accountForm" novalidate>
+                            <h3 data-i18n="accNew">New account</h3>
+                            <div class="decision-field"><label for="accFullName" data-i18n="accFullName">Full name</label>
+                                <input id="accFullName" autocomplete="off" maxlength="200" required></div>
+                            <div class="decision-field"><label for="accUsername" data-i18n="accUsername">Username</label>
+                                <input id="accUsername" autocomplete="off" maxlength="40" required></div>
+                            <div class="decision-field"><label for="accPassword" data-i18n="accPassword">Password (8 characters or more)</label>
+                                <input id="accPassword" type="password" autocomplete="new-password" required></div>
+                            <div class="decision-field"><label for="accPassword2" data-i18n="accPassword2">Repeat the password</label>
+                                <input id="accPassword2" type="password" autocomplete="new-password" required></div>
+                            <div class="decision-field"><label for="accRole" data-i18n="accRole">Role</label>
+                                <select id="accRole">
+                                    <option value="engineer" data-i18n="roleEngineer">Engineer</option>
+                                    <option value="admin" data-i18n="roleAdmin">Administrator</option>
+                                </select></div>
+                            <div class="decision-actions"><p class="decision-error" id="accError" role="alert"></p>
+                                <button type="submit" class="btn-primary" id="btnCreateAccount" data-i18n="accCreate">Create account</button></div>
+                            <p class="accounts-ok" id="accOk" role="status"></p>
+                        </form>
+                        <div class="scada-table-card">
+                            <table class="scada-table" id="accountsTable">
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="accFullName">Full name</th>
+                                        <th data-i18n="accUsername">Username</th>
+                                        <th data-i18n="accRole">Role</th>
+                                        <th data-i18n="accCreatedAt">Created</th>
+                                        <th data-i18n="accCreatedBy">Created by</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
                     </div>
                 </section>
 

@@ -1,7 +1,7 @@
 # Technician Field Report: Normal consumption
 **Meter:** `MS212-TN-0003` | **Time:** `2026-11-13T00:27:00+00:00` | **Episode:** `EP-MS212-TN-0003-00001`
 
-> MS212-TN-0003: Normal consumption (Normal), very likely (100 %). Visit: no visit needed.
+> MS212-TN-0003: Normal consumption (Normal). Visit: no visit needed.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The meter and supply behave as expected. On this meter, the key readings are within their normal ranges. None.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) + Verification tree · **Confidence:** Very likely (100 %)
+**Decided by:** AI model (XGBoost) + Verification tree
 
 The AI model answered Normal consumption (100 %) and the verification tree confirmed it.
 

@@ -36,6 +36,10 @@ TEXT: Dict[str, Dict[str, str]] = {
     "urgency": {"en": "Urgency", "fr": "Urgence"},
     "problem": {"en": "Problem / reason", "fr": "Problème / motif"},
     "action": {"en": "Required field action (engineer instruction)", "fr": "Intervention requise (consigne de l'ingénieur)"},
+    "action_auto": {"en": "Required field action (AI instruction, issued automatically)",
+                    "fr": "Intervention requise (consigne de l'IA, émise automatiquement)"},
+    "auto_by": {"en": "Issued automatically: AI confidence 100 %, no engineer review",
+                "fr": "Émis automatiquement : confiance de l'IA 100 %, sans revue par un ingénieur"},
     "author": {"en": "Author", "fr": "Auteur"},
     "author_role": {"en": "Engineer (console verified)", "fr": "Ingénieur (vérifié dans la console)"},
     "tools": {"en": "Required tools & equipment", "fr": "Outillage et matériel requis"},
@@ -225,9 +229,9 @@ def render_work_order_html(content: Dict[str, Any], lang: str = "en") -> str:
     </div>
   </section>
   <section class="action">
-    <h2>{T('action')}</h2>
+    <h2>{T('action_auto' if content.get('automatic') else 'action')}</h2>
     <div class="text" dir="auto">{e(action_text(content, lang))}</div>
-    <div class="by">{T('author')}: {e(content['approved_by'])}, {T('author_role')}</div>
+    <div class="by">{T('auto_by') if content.get('automatic') else f"{T('author')}: {e(content['approved_by'])}, {T('author_role')}"}</div>
   </section>
   <section class="box">
     <div class="cols">

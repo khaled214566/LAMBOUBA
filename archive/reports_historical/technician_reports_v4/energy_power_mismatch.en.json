@@ -9,10 +9,9 @@
       "name": "Energy register mismatch",
       "tier1": "DATA_QUALITY_ISSUE",
       "tier1_name": "Metering / data issue",
-      "confidence": 0.9977,
-      "confidence_words": "Very likely"
+      "confidence": 0.9977
     },
-    "summary": "MS212-TN-0035: Energy register mismatch (Metering / data issue), very likely (100 %). Visit: within 72 hours.",
+    "summary": "MS212-TN-0035: Energy register mismatch (Metering / data issue). Visit: within 72 hours.",
     "severity": {
       "safety": "none",
       "revenue": "high",
@@ -810,6 +809,6 @@
     "Check meter clock synchronisation and register rollover."
   ],
   "engine_note": "MS212-TN-0035 @ 2026-11-18T15:52:00+00:00: energy_power_mismatch (DATA_QUALITY_ISSUE) [override, conf=1.00] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0035: Energy register mismatch (Metering / data issue), very likely (100 %). Visit: within 72 hours.",
+  "executive_note": "MS212-TN-0035: Energy register mismatch (Metering / data issue). Visit: within 72 hours.",
   "llm_polished": false
 }

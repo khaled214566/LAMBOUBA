@@ -9,10 +9,9 @@
       "name": "Normal consumption",
       "tier1": "NORMAL",
       "tier1_name": "Normal",
-      "confidence": 0.8044,
-      "confidence_words": "Likely"
+      "confidence": 0.8044
     },
-    "summary": "MS212-TN-0006: Normal consumption (Normal), likely (80 %). Visit: no visit needed.",
+    "summary": "MS212-TN-0006: Normal consumption (Normal). Visit: no visit needed.",
     "severity": {
       "safety": "none",
       "revenue": "none",
@@ -472,6 +471,6 @@
     "No field visit needed. The alert was cleared by verification."
   ],
   "engine_note": "MS212-TN-0006 @ 2026-11-13T00:00:00+00:00: normal (NORMAL) [abstain_keep_baseline, conf=0.80] \u2014 SPLIT: voltage_V_now (207.4000) <= 248.4500",
-  "executive_note": "MS212-TN-0006: Normal consumption (Normal), likely (80 %). Visit: no visit needed.",
+  "executive_note": "MS212-TN-0006: Normal consumption (Normal). Visit: no visit needed.",
   "llm_polished": false
 }

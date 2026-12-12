@@ -42,7 +42,7 @@ from src.models.report_evidence import (
 )
 from src.models.report_knowledge import (
     class_knowledge,
-    confidence_words,
+    confidence_text,
     level_text,
     t,
     tier1_text,
@@ -132,9 +132,8 @@ def generate_technician_report(
             "tier1": decision.label_tier1,
             "tier1_name": tier1_text(decision.label_tier1, lang),
             "confidence": round(conf, 4),
-            "confidence_words": confidence_words(conf, lang),
         },
-        "summary": summary_line(summary.meter_id, label, decision.label_tier1, conf, severity["urgency"], lang),
+        "summary": summary_line(summary.meter_id, label, decision.label_tier1, severity["urgency"], lang),
         "severity": severity,
         "narrative": narrative(label, readings, lang),
         "decision": decision_explanation(decision, baseline, lang),
@@ -245,14 +244,14 @@ def _rc_headline(rc: Optional[Dict[str, Any]], lang: str) -> str:
     if not rc:
         return ""
     return (f"{t('s_root_cause', lang)}: {_rc_text(rc, 'cause', lang)} "
-            f"({float(rc.get('confidence') or 0) * 100:.0f} %)")
+            f"({confidence_text(float(rc.get('confidence') or 0))})")
 
 
 def _rc_markdown(rc: Dict[str, Any], lang: str) -> List[str]:
     source = _rc_source(rc.get("source", ""), lang, rc.get("provider"), rc.get("model"))
     L = ["", f"## {t('s_root_cause', lang)}",
          f"**{_rc_text(rc, 'cause', lang)}** (`{rc.get('cause', '')}`) · "
-         f"**{t('rc_confidence', lang)}:** {float(rc.get('confidence') or 0) * 100:.0f} % · *{source}*"]
+         f"**{t('rc_confidence', lang)}:** {confidence_text(float(rc.get('confidence') or 0))} · *{source}*"]
     if rc.get("suggested_family"):
         name = rc.get("suggested_family_name") or ""
         L.append(f"- {t('rc_family_wrong', lang)}: **{rc['suggested_family']}**{' (' + name + ')' if name else ''}")
@@ -281,7 +280,7 @@ def _rc_html(rc: Optional[Dict[str, Any]], lang: str) -> str:
     source = _rc_source(src, lang, rc.get("provider"), rc.get("model"))
     parts = [f"<h2>{e(t('s_root_cause', lang))}</h2>",
              f"<p><b>{e(_rc_text(rc, 'cause', lang))}</b> <code>{e(str(rc.get('cause', '')))}</code>"
-             f" · {e(t('rc_confidence', lang))} {float(rc.get('confidence') or 0) * 100:.0f} %"
+             f" · {e(t('rc_confidence', lang))} {confidence_text(float(rc.get('confidence') or 0))}"
              f" · <span class=\"rc-src rc-{e(src)}\">{e(source)}</span></p>"]
     if rc.get("suggested_family"):
         name = rc.get("suggested_family_name") or ""
@@ -344,8 +343,7 @@ def render_report_markdown(report: Dict[str, Any]) -> str:
 
     dec = tech.get("decision", {})
     L += ["", f"## {t('s_why', lang)}",
-          f"**{t('decided_by', lang)}:** {dec.get('decided_by', '')} · **{t('confidence', lang)}:** "
-          f"{v.get('confidence_words', '')} ({v.get('confidence', 0) * 100:.0f} %)", "",
+          f"**{t('decided_by', lang)}:** {dec.get('decided_by', '')}", "",
           dec.get("headline", "")]
     if dec.get("rule_line"):
         L += ["", dec["rule_line"]]
@@ -784,7 +782,6 @@ def render_report_html(report: Dict[str, Any]) -> str:
         + f"): <code>{e(x['formula'])}</code>. {e(x['justification'])}</li>"
         for x in report["section_3_why_thresholds"])
 
-    conf_pct = v.get("confidence", 0) * 100
     verdict_cls = _VERDICT_CLASS.get(sev.get("urgency", "routine"), "v-warn")
     rc_top = f"<br><b>{e(_rc_headline(tech.get('root_cause'), lang))}</b>" if tech.get("root_cause") else ""
 
@@ -859,7 +856,7 @@ code{{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:8.5pt}}
 {ev_html}
 
 <h2>{e(t('s_why', lang))}</h2>
-<p><b>{e(t('decided_by', lang))}:</b> {e(dec.get('decided_by', ''))} · <b>{e(t('confidence', lang))}:</b> {e(v.get('confidence_words', ''))} ({conf_pct:.0f} %)</p>
+<p><b>{e(t('decided_by', lang))}:</b> {e(dec.get('decided_by', ''))}</p>
 <p>{e(dec.get('headline', ''))}</p>
 {f"<p>{e(dec['rule_line'])}</p>" if dec.get('rule_line') else ''}
 {f'<ol>{dec_steps_html}</ol>' if dec_steps_html else ''}

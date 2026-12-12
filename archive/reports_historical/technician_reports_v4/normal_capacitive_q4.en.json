@@ -9,10 +9,9 @@
       "name": "Normal capacitive load (Q4)",
       "tier1": "NORMAL",
       "tier1_name": "Normal",
-      "confidence": 0.9976,
-      "confidence_words": "Very likely"
+      "confidence": 0.9976
     },
-    "summary": "MS212-TN-0003: Normal capacitive load (Q4) (Normal), very likely (100 %). Visit: next routine round.",
+    "summary": "MS212-TN-0003: Normal capacitive load (Q4) (Normal). Visit: next routine round.",
     "severity": {
       "safety": "none",
       "revenue": "none",
@@ -869,6 +868,6 @@
     "No field visit needed."
   ],
   "engine_note": "MS212-TN-0003 @ 2026-11-13T19:49:00+00:00: normal_capacitive_q4 (NORMAL) [abstain_keep_baseline, conf=1.00] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0003: Normal capacitive load (Q4) (Normal), very likely (100 %). Visit: next routine round.",
+  "executive_note": "MS212-TN-0003: Normal capacitive load (Q4) (Normal). Visit: next routine round.",
   "llm_polished": false
 }

@@ -9,10 +9,9 @@
       "name": "Frequency deviation",
       "tier1": "GENUINE_GRID_EVENT",
       "tier1_name": "Grid event",
-      "confidence": 0.887,
-      "confidence_words": "Likely"
+      "confidence": 0.887
     },
-    "summary": "MS212-TN-0092: Frequency deviation (Grid event), likely (89 %). Visit: within a week.",
+    "summary": "MS212-TN-0092: Frequency deviation (Grid event). Visit: within a week.",
     "severity": {
       "safety": "low",
       "revenue": "none",
@@ -795,6 +794,6 @@
     "If isolated, look for a generator or inverter running in island mode."
   ],
   "engine_note": "MS212-TN-0092 @ 2026-11-25T11:11:00+00:00: frequency_deviation (GENUINE_GRID_EVENT) [abstain_keep_baseline, conf=0.89] \u2014 SPLIT: voltage_V_now (213.2000) <= 248.4500",
-  "executive_note": "MS212-TN-0092: Frequency deviation (Grid event), likely (89 %). Visit: within a week.",
+  "executive_note": "MS212-TN-0092: Frequency deviation (Grid event). Visit: within a week.",
   "llm_polished": false
 }

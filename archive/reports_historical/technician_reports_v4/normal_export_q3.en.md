@@ -1,7 +1,7 @@
 # Technician Field Report: Normal solar export (Q3)
 **Meter:** `MS212-TN-0092` | **Time:** `2026-11-13T07:39:00+00:00` | **Episode:** `EP-MS212-TN-0092-07515`
 
-> MS212-TN-0092: Normal solar export (Q3) (Normal), very likely (100 %). Visit: no visit needed.
+> MS212-TN-0092: Normal solar export (Q3) (Normal). Visit: no visit needed.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 A registered PV inverter is exporting with capacitive behaviour. On this meter, the key readings are within their normal ranges. None, if the customer has a PV contract.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Very likely (100 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Normal solar export (Q3) (100 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

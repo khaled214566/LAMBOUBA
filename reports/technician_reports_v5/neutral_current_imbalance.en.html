@@ -38,7 +38,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <h1>Neutral current imbalance</h1>
 <span class="tier">Equipment fault</span>
 <span class="meta"> · Meter <b>MS212-TN-0053</b> · Time 2026-11-19T03:54:00+00:00</span>
-<div class="summary">MS212-TN-0053: Neutral current imbalance (Equipment fault), likely (89 %). Visit: within 72 hours.</div>
+<div class="summary">MS212-TN-0053: Neutral current imbalance (Equipment fault). Visit: within 72 hours.</div>
 
 <h2>Priority</h2>
 <div class="chips"><div class="chip lv2"><span>Safety risk</span><b>Medium</b></div><div class="chip lv1"><span>Revenue impact</span><b>Low</b></div><div class="chip lv2"><span>Customer impact</span><b>Medium</b></div><div class="chip lv2"><span>Visit</span><b>Within 72 hours</b></div></div>
@@ -48,7 +48,7 @@ code { background:#f1f5f9; padding:1px 5px; border-radius:4px; font-size:12px; }
 <p>Much more current on the neutral than on the phase: shared neutral, wiring fault or diversion. On this meter, metered power (15-min avg): 0.42 kW (expected 0.58 kW, implied by the neutral current); neutral vs. phase current: 2.7 A vs. 2.0 A (×1.36) (expected about equal (×0.8–1.25)). <b>Overheating of the neutral conductor and wrong billing.</b></p>
 
 <h2>Why the system thinks so</h2>
-<p><b>Decided by:</b> AI model (XGBoost) + Verification tree · <b>Confidence:</b> Likely (89 %)</p>
+<p><b>Decided by:</b> AI model (XGBoost) + Verification tree</p>
 <p>The AI model answered Neutral current imbalance (89 %) and the verification tree confirmed it.</p>
 <p>The verification tree checked 5 readings, in this order:</p>
 <ol><li>Supply voltage now was 224.6 V, at or below the limit of 248.4 V.</li><li>AI said cover tamper: No.</li><li>Line/load reversal (15 min): No.</li><li>AI said normal: No.</li><li>AI said metering error: No.</li></ol>

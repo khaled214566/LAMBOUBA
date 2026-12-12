@@ -1,7 +1,7 @@
 # Technician Field Report: Magnet tampering
 **Meter:** `MS212-TN-0003` | **Time:** `2026-11-14T07:01:00+00:00` | **Episode:** `EP-MS212-TN-0003-00062`
 
-> MS212-TN-0003: Magnet tampering (Fraud / tampering), possible, verify on site (66 %). Visit: within 72 hours.
+> MS212-TN-0003: Magnet tampering (Fraud / tampering). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 A strong magnet placed on the meter saturates its current sensor so it under-reads. On this meter, meter tamper / event sensors: Magnetic-field sensor (expected none active); meter self-diagnostic: 4 of 15 minutes not OK (expected all OK). Energy theft: most of the consumption is not billed.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Possible, verify on site (66 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Magnet tampering (66 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

@@ -1,7 +1,7 @@
 # Technician Field Report: Normal capacitive load (Q4)
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-20T06:25:00+00:00` | **Episode:** `EP-MS212-TN-0006-00797`
 
-> MS212-TN-0006: Normal capacitive load (Q4) (Normal), possible, verify on site (79 %). Visit: next routine round.
+> MS212-TN-0006: Normal capacitive load (Q4) (Normal). Visit: next routine round.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 Electronic loads make the home slightly capacitive. However, within the last 15 minutes: meter tamper / event sensors: Terminal cover opened (expected none active). None.
 
 ## Why the system thinks so
-**Decided by:** Verification tree · **Confidence:** Possible, verify on site (79 %)
+**Decided by:** Verification tree
 
 The AI model first answered Terminal cover opened (74 %). The verification tree overruled it.
 

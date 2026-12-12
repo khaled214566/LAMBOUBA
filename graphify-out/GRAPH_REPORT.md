@@ -1,78 +1,85 @@
-# Graph Report - TSYP 2  (2026-12-05)
+# Graph Report - TSYP 2  (2026-12-11)
 
 ## Corpus Check
-- 94 files · ~69,995 words
+- 277 files · ~458,096 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 13 file(s) not represented in the graph (top: .csv 9, (none) 2, .ini 1)
+- Unclassified: 43 file(s) not represented in the graph (top: .parquet 13, .csv 9, .joblib 7)
 
 ## Summary
-- 1438 nodes · 2453 edges · 98 communities (87 shown, 11 thin omitted)
-- Extraction: 90% EXTRACTED · 10% INFERRED · 0% AMBIGUOUS · INFERRED: 238 edges (avg confidence: 0.87)
-- Token cost: 821,108 input · 0 output
+- 6377 nodes · 12508 edges · 324 communities (220 shown, 104 thin omitted)
+- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 722 edges (avg confidence: 0.89)
+- Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `c586d10c`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- Training Scripts & Libraries
-- Synthetic Dataset Generator
-- Sample Technician Report
+- typing
+- generate_v5
+- Sample Technician Field Report (Markdown)
 - Device Status Schema
 - Communications Schema
 - Meter Registry Schema
 - SQLite Database Layer
 - Domain Data Architecture
 - Labels Schema
-- White-Box Escalators
+- numpy
 - Pydantic Data Contracts
-- Escalation Benchmark & Reports
-- Escalation Core & Triggers
-- Schema Loader Helpers
-- SchemaLoader Class
-- EscalationService
-- Schema Validation Tests
-- Schema Validator
-- Dataset Splitter
+- technician_report.py
+- .predict_with_escalation
+- pandas
+- SchemaLoader
+- _
+- CauseScheduler
+- investigator.py
+- DatasetSplitter
 - Kalman EWMA Detector
 - Dataset Reconstructor
-- Domain Loader Methods
+- Fi
 - Spatio-Temporal Partitioner
-- Causal CUSUM
-- Entity Model & Tables
-- STEG Smart Grid Context
-- TreeSHAP Explainability
-- XGBoost+CUSUM Design
-- Challenge Explainability Criteria
-- NeighborhoodDataLoader
-- Physics Residuals & Features
-- Data Contracts & Versioning
-- Selective LLM Escalation Design
-- Challenge Anomaly Detection Goal
-- Causal EWMA Monitor
-- White-Box Escalation Design
-- Sagemcom MS212 Meter
-- Data Integrity Validator
-- Challenge Deliverables
-- Label Taxonomy & Dataset Guide
-- Challenge Dataset Plan
-- Data Foundation Spec
-- Raw Telemetry Ingestion
-- Relationship Joins
 - HybridXGBoostDetector
+- gi
+- lt
+- wi
+- InvestigationTools
+- app.js
+- NeighborhoodDataLoader
+- governance/store.py
+- Data Contracts & Versioning
+- llm_client.py
+- xe
+- Causal EWMA Monitor
+- ca
+- MS212 Smart Meter: Parameter Reference
+- pytest
+- s
+- rt
+- json
+- EWMA Fit & Tuning
+- xs
+- ka
+- test_governance.py
+- Relationship Joins
+- n
 - Train/Test Partitioning
-- AI Trust Layer Scope
-- Challenge Scoring Rubric
-- Noosphere Shared Learning
+- RootCauseBackend
+- rule_investigate
+- test_episode_eval.py
 - Electrical Measurements Schema
 - Energy Registers Schema
 - Meter Events Schema
-- Human-AI Escalation Governance
+- mr
 - Frequency Field Contract
 - Neutral Current Field Contract
 - Voltage Field Contract
 - Relationships YAML
 - Foreign Key Rules
 - Domain Registry
-- Meter Registry Loading
-- Loader Tests
-- Spatial vs Temporal Chart
+- ur
+- serve.py
+- Handler
 - Event Timestamp Field A
 - Record ID Field A
 - Active Export Register
@@ -85,8 +92,9 @@
 - Reactive Q4 Register
 - Event Timestamp Field C
 - Mains Power Cut Flag
-- Challenge Bonus Points
-- Per-Class F1 Chart
+- CausalKalmanFilter
+- _update
+- _n
 - Meter ID Field B
 - Record ID Field B
 - Tariff Register Field
@@ -102,68 +110,266 @@
 - Voltage Interruptions Counter
 - Voltage Restorations Counter
 - Meter Registry Key Spec
-- Observation Domains Key Spec
-- Per-Class Recall Chart
+- placement.py
+- .fire
 - Feature Engineer
-- Semver Policy
+- constructor
+- test_replay.py
+- co
+- Sagemcom MS212 Smart Meter -- STEG Tunisia Project
+- osm.py
+- test_v5_scheduler.py
+- yh
+- ho
+- test_geo_osm.py
+- scheduler.py
+- hs
+- So
+- physics.py
+- train_hybrid_kalman_ewma.py
+- bo
+- ea
+- build.py
+- I
+- build_v4_splits
+- si
+- Jc
+- Shell
+- ll
+- jt
+- ra
+- re
+- SimilarCaseIndex
+- build_report_bundle.py
+- DayReplay
+- kh
+- ba
+- t
+- v5 Dataset + LLM Root-Cause Investigator — Design
+- ReplayArchive
+- dt
+- mt
+- Hr
+- qe
+- H
+- sl
+- Tt
+- V5Store
+- Oe
+- yl
+- g
+- sa
+- build_replay.py
+- main.js
+- b
+- Ce
+- r
+- Qt
+- jl
+- topology.py
+- uc
+- ke
+- ch
+- yt
+- Interactive 3D City & Neighborhood Visualization — Handover
+- EnergyMind Tunisia — Project Status
+- StubMonitor
+- bi
+- nu
+- q
+- vu
+- pi
+- va
+- build_demo.py
+- EnergyMind Tunisia — Human–AI Governance
+- Store
+- ao
+- resize
+- Mu
+- it
+- Rs
+- 3-minute demo replay — design
+- panels.js
+- aa
+- os
+- ._calcMatrices
+- Y
+- pa
+- ta
+- vc
+- test_showcase.py
+- replay.py
+- generate.py
+- LAMBOUBA — EnergyMind Tunisia
+- ReportBackend
+- _tier1_of
+- da
+- Ot
+- mc
+- rh
+- we
+- f
+- fa
+- he
+- O
+- Wt
+- Te
+- EnergyMind Tunisia — Complete Data Foundation Specification & Physical Modeling Architecture
+- Technician Field Report: Constant metering offset
+- Technician Field Report: Energy register mismatch
+- Technician Field Report: Progressive metering drift
+- Technician Field Report: Neutral current imbalance
+- Technician Field Report: Neutral disturbance
+- Technician Field Report: Normal capacitive load (Q4)
+- Technician Field Report: Normal solar export (Q2)
+- Technician Field Report: Normal solar export (Q3)
+- Technician Field Report: Line/load reversal
+- Technician Field Report: Magnet tampering
+- Technician Field Report: Combined tampering
+- Technician Field Report: Phase/neutral swap or neutral bypass
+- Technician Field Report: Terminal cover opened
+- Technician Field Report: Main cover opened
+- Technician Field Report: Constant metering offset
+- Technician Field Report: Energy register mismatch
+- Technician Field Report: Frequency deviation
+- Technician Field Report: Progressive metering drift
+- Technician Field Report: Neutral current imbalance
+- Technician Field Report: Neutral disturbance
+- Technician Field Report: Normal capacitive load (Q4)
+- Technician Field Report: Normal solar export (Q2)
+- Technician Field Report: Normal solar export (Q3)
+- Technician Field Report: Overcurrent
+- Technician Field Report: Overvoltage
+- Technician Field Report: Line/load reversal
+- Technician Field Report: Magnet tampering
+- Technician Field Report: Phase/neutral swap or neutral bypass
+- Technician Field Report: Terminal cover opened
+- Technician Field Report: Main cover opened
+- grid_incidents
+- nr
+- ya
+- Se
+- lo
+- j
+- oa
+- xr
+- Technician Field Report: Normal consumption
+- Technician Field Report: Normal consumption
+- esc
+- ha
+- Yu
+- ia
+- test_partition_v5.py
+- test_demo_replay.py
+- Ih
+- ne
+- White-Box Escalation Architecture & Benchmark Design (on `B_ewma`)
+- File Structure
+- ReplayState
+- SpatialFeederEventScheduler
+- Selection
+- ko
+- Hc
+- la
+- xa
+- 6.1 Raw Ingestion Schema (`ms212_telemetry_stream`)
+- LazyMonitor
+- manifest.json
+- anchor
+- Pe
+- wo
+- na
+- layers
+- Prompt for Gemini — Engineer validation & technician work order designs
+- On
+- Sagemcom MS212 Neighborhood Telemetry Dataset — Executive Guide
+- ii
+- lp
+- uh
+- ui
+- vr
+- zr
+- buildings
+- rootcause/conftest.py
+- ou
+- .getZoom
+- city_view
+- status
+- EnergyMind Data Relationships & Topology
+- EnergyMind Relational Database Architecture
+- ._ease
+- .populate
+- je
+- 16. Validation and Testing Specification
+- attribution
+- meters
+- neighborhoods
+- ua
+- QualityFlag
+- 4. Data Requirements and Justification
+- substation
+- create_user.py
+- tests/conftest.py
+- hl
+- .setPitch
+- us
+- xc
+- Vendored third-party assets
+- 11. Dataset and Simulation Strategy
+- 12. Anomaly Labeling and Ground-Truth Model
+- 19. Architectural Decisions and Rejected Alternatives
+- 23. Completion Gate & Readiness Verdict
+- 2. Repository and Existing-Data Investigation
+- 1. Executive Summary
+- 8. Temporal Model
+- 9. Physical and Engineering Constraints
+- i18n.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `HybridXGBoostDetector` - 49 edges
-2. `NeighborhoodDataLoader` - 42 edges
-3. `run_benchmark()` - 26 edges
-4. `generate_v3_dataset()` - 24 edges
-5. `CausalEWMAMonitor` - 24 edges
-6. `EscalationService` - 21 edges
-7. `EnergyMind Realistic Neighborhood Data Architecture` - 21 edges
-8. `EnergyMindDatabase` - 20 edges
-9. `run_all_experiments()` - 19 edges
-10. `ThresholdProvenance` - 19 edges
+1. `_` - 550 edges
+2. `Fi()` - 114 edges
+3. `lt()` - 111 edges
+4. `gi()` - 111 edges
+5. `wi()` - 85 edges
+6. `CauseScheduler` - 78 edges
+7. `rt()` - 75 edges
+8. `ra` - 72 edges
+9. `HybridXGBoostDetector` - 70 edges
+10. `InvestigationTools` - 59 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `EnergyMindDatabase` --references--> `v_tamper_incidents view`  [INFERRED]
-  src/data/database.py → RELATIONAL_DATABASE_IMPLEMENTATION.md
 - `Rule-Based In-Memory Split Slicing` --implements--> `NeighborhoodDataLoader`  [INFERRED]
   docs/dataset_partitioning.md → src/data/loader.py
 - `8-Point Data Integrity Validation` --implements--> `DataIntegrityValidator`  [INFERRED]
   docs/data_architecture.md → src/data/validator.py
-- `CausalEWMAMonitor` --conceptually_related_to--> `meter_drift (worst class, 53.4%)`  [AMBIGUOUS]
-  src/models/ewma_monitor.py → reports/evaluation_charts/all_25_scenarios_recall.png
-- `Per-Scenario Accuracy Comparison: test_spatial (25/25) vs test_temporal (23/25)` --references--> `HybridXGBoostDetector`  [AMBIGUOUS]
-  reports/evaluation_charts/test_spatial_vs_temporal.png → src/models/xgboost_hybrid.py
+- `Task 5: v5 physics and generator (all files, deterministic), then the full generation run` --references--> `generate_v3_dataset()`  [INFERRED]
+  archive/docs_historical/plans/2026-12-06-v5-root-cause-investigator.md → src/data_gen/generate_neighborhood_dataset_v2.py
+- `Task 2: Weather and background (decoy) records` --references--> `Topology`  [INFERRED]
+  archive/docs_historical/plans/2026-12-06-v5-root-cause-investigator.md → src/data_gen/v5/topology.py
+- `3. Verified Current-State Inventory` --references--> `distance_m()`  [INFERRED]
+  archive/docs_historical/DATA_FOUNDATION_SPECIFICATION.md → src/geo/placement.py
 
 ## Import Cycles
 - None detected.
 
 ## Hyperedges (group relationships)
-- **Seven MS212 domain observation tables keyed by meter_registry** — relational_database_implementation_meter_registry, relational_database_implementation_energy_registers, relational_database_implementation_electrical_measurements, relational_database_implementation_meter_events, relational_database_implementation_device_status, relational_database_implementation_communications, relational_database_implementation_labels [EXTRACTED 1.00]
-- **AC physics coupling residuals for falsification detection** — data_foundation_specification_ohms_law_residual_r_p, data_foundation_specification_voltage_drop_residual_r_v, data_foundation_specification_energy_step_residual_r_e, data_foundation_specification_physical_engineering_constraints [EXTRACTED 1.00]
-- **STEG Smart Grid project partners and meter-data pipeline** — ms212_steg_energymind_research_sagemcom_ms212, ms212_steg_energymind_research_siemens_advanta, ms212_steg_energymind_research_siemens_gridscalex_mdms, ms212_steg_energymind_research_efluid, ms212_steg_energymind_research_sia_partners, ms212_steg_energymind_research_steg_ami_infrastructure [EXTRACTED 1.00]
 - **Seven Modular Data Domains** — docs_data_architecture_meter_registry, docs_data_architecture_energy_registers, docs_data_architecture_electrical_measurements, docs_data_architecture_meter_events, docs_data_architecture_device_status, docs_data_architecture_communications, docs_data_architecture_labels [EXTRACTED 1.00]
 - **Spatio-Temporal Hybrid Splits** — docs_dataset_partitioning_train_split, docs_dataset_partitioning_val_split, docs_dataset_partitioning_test_temporal_split, docs_dataset_partitioning_test_spatial_split, docs_dataset_partitioning_held_out_meters [EXTRACTED 1.00]
-- **Four White-Box Escalation Architectures** — docs_designs_whitebox_escalation_benchmark_physicsewmaruleengine, docs_designs_whitebox_escalation_benchmark_shallowdecisiontreeescalator, docs_designs_whitebox_escalation_benchmark_calibratedscorecardescalator, docs_designs_whitebox_escalation_benchmark_prototypecasematcherescalator [EXTRACTED 1.00]
-- **Four white-box escalation architectures over B_ewma** — reports_sample_technician_report_option_1_physics_rules, reports_whitebox_escalation_comparison_option_2_decision_tree, reports_whitebox_escalation_comparison_option_3_risk_scorecard, reports_whitebox_escalation_comparison_option_4_case_matcher, reports_sample_technician_report_b_ewma_baseline [EXTRACTED 1.00]
 - **Technician report explainability layers** — reports_sample_technician_report_white_box_decision_trace, reports_sample_technician_report_treeshap_drivers, reports_sample_technician_report_threshold_provenance, reports_sample_technician_report_counterfactual_margin, reports_sample_technician_report_causal_timeline_15m [EXTRACTED 1.00]
-- **Hybrid XGBoost + CausalCUSUM pipeline flow** — reports_xgboost_architecture_explorer_parquet_telemetry_features, reports_xgboost_architecture_explorer_causal_cusum, reports_xgboost_architecture_explorer_xgboost_25_class, reports_xgboost_architecture_explorer_hierarchical_argmax, reports_xgboost_architecture_explorer_llm_escalation [EXTRACTED 1.00]
-- **Four Challenge Goals of the Trust Layer** — energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__anomaly___bias_detection, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__confidence_scores___explainability, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__human_ai_escalation___governance, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__shared_learning_across_the_noosphere [EXTRACTED 1.00]
-- **Suggested Interpretable Explainability Methods** — energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__shap, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__lime, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__rule_backed_models, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__interpretable_ensembles, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__rule_backed_scoring [EXTRACTED 1.00]
-- **Confidence-Driven Escalation Pipeline** — energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__confidence_score, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__confidence_based_routing, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__automatic_corrective_action_thresholds, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__human_approval_situations, energymind_tunisia__architects_of_the_energy_noosphere_a_human_ai_collective_intelligence_network_for_energy_resilience__operator_interface [INFERRED 0.85]
-- **Hybrid XGBoost + Causal EWMA evaluated on test_spatial across 25 classes** — reports_evaluation_charts_all_25_scenarios_f1_chart, src_models_xgboost_hybrid_hybridxgboostdetector, src_models_ewma_monitor_causalewmamonitor, reports_evaluation_charts_all_25_scenarios_f1_test_spatial_split, reports_evaluation_charts_all_25_scenarios_f1_tier1_macro_groups [INFERRED 0.85]
-- **Hybrid XGBoost + Causal EWMA evaluated on test_spatial** — src_models_xgboost_hybrid_hybridxgboostdetector, src_models_ewma_monitor_causalewmamonitor, reports_evaluation_charts_all_25_scenarios_recall_test_spatial_split, reports_evaluation_charts_all_25_scenarios_recall_chart [INFERRED 0.85]
-- **Spatial vs temporal held-out evaluation** — reports_evaluation_charts_test_spatial_vs_temporal_chart, reports_evaluation_charts_test_spatial_vs_temporal_test_spatial_split, reports_evaluation_charts_test_spatial_vs_temporal_test_temporal_split, reports_evaluation_charts_test_spatial_vs_temporal_generalization_insight [EXTRACTED 1.00]
 
-## Communities (98 total, 11 thin omitted)
+## Communities (324 total, 104 thin omitted)
 
-### Community 0 - "Training Scripts & Libraries"
+### Community 0 - "typing"
 Cohesion: 0.06
-Nodes (14): run_audit(), engineer_features(), run_benchmarking(), evaluate_split(), compute_per_class_df(), generate_all_charts(), compute_ece(), evaluate_monitoring_episodes() (+6 more)
+Nodes (16): build_database(), main(), main(), main(), get_all_schemas(), get_relationships(), get_schema(), get_version_info() (+8 more)
 
-### Community 1 - "Synthetic Dataset Generator"
-Cohesion: 0.06
-Nodes (20): neighborhood_dataset.csv, 5-category anomaly taxonomy (NORMAL, FALSIFICATION_ATTACK, DATA_QUALITY_ISSUE, EQUIPMENT_FAULT, GENUINE_GRID_EVENT), Near-uniform anomaly injection (~0.92-1.16% per class), EnergyMind Raw Dataset Distribution chart (25 classes, 504,000 rows), Severe class imbalance: NORMAL 80.68% vs anomalies 19.32%, Rare GENUINE_GRID_EVENT classes (overvoltage 0.14%, power_cut 0.31%), build_meters(), generate_v3_dataset() (+12 more)
+### Community 1 - "generate_v5"
+Cohesion: 0.08
+Nodes (18): Task 1: v5 topology, build_feeders(), build_meters(), _cast_dtypes(), _ChunkWriter, generate_v3_dataset(), main(), _parse_quota() (+10 more)
 
-### Community 2 - "Sample Technician Report"
-Cohesion: 0.06
-Nodes (43): Sample Technician Field Report (Markdown), B_ewma baseline detector, bias_abs_thr = 2.5 kW, 15-Minute Causal Timeline, constant_bias (DATA_QUALITY_ISSUE), drift_slope_thr = 0.3062, Episode EP-MS212-TN-0008-00003 (meter MS212-TN-0008), Escalation trigger: ewma_disagreement (+35 more)
+### Community 2 - "Sample Technician Field Report (Markdown)"
+Cohesion: 0.16
+Nodes (17): Sample Technician Field Report (Markdown), B_ewma baseline detector, bias_abs_thr = 2.5 kW, 15-Minute Causal Timeline, constant_bias (DATA_QUALITY_ISSUE), drift_slope_thr = 0.3062, Episode EP-MS212-TN-0008-00003 (meter MS212-TN-0008), Escalation trigger: ewma_disagreement (+9 more)
 
 ### Community 3 - "Device Status Schema"
 Cohesion: 0.04
@@ -178,152 +384,144 @@ Cohesion: 0.05
 Nodes (40): description, description, max, min, nullable, required, type, unit (+32 more)
 
 ### Community 6 - "SQLite Database Layer"
-Cohesion: 0.08
-Nodes (9): database_architecture.md, EnergyMind Relational Database Layer Implemented, build_database(), EnergyMindDatabase, test_database_tables_and_views_created(), test_db(), test_foreign_key_enforcement(), test_incident_audit_log() (+1 more)
+Cohesion: 0.09
+Nodes (7): Non-Goals, EnergyMindDatabase, test_database_tables_and_views_created(), test_db(), test_foreign_key_enforcement(), test_incident_audit_log(), test_insert_and_query_views()
 
 ### Community 7 - "Domain Data Architecture"
-Cohesion: 0.08
-Nodes (31): 8-Point Data Integrity Validation, communications Domain, device_status Domain, EnergyMind Realistic Neighborhood Data Architecture, electrical_measurements Domain, energy_registers Domain, Feature Engineering (feature_engineering.py), labels Domain (+23 more)
+Cohesion: 0.13
+Nodes (21): 8-Point Data Integrity Validation, communications Domain, device_status Domain, EnergyMind Realistic Neighborhood Data Architecture, electrical_measurements Domain, energy_registers Domain, Feature Engineering (feature_engineering.py), labels Domain (+13 more)
 
 ### Community 8 - "Labels Schema"
 Cohesion: 0.06
 Nodes (34): description, description, format, nullable, required, timezone, type, fields (+26 more)
 
-### Community 9 - "White-Box Escalators"
-Cohesion: 0.12
-Nodes (7): ThresholdProvenance, WhiteBoxDecision, CalibratedScorecardEscalator, PhysicsEwmaRuleEngine, PrototypeCaseMatcherEscalator, ShallowDecisionTreeEscalator, _tier1_of()
+### Community 9 - "numpy"
+Cohesion: 0.06
+Nodes (24): 5. The 4 Testable White-Box Architectures, run_benchmark(), _targeted_metrics(), _write_comparison_html(), EscalationService, DecisionTreePathExplainer, ExactTreeSHAPExplainer, compute_anchor_treeshap() (+16 more)
 
 ### Community 10 - "Pydantic Data Contracts"
 Cohesion: 0.09
 Nodes (13): CommunicationsRecord, DeviceStatusRecord, ElectricalMeasurementsRecord, EnergyRegistersRecord, LabelsRecord, MeterEventsRecord, MeterRegistryRecord, test_all_domains_have_pydantic_model() (+5 more)
 
-### Community 11 - "Escalation Benchmark & Reports"
-Cohesion: 0.14
-Nodes (9): _default_checklist(), generate_technician_report(), render_report_html(), render_report_markdown(), compute_anchor_treeshap(), EpisodeSummary, EscalationConfig, _make_synthetic_meter_df() (+1 more)
+### Community 11 - "technician_report.py"
+Cohesion: 0.05
+Nodes (72): Task 12: "Likely root cause" report section, `/api/root_cause`, console button, _col(), data_checks(), info(), warn(), decision_explanation(), evidence_for_against(), conv() (+64 more)
 
-### Community 12 - "Escalation Core & Triggers"
-Cohesion: 0.09
-Nodes (6): run_benchmark(), _targeted_metrics(), _write_comparison_html(), BaseWhiteBoxEscalator, evaluate_row_triggers(), extract_causal_window_features()
+### Community 12 - ".predict_with_escalation"
+Cohesion: 0.07
+Nodes (5): AnchorExplanation, _ev(), get_feature_domain(), BaseWhiteBoxEscalator, extract_causal_window_features()
 
-### Community 13 - "Schema Loader Helpers"
-Cohesion: 0.11
-Nodes (8): get_all_schemas(), get_relationships(), get_version_info(), SchemaNotFoundError, test_relationships_contract_rules(), test_synchronous_record_id_alignment(), test_relationships_and_version_syntax(), test_schema_files_exist()
+### Community 13 - "pandas"
+Cohesion: 0.06
+Nodes (13): run_audit(), key(), small_run(), tel(), test_all_files_written(), test_head_breaker_open_matches_feeder_trip(), test_no_label_or_cause_columns_outside_answer_key(), test_substation_and_weather_grain() (+5 more)
 
-### Community 14 - "SchemaLoader Class"
-Cohesion: 0.12
-Nodes (3): SchemaLoader, test_schema_columns_match_domain_catalog(), test_schema_loader_load_all()
+### Community 14 - "SchemaLoader"
+Cohesion: 0.05
+Nodes (18): SchemaLoader, SchemaNotFoundError, SchemaValidator, validate_all_datasets(), validate_dataset(), ValidationErrorDetail, ValidationResult, sample_data() (+10 more)
 
-### Community 15 - "EscalationService"
-Cohesion: 0.15
-Nodes (5): EscalationService, WhiteBoxEscalatedDetector, test_decision_tree_telescopic_path_additivity(), test_treeshap_additivity_domain_and_contrastive_on_real_val(), test_escalation_service_two_tier_and_persistence()
+### Community 15 - "_"
+Cohesion: 0.02
+Nodes (32): _, addTo(), ap(), calculateCameraOptionsFromTo(), cp(), _createCloseButton(), Dh(), ep() (+24 more)
 
-### Community 16 - "Schema Validation Tests"
+### Community 16 - "CauseScheduler"
+Cohesion: 0.07
+Nodes (13): DemoScheduler, run(), run(), run(), generate_demo(), factory(), CauseEvent, CauseScheduler (+5 more)
+
+### Community 17 - "investigator.py"
+Cohesion: 0.08
+Nodes (43): CaseContext, _clean_assistant(), _fallback(), investigate(), _investigate_llm(), _parse_json(), _seed(), system_prompt() (+35 more)
+
+### Community 20 - "Dataset Reconstructor"
 Cohesion: 0.10
-Nodes (9): sample_data(), test_duplicate_primary_key_rejected(), test_missing_required_column_rejected(), test_non_nullable_null_rejected(), test_numerical_range_bounds_rejected(), test_orphan_foreign_key_rejected(), test_unpermitted_categorical_value_rejected(), test_valid_data_passes_validation() (+1 more)
-
-### Community 17 - "Schema Validator"
-Cohesion: 0.19
-Nodes (6): get_schema(), SchemaValidator, validate_all_datasets(), validate_dataset(), ValidationErrorDetail, ValidationResult
-
-### Community 18 - "Dataset Splitter"
-Cohesion: 0.13
-Nodes (5): DatasetSplitter, run_split(), test_meter_registry_structure(), test_observation_files_row_counts_and_columns(), test_splitter_files_exist()
+Nodes (4): DatasetReconstructor, DataIntegrityValidator, test_full_data_integrity(), test_reconstruction_shape_and_columns()
 
 ### Community 22 - "Spatio-Temporal Partitioner"
 Cohesion: 0.16
 Nodes (4): DatasetPartitioner, run_partitioning(), partitioner_manifest(), test_stratified_meter_selection()
 
-### Community 24 - "Entity Model & Tables"
-Cohesion: 0.17
-Nodes (13): Canonical Entity Model (Substation, Feeder, Premise, Meter Asset, Installation, Telemetry), METER_INSTALLATION with Temporal Topology Versioning (valid_from/valid_to), Per-Quadrant Reactive Registers Q1-Q4 kvarh, Operating Quadrant Definitions Q1-Q4, device_status table, electrical_measurements table, energy_registers table, incident_audit_log table (+5 more)
+### Community 23 - "HybridXGBoostDetector"
+Cohesion: 0.03
+Nodes (62): 1. End-to-End Data Flow (Single-Pass Read), 2. Causal Multi-Channel CUSUM Component (`CausalCUSUM`), 3. XGBoost Multi-Class Classifier (`HybridXGBoostDetector`), 4. Evaluation & Leakage Controls, Alternative A: Pure Parallel (Independent XGBoost + Independent CUSUM Merged by Rules), Alternative B: Multi-Hour Rolling-Window XGBoost Without CUSUM, Alternative C: LightGBM as the Primary Classifier, Alternative D: Separate Tier-1 (5-Class) and Tier-2 (25-Class) Models (+54 more)
 
-### Community 25 - "STEG Smart Grid Context"
-Cohesion: 0.13
-Nodes (13): eFluid Customer Information System, EnergyMind Proposed External Analytics & AI Layer, French Treasury -- STEG Smart Grid, Meter-to-MDMS Conceptual Data Flow, EnergyMind Research Directions (consumption anomaly, PQ, abnormality, tamper, outage), Sia Partners (project management assistance), Siemens Advanta (system integration), Siemens GridscaleX Meter Data Management (formerly EnergyIP MDM) (+5 more)
+### Community 27 - "InvestigationTools"
+Cohesion: 0.07
+Nodes (24): _collect_batch(), _run_tool(), _family_mismatch(), finite(), _abnormality(), _brief(), default_args(), InvestigationTools (+16 more)
 
-### Community 26 - "TreeSHAP Explainability"
-Cohesion: 0.14
-Nodes (4): AnchorExplanation, DecisionTreePathExplainer, ExactTreeSHAPExplainer, get_feature_domain()
-
-### Community 27 - "XGBoost+CUSUM Design"
-Cohesion: 0.18
-Nodes (12): Precomputed Parquet Feature Matrices, Alternative C: LightGBM Primary Classifier, Alternative A: Pure Parallel XGBoost + CUSUM, Alternative B: Rolling-Window XGBoost Without CUSUM, Alternative D: Separate Tier-1 and Tier-2 Models, Two-Sided Capped Causal CUSUM, cusum_any_alert Standalone Alert, Hybrid XGBoost + Causal CUSUM Design (+4 more)
-
-### Community 28 - "Challenge Explainability Criteria"
-Cohesion: 0.15
-Nodes (14): Auditable Decision Log, Black-Box Scoring, Detection Precision/Recall, Evaluation Metrics, Explanation Quality, False-Positive Rate, Interpretable Ensembles, LIME (+6 more)
+### Community 28 - "app.js"
+Cohesion: 0.11
+Nodes (64): advanceReplay(), aiLine(), api(), applyLanguage(), applyTheme(), backendLang(), bindDecisionForm(), bindFixForm() (+56 more)
 
 ### Community 29 - "NeighborhoodDataLoader"
-Cohesion: 0.16
-Nodes (4): NeighborhoodDataLoader, test_processed_parquet_matrices_and_dual_targets(), test_rule_based_loader_split_row_counts(), test_zero_leakage_between_train_and_test()
+Cohesion: 0.06
+Nodes (11): NeighborhoodDataLoader, loader(), test_load_domain_electrical(), test_load_domain_feeder_filter(), test_load_domains_multi_join(), test_load_meter_registry(), test_ml_presets(), test_processed_parquet_matrices_and_dual_targets() (+3 more)
 
-### Community 30 - "Physics Residuals & Features"
-Cohesion: 0.19
-Nodes (10): Derived Fields from MS212 Register Deltas (load_kW, phase_current_A, power_factor...), Discrete Energy Step Residual r_E, neutral_imbalance_ratio (neutral_current_A / phase_current_A), Ohm's Law Apparent Power Residual r_P, Physical & Engineering Boundaries (V, I, P, PF, f), Radial Cable Line Drop Physics (R_cable=0.0022 ohm/m), Radial Voltage Drop Residual r_V, Stealth Magnetic Tamper (35% shielded, flag unset) (+2 more)
+### Community 30 - "governance/store.py"
+Cohesion: 0.09
+Nodes (22): ensure_demo_user(), CaseConflict, CaseError, GovernanceStore, hash_password(), _iso(), normalize_fix(), _now() (+14 more)
 
 ### Community 31 - "Data Contracts & Versioning"
-Cohesion: 0.18
-Nodes (10): Add Field or Domain Procedure, EnergyMind Data Contracts & Schemas Guide, Pydantic V2 Models (src/data/models.py), Schema YAML Files (schemas/*.schema.yaml), Schema Versioning & Evolution Policy, Schema Change Governance Workflow, last_updated, project (+2 more)
+Cohesion: 0.13
+Nodes (14): Add Field or Domain Procedure, EnergyMind Data Contracts & Schemas Guide, Pydantic V2 Models (src/data/models.py), Schema YAML Files (schemas/*.schema.yaml), Schema Versioning & Evolution Policy, Schema Change Governance Workflow, last_updated, project (+6 more)
 
-### Community 32 - "Selective LLM Escalation Design"
-Cohesion: 0.15
-Nodes (11): Agentic Rag Prototype, Alternative A: Advisory-Only Escalation, Alternative C: Direct Agentic Rag Coupling, Alternative B: Per-Row Escalation Without Episodes, anomaly_reason Explanation, 15-Minute Causal Context Window, Selective LLM Escalation Layer Design, ms212_parameters.md / DATA_FOUNDATION_SPECIFICATION.md Domain Specs (+3 more)
-
-### Community 33 - "Challenge Anomaly Detection Goal"
-Cohesion: 0.15
-Nodes (13): Autoencoders, Current, Data-Quality Problem, Degraded Sensors, Equipment Faults, Genuine Grid Event, Isolation Forest, Natural Equipment Failures (+5 more)
+### Community 32 - "llm_client.py"
+Cohesion: 0.06
+Nodes (35): _Deadline, chat(), AgentRouterClient, _ChatCompletionsClient, configured_clients(), groq_clients(), groq_keys(), GroqClient (+27 more)
 
 ### Community 34 - "Causal EWMA Monitor"
-Cohesion: 0.22
-Nodes (6): CausalEWMAMonitor, _make_synthetic_two_meters(), sampled_splits(), test_ewma_meter_isolation_and_deterministic_ordering(), test_ewma_per_channel_nan_freeze_and_stability(), test_ewma_strict_causality()
-
-### Community 35 - "White-Box Escalation Design"
 Cohesion: 0.32
-Nodes (11): Alternative D: LIME / shap Library / LLM-Only Explanations, B_ewma Base Detector, CalibratedScorecardEscalator (option_3_risk_scorecard), Counterfactual Margin, White-Box Escalation Architecture & Benchmark Design, EpisodeSummary (Always-On, 0 LLM Tokens), PhysicsEwmaRuleEngine (option_1_physics_rules), PrototypeCaseMatcherEscalator (option_4_case_matcher) (+3 more)
+Nodes (4): _make_synthetic_two_meters(), sampled_splits(), test_ewma_meter_isolation_and_deterministic_ordering(), test_ewma_strict_causality()
 
-### Community 36 - "Sagemcom MS212 Meter"
+### Community 35 - "ca"
+Cohesion: 0.05
+Nodes (4): A(), ca, Kr(), wa
+
+### Community 36 - "MS212 Smart Meter: Parameter Reference"
 Cohesion: 0.22
-Nodes (13): MS212 Current Rating 5(60)A (120-240V), MS212 Data Access (optical port IEC 62056-21, P1 DSMR, G3-PLC RF Hybrid, cellular), MS212 Smart Meter: Parameter Reference, ms212_sample_data.csv, MS212 Tamper & Fraud Detection Flags (7 binary flags), DLMS/COSEM Protocol, Sagemcom MS212 Smart Meter -- STEG Tunisia Project Research, G3-PLC Power Line Communication (+5 more)
+Nodes (8): MS212 Current Rating 5(60)A (120-240V), MS212 Data Access (optical port IEC 62056-21, P1 DSMR, G3-PLC RF Hybrid, cellular), MS212 Smart Meter: Parameter Reference, MS212 Classification Label Meanings (20 labels), ms212_sample_data.csv, Operating Quadrant Definitions Q1-Q4, supply_quality_flag (OK/DEGRADED/FAILED), MS212 Tamper & Fraud Detection Flags (7 binary flags)
 
-### Community 38 - "Challenge Deliverables"
-Cohesion: 0.21
-Nodes (12): 5-Minute Presentation, Demo Video, EnergyMind Tunisia Challenge, Full Project Report, GitHub Repository, Important Dates, Kaggle Notebook, Phase 1: Ideation & Data Exploration (+4 more)
+### Community 37 - "pytest"
+Cohesion: 0.06
+Nodes (30): Task 7: Map and console on v5 (two substations), test_a_height_tag_with_units_is_parsed(), registry(), routes_first(), test_a_larger_network_ignores_the_table_and_spaces_evenly(), test_bearing_ninety_goes_due_east(), test_bearing_zero_goes_due_north(), test_building_further_than_the_snap_radius_is_ignored() (+22 more)
 
-### Community 39 - "Label Taxonomy & Dataset Guide"
-Cohesion: 0.20
-Nodes (10): Data Lifecycle (48h hot buffer, 5y warm incident store, cold Parquet archive), GroundTruthEvent Pydantic Model (labels.csv registry), Storage Evaluation (SQLite WAL, Apache Parquet, TimescaleDB roadmap), Two-Tier Label Taxonomy (5-class competition + 26-class MS212-native), 33-Column Dataset Dictionary, Sagemcom MS212 Neighborhood Telemetry Dataset Executive Guide, neighborhood_dataset.csv (504,000 rows, 50 meters, 7 days, 33 columns), 22 Problem Classes in 5 Macro Categories (+2 more)
+### Community 38 - "s"
+Cohesion: 0.07
+Nodes (6): Ae(), e(), a(), l(), o(), s()
 
-### Community 40 - "Challenge Dataset Plan"
-Cohesion: 0.18
-Nodes (10): Biased Readings, Corrupted or Falsified Readings, Data/Anomaly-Simulation Plan, Preliminary Design per Challenge Goal, Project Proposal, Public Data Sources, Scope Definition, Sensor Drift (+2 more)
+### Community 40 - "json"
+Cohesion: 0.09
+Nodes (28): anchor_of(), build_eval_set(), eligible_events(), build_and_save_eval_set(), detector_predictions(), _knob_snapshot(), main(), _mean() (+20 more)
 
-### Community 43 - "Data Foundation Spec"
-Cohesion: 0.20
-Nodes (7): 4-Stage Chain-of-Thought ChatML Instruction Dataset, Diurnal Residential Load Model (sin^2 harmonics + Gamma noise), EnergyMind Data Foundation Specification & Physical Modeling Architecture, 4-Tier Data Generation Taxonomy (Baseline, Injection, Feature Aggregation, LLM Instruction), Stage 2 Balanced Episode Dataset (2,800 episodes, 48 features), Validation & Testing Specification (schema, physics, temporal, leakage tests), simulator.py (gridsentinel physical simulator)
+### Community 42 - "xs"
+Cohesion: 0.06
+Nodes (6): as(), Bs, Es, Ls, ts(), xs()
 
-### Community 44 - "Raw Telemetry Ingestion"
-Cohesion: 0.24
-Nodes (8): Dual-Clock Temporal Model (event_timestamp vs ingest_timestamp, latency bands), Edge Cases & Failure Handling (CT saturation, loose neutral, ADC freeze, replay, RTC failure), Raw Ingestion Schema ms212_telemetry_stream, MS212TelemetryRecord Pydantic Contract (CTR-01), QualityFlag IntFlag 7-bit Bitmask, supply_quality_flag (OK/DEGRADED/FAILED), communications table, core/schemas.py (canonical Pydantic v2 schema package)
+### Community 44 - "test_governance.py"
+Cohesion: 0.08
+Nodes (25): _safe_next(), action_text(), ai_fix_text(), build_content(), label_name(), label_options(), meter_location(), _meter_locations() (+17 more)
 
 ### Community 45 - "Relationship Joins"
 Cohesion: 0.20
 Nodes (10): joins, observation_alignment, registry_enrichment, consistency_keys, description, join_type, on, description (+2 more)
 
+### Community 46 - "n"
+Cohesion: 0.07
+Nodes (23): An(), bn(), cn(), dn(), Dr(), fn(), Fr(), gn() (+15 more)
+
 ### Community 47 - "Train/Test Partitioning"
-Cohesion: 0.25
-Nodes (6): Training & Testing Dataset Partitioning Architecture, HELD_OUT_METERS (10 stratified meters), test_spatial Split, test_temporal Split, train Split, val Split
-
-### Community 48 - "AI Trust Layer Scope"
 Cohesion: 0.22
-Nodes (7): Factory Power Line, IoT Devices, Microgrid, Renewable Energy Expansion, Simulated Grid Segment, Smart-Metered Neighborhood, Smart Meters
+Nodes (8): Training & Testing Dataset Partitioning Architecture, HELD_OUT_METERS (10 stratified meters), Precomputed Parquet Feature Matrices, test_spatial Split, test_temporal Split, train Split, val Split, Hybrid Training CLI (train_hybrid)
 
-### Community 49 - "Challenge Scoring Rubric"
-Cohesion: 0.28
-Nodes (9): Adherence to Challenge Requirements, Final Phase Scoring (45 points), Innovation and Creativity, Live Presentation Quality, Phase 1 Pre-selection Scoring (50 points), Pitching (5 min presentation + 3 min demo), Quality & Clarity of Deliverables, Scoring Rubric (100 points) (+1 more)
+### Community 48 - "RootCauseBackend"
+Cohesion: 0.09
+Nodes (15): _compact_report(), OutOfFamily, RootCauseBackend, UnknownMeter, _utc_anchor(), base_url(), StubRC, test_report_translates_the_investigation_into_its_language() (+7 more)
 
-### Community 50 - "Noosphere Shared Learning"
-Cohesion: 0.22
-Nodes (7): Anomaly Patterns, Calibration Insights, Documented Sharing Protocol, Federated Learning Concepts, Multi-Agent Collective Defense, Prototype Functionality & Features, Single-Node Prototype
+### Community 49 - "rule_investigate"
+Cohesion: 0.10
+Nodes (21): candidates(), Cause, family_of_label(), _f1(), _f2(), _f3(), _f4(), _f5() (+13 more)
+
+### Community 50 - "test_episode_eval.py"
+Cohesion: 0.09
+Nodes (25): _delays_minutes(), evaluate_episodes(), first_confirmation_index(), segment_episodes(), _frame(), test_episode_missed_when_confirmation_never_holds(), test_false_alerts_counted_once_per_event_not_per_row(), test_false_alerts_per_meter_day_normalisation() (+17 more)
 
 ### Community 51 - "Electrical Measurements Schema"
 Cohesion: 0.22
@@ -337,9 +535,9 @@ Nodes (8): description, foreign_keys, column, references, owner, primary_key, sc
 Cohesion: 0.22
 Nodes (8): description, foreign_keys, column, references, owner, primary_key, schema_name, schema_version
 
-### Community 54 - "Human-AI Escalation Governance"
-Cohesion: 0.29
-Nodes (6): Automatic Corrective Action Thresholds, Confidence-Based Routing, Confidence Score, Human Approval Situations, Operator Interface, Rule-Based Thresholds
+### Community 54 - "mr"
+Cohesion: 0.08
+Nodes (4): mr(), Ut, ve(), yr
 
 ### Community 55 - "Frequency Field Contract"
 Cohesion: 0.25
@@ -354,8 +552,8 @@ Cohesion: 0.25
 Nodes (8): voltage_V, description, max, min, nullable, required, type, unit
 
 ### Community 58 - "Relationships YAML"
-Cohesion: 0.25
-Nodes (7): description, description, isolation_level, target_domain, quarantine_rules, labels, version
+Cohesion: 0.13
+Nodes (14): description, description, isolation_level, target_domain, columns, description, domains, type (+6 more)
 
 ### Community 59 - "Foreign Key Rules"
 Cohesion: 0.25
@@ -365,13 +563,13 @@ Nodes (8): foreign_keys, cardinality, description, on_delete, source_column, sou
 Cohesion: 0.25
 Nodes (8): domains, communications, device_status, electrical_measurements, energy_registers, labels, meter_events, meter_registry
 
-### Community 62 - "Loader Tests"
-Cohesion: 0.25
-Nodes (3): loader(), test_load_domain_electrical(), test_load_domains_multi_join()
+### Community 61 - "ur"
+Cohesion: 0.07
+Nodes (3): Gr(), jr(), ur
 
-### Community 63 - "Spatial vs Temporal Chart"
-Cohesion: 0.38
-Nodes (7): power_cut and overvoltage absent from Day 7 test_temporal, Per-Scenario Accuracy Comparison: test_spatial (25/25) vs test_temporal (23/25), Spatial generalization gap is small, concentrated in subtle drift/tamper classes, Hardest scenarios: meter_drift, tamper_top_cover, tamper_terminal_cover, constant_bias, neighborhood_dataset.csv, test_spatial split (10 unseen meters), test_temporal split (Day 7, known meters)
+### Community 62 - "serve.py"
+Cohesion: 0.09
+Nodes (20): default_dataset(), main(), _req(), test_csv_download(), test_get_endpoints_pass_their_parameters(), test_indexed_replay_does_not_use_the_full_day_monitor(), test_mark_read_and_replay_are_posts(), test_missing_static_file_is_a_clean_404() (+12 more)
 
 ### Community 64 - "Event Timestamp Field A"
 Cohesion: 0.29
@@ -421,13 +619,13 @@ Nodes (7): description, format, nullable, required, timezone, type, event_timest
 Cohesion: 0.29
 Nodes (7): fields, mains_power_cut, allowed_values, description, nullable, required, type
 
-### Community 77 - "Challenge Bonus Points"
-Cohesion: 0.33
-Nodes (6): Bonus Points (5 points), Business Scope Coverage, Deployment & Continuous Training Cost, IEEE IES Membership, IEEE PES Membership, IEEE Young Professionals Membership
+### Community 77 - "_update"
+Cohesion: 0.07
+Nodes (32): addImage(), addLayer(), addSource(), addSprite(), _lazyInitEmptyStyle(), moveLayer(), removeFeatureState(), removeLayer() (+24 more)
 
-### Community 78 - "Per-Class F1 Chart"
-Cohesion: 0.33
-Nodes (6): Per-Scenario F1 Across All 25 Classes (test_spatial) chart, Insight: genuine grid events and equipment faults near-perfect (100% F1), Insight: physical cover tampering weakest attack classes, Insight: slow/gradual anomalies are hardest (meter_drift 64.3% F1), test_spatial evaluation split, Tier-1 Macro Groups (NORMAL, FALSIFICATION_ATTACK, GENUINE_GRID_EVENT, EQUIPMENT_FAULT, DATA_QUALITY_ISSUE)
+### Community 78 - "_n"
+Cohesion: 0.06
+Nodes (3): er, _n(), remove()
 
 ### Community 79 - "Meter ID Field B"
 Cohesion: 0.33
@@ -486,52 +684,580 @@ Cohesion: 0.33
 Nodes (6): voltage_restorations, description, min, nullable, required, type
 
 ### Community 93 - "Meter Registry Key Spec"
+Cohesion: 0.40
+Nodes (5): columns, description, type, uniqueness, meter_registry
+
+### Community 94 - "placement.py"
+Cohesion: 0.11
+Nodes (18): close_ring(), convex_hull(), distance_m(), expand_ring(), feeder_bearing(), feeder_routes(), _feeders_by_substation(), local_to_lonlat() (+10 more)
+
+### Community 95 - ".fire"
+Cohesion: 0.09
+Nodes (8): hasImage(), isSourceLoaded(), k(), migrateProjection(), removeControl(), setTerrain(), updateImage(), x()
+
+### Community 97 - "constructor"
+Cohesion: 0.07
+Nodes (30): addControl(), _clearWatch(), constructor(), _createButton(), _createCanvas(), _diffStyle(), _exitFullscreen(), getLngLat() (+22 more)
+
+### Community 98 - "test_replay.py"
+Cohesion: 0.10
+Nodes (16): predicted_episodes(), ReplayClock, severity_of(), xai_view(), _frame(), _heads(), replay(), _subs() (+8 more)
+
+### Community 99 - "co"
+Cohesion: 0.09
+Nodes (9): co, Do(), fo, Io, jo(), mo(), No(), To() (+1 more)
+
+### Community 100 - "Sagemcom MS212 Smart Meter -- STEG Tunisia Project"
+Cohesion: 0.07
+Nodes (29): 10. Questions that still need answers, 11. Recommended next step, 1. Identifying the meter, 2. Communication technologies, 3. What does the MS212 measure?, 4. Can the meter detect faults or abnormal events?, 5. Siemens' involvement in the STEG project, 6. How data travels from the meter to Siemens (+21 more)
+
+### Community 101 - "osm.py"
+Cohesion: 0.11
+Nodes (15): _bbox_clause(), building_centroids(), buildings_query(), buildings_to_geojson(), ensure_ccw(), estimate_height_m(), fetch_overpass(), latin_name() (+7 more)
+
+### Community 102 - "test_v5_scheduler.py"
+Cohesion: 0.13
+Nodes (25): age_years(), count_meter_episodes(), episodes_of(), events(), sched(), scheduler(), storm_at(), test_bad_batch_crosses_feeders() (+17 more)
+
+### Community 103 - "yh"
+Cohesion: 0.08
+Nodes (11): bh(), fh, gh(), l(), mh(), pop(), push(), vh() (+3 more)
+
+### Community 104 - "ho"
+Cohesion: 0.08
+Nodes (3): ho, po, xo
+
+### Community 105 - "test_geo_osm.py"
+Cohesion: 0.07
+Nodes (12): 3. Files created or modified, Created — data and tests, Created — frontend, Created — geographic backend, Modified (one real bug fixed), signed_area(), test_an_explicit_height_tag_wins(), test_buildings_become_closed_counter_clockwise_polygons() (+4 more)
+
+### Community 106 - "scheduler.py"
+Cohesion: 0.14
+Nodes (13): Task 3: Cause catalogue and scheduler for the meter-local families (F1, F2, F6), background_records(), add(), heavy_rain_hours(), hot_hours(), iso(), make_weather(), _random_ts() (+5 more)
+
+### Community 107 - "hs"
+Cohesion: 0.09
+Nodes (11): completeTask(), cs(), ds(), fs(), hs(), process(), processTask(), ps() (+3 more)
+
+### Community 108 - "So"
+Cohesion: 0.08
+Nodes (3): Eo, ga, So
+
+### Community 109 - "physics.py"
+Cohesion: 0.10
+Nodes (7): MeterState, StatefulRegisterIntegrator, AntiTheftSensorModel, LatchedSensorModel, V5Integrator, MeterEpisode, test_representative_labelled_at_anchor()
+
+### Community 110 - "train_hybrid_kalman_ewma.py"
+Cohesion: 0.12
+Nodes (7): _load_detector(), run_comparison(), compute_ece(), evaluate_monitoring_episodes(), ExperimentalHybridDetector, _git_commit(), run_all_experiments()
+
+### Community 111 - "bo"
+Cohesion: 0.09
+Nodes (3): bo, go, vo
+
+### Community 113 - "build.py"
+Cohesion: 0.16
+Nodes (12): build_status(), load_registry(), main(), places_query(), run_build(), _write(), build_frame(), _confidence_cols() (+4 more)
+
+### Community 114 - "I"
+Cohesion: 0.09
+Nodes (3): I(), M(), P()
+
+### Community 115 - "build_v4_splits"
+Cohesion: 0.09
+Nodes (13): 1. Database Architecture & Storage Engine, 2. Populated Tables & Verification Summary, 3. Key Engine Features, 4. Query Performance Benchmark, 5. Usage Example, 6. Associated Documentation & Test Suite, EnergyMind Tunisia: Relational Database Layer Implemented, assign_split() (+5 more)
+
+### Community 116 - "si"
+Cohesion: 0.11
+Nodes (9): ai, ei(), li(), ni, oi, qn(), si(), vi() (+1 more)
+
+### Community 119 - "ll"
+Cohesion: 0.09
+Nodes (12): al(), Cl(), Fl(), kl(), L(), ll, ql(), Ul() (+4 more)
+
+### Community 123 - "SimilarCaseIndex"
+Cohesion: 0.09
+Nodes (12): Current state, Files involved, Goal, Handoff — 2026-12-06, Next step, Security notes, What changed (this session), What failed and why (all resolved) (+4 more)
+
+### Community 124 - "build_report_bundle.py"
+Cohesion: 0.12
+Nodes (7): engineer_features(), run_benchmarking(), build(), main(), _metrics(), write_sample_reports(), evaluate_split()
+
+### Community 125 - "DayReplay"
+Cohesion: 0.26
+Nodes (4): DayReplay, test_alerts_only_after_confirmation(), test_replay_episode_cycles_real_episodes(), test_reports_rows_and_csv()
+
+### Community 126 - "kh"
+Cohesion: 0.09
+Nodes (3): Ah, kh, sh
+
+### Community 128 - "t"
+Cohesion: 0.11
+Nodes (3): br(), Pr, t()
+
+### Community 129 - "v5 Dataset + LLM Root-Cause Investigator — Design"
+Cohesion: 0.09
+Nodes (22): 10. Left to the builder, 11. Decisions log, 1. Intent, 2. Goals, non-goals, anti-goals, 3. Constraints, 5.1 Topology (new structure, all exported), 5.2 New data sources (one file each, joined on ids and time), 5.3 Cause catalogue (six families, 4–5 causes each) (+14 more)
+
+### Community 131 - "dt"
+Cohesion: 0.09
+Nodes (5): At(), ct(), dt, pt, zt()
+
+### Community 132 - "mt"
+Cohesion: 0.11
+Nodes (4): bt, gt(), kt(), mt()
+
+### Community 133 - "Hr"
+Cohesion: 0.11
+Nodes (6): cr(), Hr(), lr(), qr(), tn(), wr()
+
+### Community 134 - "qe"
+Cohesion: 0.12
+Nodes (4): ee(), qe(), sr, ye()
+
+### Community 136 - "sl"
+Cohesion: 0.11
+Nodes (11): Ac(), dc(), el(), fc(), il, nl(), Ol(), pc() (+3 more)
+
+### Community 137 - "Tt"
+Cohesion: 0.17
+Nodes (8): ci(), h(), p(), ht(), ki(), qi(), Tt, zi()
+
+### Community 138 - "V5Store"
+Cohesion: 0.20
+Nodes (3): Task 8: V5Store and the investigation tools, V5Store, test_answer_key_unreadable()
+
+### Community 139 - "Oe"
+Cohesion: 0.12
+Nodes (6): Be(), fe(), ge(), Oe, Ue(), ze()
+
+### Community 140 - "yl"
+Cohesion: 0.15
+Nodes (4): dl, gl, ml(), yl
+
+### Community 143 - "build_replay.py"
+Cohesion: 0.23
+Nodes (12): build_replay(), _load_summary(), main(), _packed(), _read_scored_test(), _readings(), write_replay(), grid_snapshot() (+4 more)
+
+### Community 144 - "main.js"
+Cohesion: 0.21
+Nodes (17): addMarkers(), boot(), fail(), addLayers(), applySeverity(), buildingColor(), refreshData(), setSeverityFilter() (+9 more)
+
+### Community 147 - "r"
+Cohesion: 0.14
+Nodes (5): _down(), Ic(), kc(), qa, r()
+
+### Community 148 - "Qt"
+Cohesion: 0.12
+Nodes (5): ir, Ji(), or, Qt(), tr
+
+### Community 149 - "jl"
+Cohesion: 0.21
+Nodes (4): jl(), Pl(), Tl(), tu()
+
+### Community 150 - "topology.py"
+Cohesion: 0.20
+Nodes (11): assets_frame(), build_topology(), customers_frame(), _cut_runs(), Topology, test_batches_span_feeders_and_age_mix(), test_customers_frame(), test_dcus_20_to_30_gprs_bypass_and_some_span_two_feeders() (+3 more)
+
+### Community 151 - "uc"
+Cohesion: 0.12
+Nodes (6): bc(), lc(), uc(), c(), u(), y()
+
+### Community 152 - "ke"
+Cohesion: 0.15
+Nodes (3): ke(), Le, ri()
+
+### Community 153 - "ch"
+Cohesion: 0.14
+Nodes (3): ch, Ph, zh
+
+### Community 155 - "Interactive 3D City & Neighborhood Visualization — Handover"
+Cohesion: 0.11
+Nodes (17): 10.1 The map now runs on v4, 10.2 The interface was rebuilt around the operator's question, 10.3 Verification after the rebuild, 10. Addendum — v4 rebuild and UI redesign, 1. What I found in the original LAMBOUBA architecture, 2. What I implemented, 4. Mapping technologies, and why, 5. How geographic data is obtained and processed (+9 more)
+
+### Community 156 - "EnergyMind Tunisia — Project Status"
+Cohesion: 0.11
+Nodes (17): 1. Latest updates, 2. The 25 classes (21 anomalies + 4 normal states), 3.1 Detector versions, row level, unseen meters (`test_spatial`), 3.2 Episode level, v4, unseen meters, 3.3 White-box escalation (v3 detector, unseen meters), 3.4 v5: detector and root-cause baseline, 3. Results, 4. Explainability: what "no black box" means here (+9 more)
+
+### Community 157 - "StubMonitor"
+Cohesion: 0.12
+Nodes (3): base(), StubMonitor, StubReports
+
+### Community 158 - "bi"
+Cohesion: 0.12
+Nodes (3): bi(), hi(), jn()
+
+### Community 159 - "nu"
+Cohesion: 0.20
+Nodes (4): bl(), nu, wl(), zo()
+
+### Community 161 - "vu"
+Cohesion: 0.13
+Nodes (13): bu(), e(), r(), C(), Cc(), d(), Nh(), qh() (+5 more)
+
+### Community 162 - "pi"
+Cohesion: 0.14
+Nodes (4): di(), mi(), pi(), ti()
+
+### Community 164 - "build_demo.py"
+Cohesion: 0.17
+Nodes (9): Decisions this plan adds (check these), Global Constraints, Review Focus, v5 Dataset + LLM Root-Cause Investigator Implementation Plan, compute_feature_matrix(), build_demo(), build_features(), main() (+1 more)
+
+### Community 165 - "EnergyMind Tunisia — Human–AI Governance"
+Cohesion: 0.12
+Nodes (16): 1. Summary, 2.1 What the system does automatically today, 2.2 Proposed action tiers — **Planned**, 2.3 Proposed thresholds — **Planned**, 2. Thresholds for automatic actions, 3.1 Today, 3.2 Proposed approval rules — **Planned**, 3. Situations requiring human approval (+8 more)
+
+### Community 166 - "Store"
+Cohesion: 0.16
+Nodes (3): getJSON(), Store, worseOf()
+
+### Community 167 - "ao"
+Cohesion: 0.12
+Nodes (4): ao, jh(), oo(), Ro()
+
+### Community 168 - "resize"
+Cohesion: 0.15
+Nodes (11): _containerDimensions(), _getClampedPixelRatio(), getPixelRatio(), _getUIString(), ma, resize(), _resizeCanvas(), _resizeTransform() (+3 more)
+
+### Community 169 - "Mu"
+Cohesion: 0.15
+Nodes (7): eu(), Iu(), ku(), Mu, Pu(), ru(), zu()
+
+### Community 171 - "Rs"
+Cohesion: 0.14
+Nodes (5): layout(), Ns, paint(), qs, Rs
+
+### Community 172 - "3-minute demo replay — design"
+Cohesion: 0.12
+Nodes (15): 3-minute demo replay — design, Anti-goals, Approaches considered, As built (calls made while building), Decisions (user), Demo dataset — `data/demo/`, Design, Goals (+7 more)
+
+### Community 173 - "panels.js"
+Cohesion: 0.15
+Nodes (14): SEVERITIES, SEVERITY_COLOR, SEVERITY_RANK, TIER1_LABELS, TIER1_SEVERITY, LAYER_GROUPS, setGroupVisible(), PROVENANCE_WORDS (+6 more)
+
+### Community 181 - "test_showcase.py"
+Cohesion: 0.19
+Nodes (8): Task 13: Showcase runs, summary and project status, pick_showcase(), _check(), _entry(), test_cap_enforced(), test_pick_showcase_coverage(), test_pick_showcase_coverage_synthetic(), test_requires_key()
+
+### Community 182 - "replay.py"
+Cohesion: 0.20
+Nodes (5): ReplayUnavailable, alert_view(), audit_csv(), audit_row(), _confidence_text()
+
+### Community 183 - "generate.py"
+Cohesion: 0.16
+Nodes (3): _effect_arrays(), _write_table(), _Writer
+
+### Community 184 - "LAMBOUBA — EnergyMind Tunisia"
+Cohesion: 0.13
+Nodes (14): 1. Install Dependencies (Python 3.11+), 1. Prerequisites (once), 2. Clone, 2. (Optional) Configure On-Click LLM Root-Cause Investigation, 3. Install the Python packages, 3. Prepare the Test Replay and Start the Server, 4. Start the demo server, Attribution (+6 more)
+
+### Community 188 - "Ot"
+Cohesion: 0.15
+Nodes (3): Ft, Ot, St()
+
+### Community 189 - "mc"
+Cohesion: 0.15
+Nodes (6): gc, Is(), mc, Ms(), yc(), zs()
+
+### Community 198 - "EnergyMind Tunisia — Complete Data Foundation Specification & Physical Modeling Architecture"
+Cohesion: 0.14
+Nodes (13): 10. Data Quality and Integrity Model, 13. Raw-versus-Derived Data Boundaries, 14. Storage Evaluation and Recommendation, 15. Data Lifecycle and Versioning, 17. Edge Cases and Failure Handling, 18. Explicit Unresolved Questions, 21. Acceptance Criteria for Declaring the Data Foundation Complete, 3. Verified Current-State Inventory (+5 more)
+
+### Community 199 - "Technician Field Report: Constant metering offset"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 200 - "Technician Field Report: Energy register mismatch"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 201 - "Technician Field Report: Progressive metering drift"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 202 - "Technician Field Report: Neutral current imbalance"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 203 - "Technician Field Report: Neutral disturbance"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 204 - "Technician Field Report: Normal capacitive load (Q4)"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 205 - "Technician Field Report: Normal solar export (Q2)"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 206 - "Technician Field Report: Normal solar export (Q3)"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 207 - "Technician Field Report: Line/load reversal"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 208 - "Technician Field Report: Magnet tampering"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 209 - "Technician Field Report: Combined tampering"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 210 - "Technician Field Report: Phase/neutral swap or neutral bypass"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 211 - "Technician Field Report: Terminal cover opened"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 212 - "Technician Field Report: Main cover opened"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 213 - "Technician Field Report: Constant metering offset"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 214 - "Technician Field Report: Energy register mismatch"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 215 - "Technician Field Report: Frequency deviation"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 216 - "Technician Field Report: Progressive metering drift"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 217 - "Technician Field Report: Neutral current imbalance"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 218 - "Technician Field Report: Neutral disturbance"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 219 - "Technician Field Report: Normal capacitive load (Q4)"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 220 - "Technician Field Report: Normal solar export (Q2)"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 221 - "Technician Field Report: Normal solar export (Q3)"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 222 - "Technician Field Report: Overcurrent"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 223 - "Technician Field Report: Overvoltage"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 224 - "Technician Field Report: Line/load reversal"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 225 - "Technician Field Report: Magnet tampering"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 226 - "Technician Field Report: Phase/neutral swap or neutral bypass"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 227 - "Technician Field Report: Terminal cover opened"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 228 - "Technician Field Report: Main cover opened"
+Cohesion: 0.14
+Nodes (13): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+5 more)
+
+### Community 229 - "grid_incidents"
+Cohesion: 0.29
+Nodes (6): _cluster(), _evidence(), grid_incidents(), _merge_substation(), _scope(), _ts()
+
+### Community 232 - "Se"
+Cohesion: 0.14
+Nodes (7): getSource(), ie(), isParsed(), me(), Se(), setSourceTileLodParams(), syncState()
+
+### Community 234 - "j"
+Cohesion: 0.18
+Nodes (4): j(), vt, xt, z()
+
+### Community 238 - "Technician Field Report: Normal consumption"
+Cohesion: 0.15
+Nodes (12): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+4 more)
+
+### Community 239 - "Technician Field Report: Normal consumption"
+Cohesion: 0.15
+Nodes (12): Data checks, Engineering appendix (audit trail), Evidence for and against, Field checklist, Key readings: measured vs. expected, Last 15 minutes, Priority, Similar past cases (+4 more)
+
+### Community 240 - "esc"
+Cohesion: 0.37
+Nodes (4): prettyClass(), esc(), epHTML(), sevBarWide()
+
+### Community 242 - "Yu"
+Cohesion: 0.18
+Nodes (3): Hu(), Xu, Yu
+
+### Community 244 - "test_partition_v5.py"
 Cohesion: 0.33
-Nodes (6): columns, description, type, uniqueness, primary_keys, meter_registry
+Nodes (8): Task 6: Partition, retrain and re-evaluate the detector on v5; rebuild the report bundle, registry_frame(), select_held_out_segments(), _reg(), test_both_substations_represented(), test_deterministic(), test_fraction_between_18_and_22_percent(), test_whole_segments_held_out()
 
-### Community 94 - "Observation Domains Key Spec"
+### Community 245 - "test_demo_replay.py"
 Cohesion: 0.33
-Nodes (6): columns, description, domains, type, uniqueness, observation_domains
+Nodes (8): _heads(), _meters(), _rows(), _subs(), test_a_lone_meter_power_cut_is_not_an_incident(), test_archive_serves_incidents_grouped_and_a_jump_catalogue(), test_feeder_trip_is_one_incident_named_from_the_feeder_head(), test_flicker_on_one_meter_merges_into_one_alert()
 
-### Community 95 - "Per-Class Recall Chart"
+### Community 248 - "White-Box Escalation Architecture & Benchmark Design (on `B_ewma`)"
+Cohesion: 0.18
+Nodes (10): 1. Objective, 2. Target Failure Modes (`B_ewma` Baseline), 3.1 Multi-Signal Escalation Triggers, 3.2 Per-Meter Causal Episode Grouping, 3. Shared Escalation Router & Causal Evidence Core, 4. Dual-Provenance Thresholds, 6. Two-Tier Technician Report, Tier 1: `EpisodeSummary` (Always-On, 0 LLM Tokens) (+2 more)
+
+### Community 249 - "File Structure"
+Cohesion: 0.18
+Nodes (8): File Structure, Task 10: LLM client and disk cache, Task 11: Investigator loop and guardrails, Task 2: Weather and background (decoy) records, Task 4: Scheduler for the grid and comms families (F3, F4, F5), traps and the answer key, Task 5: v5 physics and generator (all files, deterministic), then the full generation run, Task 9: Rule baseline, eval set, evaluation harness and clue tuning, describe()
+
+### Community 254 - "Hc"
+Cohesion: 0.20
+Nodes (3): Hc, ja, za
+
+### Community 257 - "6.1 Raw Ingestion Schema (`ms212_telemetry_stream`)"
+Cohesion: 0.20
+Nodes (10): 6.1 Raw Ingestion Schema (`ms212_telemetry_stream`), 6.2 Derived Feature Fields (Computed by Ingestion Pipeline — Not Stored Raw), 6. Complete Field Dictionary, Device Health (Raw), Energy Registers (Cumulative — Raw), Identification, Instantaneous Electrical Values (Raw), Power Quality & Interruption Counts (Raw) (+2 more)
+
+### Community 258 - "LazyMonitor"
+Cohesion: 0.20
+Nodes (6): Immediate Fixes Implementation Plan, Task 1: Auto-load `.env` in `src/rootcause/llm_client.py` (TDD), Task 2: Rebuild `data/geo/` for `v5` so `serve.py` Enables Root-Cause & Live Monitoring by Default, Task 3: Run the 6-Episode Groq Showcase (`src.rootcause.showcase`), Task 4: Re-verify Full Suite & Check `sklearn` Warning Hygiene, LazyMonitor
+
+### Community 259 - "manifest.json"
+Cohesion: 0.20
+Nodes (9): bbox, coordinate_order, crs, dataset, description, detector, name, disclosure (+1 more)
+
+### Community 260 - "anchor"
+Cohesion: 0.20
+Nodes (10): anchor, center, city, country, geocoded_via, substation, substations, utility (+2 more)
+
+### Community 265 - "layers"
+Cohesion: 0.22
+Nodes (9): features, file, geometry_provenance, layers, feeders, roads, features, file (+1 more)
+
+### Community 266 - "Prompt for Gemini — Engineer validation & technician work order designs"
+Cohesion: 0.22
+Nodes (8): Constraints, Deliverables, Prompt for Gemini — Engineer validation & technician work order designs, Sample data, Screen 1 — Login page (`/login`), Screen 2 — Engineer decision panel (inside the existing console), Screen 3 — Technician work order (printable page), Visual system (match the existing console)
+
+### Community 267 - "On"
+Cohesion: 0.28
+Nodes (8): _createDelegatedListener(), getLayer(), off(), On(), once(), queryRenderedFeatures(), _removeDelegatedListener(), _saveDelegatedListener()
+
+### Community 269 - "Sagemcom MS212 Neighborhood Telemetry Dataset — Executive Guide"
+Cohesion: 0.25
+Nodes (7): 1. Voltage Parameters in This Dataset, 2. All Possible Problems in the Data (22 Problem Classes), 3.1 Column Dictionary (33 Columns), 3. Dataset Architecture & Schema Reference, 4. Key Rules for Machine Learning Practitioners, Problem Classification Matrix, Sagemcom MS212 Neighborhood Telemetry Dataset — Executive Guide
+
+### Community 277 - "buildings"
+Cohesion: 0.29
+Nodes (7): features, file, geometry_provenance, height_sources, estimated_from_footprint, osm_levels, buildings
+
+### Community 278 - "rootcause/conftest.py"
+Cohesion: 0.48
+Nodes (5): answer_key(), any_meter(), sample_anchors(), store(), v5_root()
+
+### Community 281 - "city_view"
+Cohesion: 0.33
+Nodes (6): city_view, bearing, center_lat, center_lon, pitch, zoom
+
+### Community 282 - "status"
+Cohesion: 0.33
+Nodes (6): status, episodes, file, meters, operational_date, provenance
+
+### Community 283 - "EnergyMind Data Relationships & Topology"
+Cohesion: 0.33
+Nodes (4): meter_id Foreign Key, Cross-Domain Join Recipes, EnergyMind Data Relationships & Topology, Domain Entity-Relationship Model
+
+### Community 284 - "EnergyMind Relational Database Architecture"
+Cohesion: 0.40
+Nodes (6): EnergyMind Relational Database Architecture, incident_audit_log Table, Operator Verdict Logging (log_incident_verdict), Relational Views (v_active_telemetry, v_tamper_incidents), SQLite Pragmas Configuration, SQLite WAL Mode Database
+
+### Community 291 - "16. Validation and Testing Specification"
+Cohesion: 0.40
+Nodes (5): 16.1 Structural & Schema Compliance Tests, 16.2 Physical Constraint Tests, 16.3 Temporal Continuity Tests, 16.4 Reproducibility & Zero-Leakage Tests, 16. Validation and Testing Specification
+
+### Community 292 - "attribution"
+Cohesion: 0.40
+Nodes (5): attribution, applies_to, license, text, url
+
+### Community 293 - "meters"
+Cohesion: 0.40
+Nodes (5): meters, features, file, geometry_provenance, snapped_to_building
+
+### Community 294 - "neighborhoods"
+Cohesion: 0.40
+Nodes (5): neighborhoods, features, file, geometry_provenance, name_provenance
+
+### Community 298 - "QualityFlag"
 Cohesion: 0.50
-Nodes (5): Hybrid XGBoost + Causal EWMA Per-Scenario Accuracy (25 classes, test_spatial), meter_drift (worst class, 53.4%), Classes at 100% recall (grid events, equipment faults, io_swap, dropout, etc.), test_spatial split (10 unseen meters), Weak tail: tamper_top_cover 71.3%, tamper_terminal_cover 77.6%, constant_bias 81.3%, energy_power_mismatch 87.4%
+Nodes (3): 20. Risks and Future Migration Considerations, 22. A Concise Decision Log, QualityFlag
 
-### Community 97 - "Semver Policy"
+### Community 299 - "4. Data Requirements and Justification"
 Cohesion: 0.50
-Nodes (4): semver_policy, major, minor, patch
+Nodes (4): 4.1 Electrical Telemetry Variables, 4.2 Derived Fields (Computed from Raw MS212 Registers — Not Stored Raw), 4. Data Requirements and Justification, Detailed Physical Evaluation of Core Channels
 
-## Ambiguous Edges - Review These
-- `CausalEWMAMonitor` → `meter_drift (worst class, 53.4%)`  [AMBIGUOUS]
-  reports/evaluation_charts/all_25_scenarios_recall.png · relation: conceptually_related_to
-- `HybridXGBoostDetector` → `Per-Scenario Accuracy Comparison: test_spatial (25/25) vs test_temporal (23/25)`  [AMBIGUOUS]
-  reports/evaluation_charts/test_spatial_vs_temporal.png · relation: references
-- `DEC-008: Current Rating Corrected 5(60)A to 5(80)A` → `MS212 Current Rating 5(60)A (120-240V)`  [AMBIGUOUS]
-  DATA_FOUNDATION_SPECIFICATION.md · relation: conceptually_related_to
+### Community 300 - "substation"
+Cohesion: 0.50
+Nodes (4): substation, features, file, geometry_provenance
+
+### Community 308 - "Vendored third-party assets"
+Cohesion: 0.50
+Nodes (3): Basemap tiles, Content-Security-Policy, Vendored third-party assets
+
+### Community 309 - "11. Dataset and Simulation Strategy"
+Cohesion: 0.67
+Nodes (3): 11.1 Generation Taxonomy, 11.2 Reproducibility & Zero-Leakage Guarantee, 11. Dataset and Simulation Strategy
+
+### Community 310 - "12. Anomaly Labeling and Ground-Truth Model"
+Cohesion: 0.67
+Nodes (3): 12.1 Multi-Level Labeling Architecture, 12.2 Canonical Ground-Truth Registry Schema (`labels.csv`), 12. Anomaly Labeling and Ground-Truth Model
+
+### Community 311 - "19. Architectural Decisions and Rejected Alternatives"
+Cohesion: 0.67
+Nodes (3): 19. Architectural Decisions and Rejected Alternatives, Decision 1: Power Factor as Derived Scalar + Native Boolean Event Flag, Decision 2: Per-Quadrant Reactive Registers Accepted in Raw Ingestion Schema *(REVERSED from prior spec)*
+
+### Community 312 - "23. Completion Gate & Readiness Verdict"
+Cohesion: 0.67
+Nodes (3): 23. Completion Gate & Readiness Verdict, Final Verdict, Requirement Classification Status
+
+### Community 313 - "2. Repository and Existing-Data Investigation"
+Cohesion: 0.67
+Nodes (3): 2.1 File & Artifact Inventory, 2.2 Deep Investigation of Existing Data Generation (`simulator.py`), 2. Repository and Existing-Data Investigation
 
 ## Knowledge Gaps
-- **112 isolated node(s):** `Top Predictive Features (neutral_imbalance_ratio, sin/cos time, voltage_roll_mean_15m, residual_voltage_V)`, `Stealth Magnetic Tamper (35% shielded, flag unset)`, `Diurnal Residential Load Model (sin^2 harmonics + Gamma noise)`, `Discrete Energy Step Residual r_E`, `4-Stage Chain-of-Thought ChatML Instruction Dataset` (+107 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 757 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **24 isolated node(s):** `B_ewma baseline detector`, `Escalation trigger: ewma_disagreement`, `neutral_imbalance_ratio feature`, `residual_power_roll_mean_15m feature`, `Sagemcom MS212 datasheet` (+19 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 3006 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **104 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `NeighborhoodDataLoader` connect `NeighborhoodDataLoader` to `Training Scripts & Libraries`, `Domain Data Architecture`, `Escalation Benchmark & Reports`, `Escalation Core & Triggers`, `Train/Test Partitioning`, `EscalationService`, `Schema Validator`, `Domain Loader Methods`, `Spatio-Temporal Partitioner`, `XGBoost+CUSUM Design`, `Meter Registry Loading`, `Loader Tests`, `Data Contracts & Versioning`?**
-  _High betweenness centrality (0.106) - this node is a cross-community bridge._
-- **Are the 16 inferred relationships involving `HybridXGBoostDetector` (e.g. with `Per-Scenario F1 Across All 25 Classes (test_spatial) chart` and `Hybrid XGBoost + Causal EWMA Per-Scenario Accuracy (25 classes, test_spatial)`) actually correct?**
-  _`HybridXGBoostDetector` has 16 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Top Predictive Features (neutral_imbalance_ratio, sin/cos time, voltage_roll_mean_15m, residual_voltage_V)`, `Stealth Magnetic Tamper (35% shielded, flag unset)`, `Diurnal Residential Load Model (sin^2 harmonics + Gamma noise)` to the rest of the system?**
-  _112 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Training Scripts & Libraries` be split into smaller, more focused modules?**
-  _Cohesion score 0.05826330532212885 - nodes in this community are weakly interconnected._
-- **Why does `EnergyMindDatabase` connect `SQLite Database Layer` to `Entity Model & Tables`, `Schema Validator`, `Label Taxonomy & Dataset Guide`, `Domain Data Architecture`?**
-  _High betweenness centrality (0.091) - this node is a cross-community bridge._
-
-### Low-confidence Hints
-_AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
-
-- **What is the exact relationship between `CausalEWMAMonitor` and `meter_drift (worst class, 53.4%)`?**
-  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **What is the exact relationship between `HybridXGBoostDetector` and `Per-Scenario Accuracy Comparison: test_spatial (25/25) vs test_temporal (23/25)`?**
-  _Edge tagged AMBIGUOUS (relation: references) - confidence is low._
+- **Why does `_` connect `_` to `Fi`, `gi`, `lt`, `wi`, `xe`, `ca`, `s`, `rt`, `xs`, `ka`, `n`, `mr`, `ur`, `_update`, `_n`, `.fire`, `constructor`, `co`, `yh`, `ho`, `hs`, `So`, `bo`, `ea`, `I`, `si`, `Jc`, `ll`, `jt`, `ra`, `re`, `kh`, `ba`, `t`, `dt`, `mt`, `Hr`, `qe`, `H`, `sl`, `Tt`, `Oe`, `yl`, `g`, `sa`, `b`, `Ce`, `r`, `Qt`, `jl`, `uc`, `ke`, `ch`, `yt`, `bi`, `nu`, `q`, `vu`, `pi`, `va`, `ao`, `resize`, `Mu`, `it`, `Rs`, `aa`, `os`, `._calcMatrices`, `Y`, `pa`, `ta`, `vc`, `da`, `Ot`, `mc`, `rh`, `we`, `f`, `fa`, `he`, `O`, `Wt`, `Te`, `nr`, `ya`, `Se`, `lo`, `j`, `oa`, `xr`, `ha`, `Yu`, `ia`, `Ih`, `ne`, `ko`, `Hc`, `la`, `xa`, `Pe`, `wo`, `na`, `On`, `ii`, `lp`, `uh`, `ui`, `vr`, `zr`, `ou`, `.getZoom`, `._ease`, `.populate`, `je`, `ua`, `hl`, `.setPitch`, `us`, `xc`?**
+  _High betweenness centrality (0.156) - this node is a cross-community bridge._
+- **Are the 6 inferred relationships involving `_` (e.g. with `Et()` and `.br()`) actually correct?**
+  _`_` has 6 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `B_ewma baseline detector`, `Escalation trigger: ewma_disagreement`, `neutral_imbalance_ratio feature` to the rest of the system?**
+  _24 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `typing` be split into smaller, more focused modules?**
+  _Cohesion score 0.05802469135802469 - nodes in this community are weakly interconnected._
+- **Why does `NeighborhoodDataLoader` connect `NeighborhoodDataLoader` to `typing`, `test_replay.py`, `Domain Data Architecture`, `json`, `numpy`, `train_hybrid_kalman_ewma.py`, `Train/Test Partitioning`, `build.py`, `Spatio-Temporal Partitioner`, `HybridXGBoostDetector`, `replay.py`, `ReportBackend`, `EnergyMind Data Relationships & Topology`, `build_report_bundle.py`, `DayReplay`, `serve.py`, `Data Contracts & Versioning`?**
+  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Should `generate_v5` be split into smaller, more focused modules?**
+  _Cohesion score 0.08456659619450317 - nodes in this community are weakly interconnected._
+- **Why does `lt()` connect `lt` to `._calcMatrices`, `.calculatePosMatrix`, `.coordinatePoint`, `.getCameraPoint`, `he`, `Pe`, `.screenPointToMercatorCoordinate`, `_`, `ch`?**
+  _High betweenness centrality (0.015) - this node is a cross-community bridge._

@@ -9,10 +9,9 @@
       "name": "Neutral current imbalance",
       "tier1": "EQUIPMENT_FAULT",
       "tier1_name": "Equipment fault",
-      "confidence": 0.9276,
-      "confidence_words": "Likely"
+      "confidence": 0.9276
     },
-    "summary": "MS212-TN-0013: Neutral current imbalance (Equipment fault), likely (93 %). Visit: within 72 hours.",
+    "summary": "MS212-TN-0013: Neutral current imbalance (Equipment fault). Visit: within 72 hours.",
     "severity": {
       "safety": "medium",
       "revenue": "low",
@@ -817,6 +816,6 @@
     "Look for a neutral shared with a neighbour."
   ],
   "engine_note": "MS212-TN-0013 @ 2026-11-13T04:50:00+00:00: neutral_current_imbalance (EQUIPMENT_FAULT) [override, conf=0.93] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0013: Neutral current imbalance (Equipment fault), likely (93 %). Visit: within 72 hours.",
+  "executive_note": "MS212-TN-0013: Neutral current imbalance (Equipment fault). Visit: within 72 hours.",
   "llm_polished": false
 }

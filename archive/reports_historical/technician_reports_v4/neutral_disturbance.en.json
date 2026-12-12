@@ -9,10 +9,9 @@
       "name": "Neutral disturbance",
       "tier1": "FALSIFICATION_ATTACK",
       "tier1_name": "Fraud / tampering",
-      "confidence": 0.8901,
-      "confidence_words": "Likely"
+      "confidence": 0.8901
     },
-    "summary": "MS212-TN-0003: Neutral disturbance (Fraud / tampering), likely (89 %). Visit: within 72 hours.",
+    "summary": "MS212-TN-0003: Neutral disturbance (Fraud / tampering). Visit: within 72 hours.",
     "severity": {
       "safety": "medium",
       "revenue": "medium",
@@ -829,6 +828,6 @@
     "Check neutral connections at the meter and the service drop for corrosion or looseness."
   ],
   "engine_note": "MS212-TN-0003 @ 2026-11-23T19:03:00+00:00: neutral_disturbance (FALSIFICATION_ATTACK) [abstain_keep_baseline, conf=0.89] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0003: Neutral disturbance (Fraud / tampering), likely (89 %). Visit: within 72 hours.",
+  "executive_note": "MS212-TN-0003: Neutral disturbance (Fraud / tampering). Visit: within 72 hours.",
   "llm_polished": false
 }

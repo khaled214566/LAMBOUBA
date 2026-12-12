@@ -1,7 +1,7 @@
 # Technician Field Report: Normal solar export (Q2)
 **Meter:** `MS212-TN-0092` | **Time:** `2026-11-13T07:31:00+00:00` | **Episode:** `EP-MS212-TN-0092-07510`
 
-> MS212-TN-0092: Normal solar export (Q2) (Normal), uncertain, verify before acting (57 %). Visit: no visit needed.
+> MS212-TN-0092: Normal solar export (Q2) (Normal). Visit: no visit needed.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 A registered PV installation is exporting energy. On this meter, the key readings are within their normal ranges. None, if the customer has a PV contract.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Uncertain, verify before acting (57 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Normal solar export (Q2) (57 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

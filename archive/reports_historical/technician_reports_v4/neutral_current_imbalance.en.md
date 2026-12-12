@@ -1,7 +1,7 @@
 # Technician Field Report: Neutral current imbalance
 **Meter:** `MS212-TN-0013` | **Time:** `2026-11-13T04:50:00+00:00` | **Episode:** `EP-MS212-TN-0013-02713`
 
-> MS212-TN-0013: Neutral current imbalance (Equipment fault), likely (93 %). Visit: within 72 hours.
+> MS212-TN-0013: Neutral current imbalance (Equipment fault). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 Much more current on the neutral than on the phase: shared neutral, wiring fault or diversion. On this meter, meter tamper / event sensors: Neutral disturbance sensor (expected none active); meter self-diagnostic: 1 of 15 minutes not OK (expected all OK). Overheating of the neutral conductor and wrong billing.
 
 ## Why the system thinks so
-**Decided by:** Verification tree · **Confidence:** Likely (93 %)
+**Decided by:** Verification tree
 
 The AI model first answered Neutral disturbance (47 %). The verification tree overruled it.
 

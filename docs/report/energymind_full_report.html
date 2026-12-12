@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EnergyMind Tunisia — Full Project Report</title>
+<style>
+@page {
+  size: A4;
+  margin: 22mm 20mm 22mm 20mm;
+  @top-left { content: "EnergyMind Tunisia — Full Project Report"; font: 8.5pt "Segoe UI", Arial, sans-serif; color: #6b7785; }
+  @top-right { content: "IEEE TSYP14 · PES Technical Challenge"; font: 8.5pt "Segoe UI", Arial, sans-serif; color: #6b7785; }
+  @bottom-left { content: "Team LAMBOUBA · December 2026"; font: 8.5pt "Segoe UI", Arial, sans-serif; color: #6b7785; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8.5pt "Segoe UI", Arial, sans-serif; color: #6b7785; }
+}
+@page :first {
+  margin: 0;
+  @top-left { content: none; } @top-right { content: none; }
+  @bottom-left { content: none; } @bottom-right { content: none; }
+}
+:root { --ink:#1b2430; --muted:#5b6673; --accent:#0d4f6c; --accent2:#1f7a8c; --line:#d5dbe1; --soft:#eef3f6; --warm:#b5462f; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin:0; color:var(--ink); font: 10.5pt/1.55 "Segoe UI", "Helvetica Neue", Arial, sans-serif; }
+p { margin: 0 0 9pt; text-align: justify; hyphens: auto; }
+ul, ol { margin: 0 0 9pt; padding-left: 18pt; }
+li { margin-bottom: 3pt; }
+code, .mono { font-family: "Cascadia Mono", Consolas, monospace; font-size: 9pt; background: var(--soft); padding: 0 3px; border-radius: 2px; }
+em { font-style: italic; }
+strong { font-weight: 600; }
+
+/* cover */
+.cover { height: 297mm; width: 210mm; position: relative; page-break-after: always; overflow: hidden; background: #0b2f42; color: #fff; }
+.cover .band { position:absolute; left:0; right:0; bottom:0; height: 92mm; background: #f4f7f9; color: var(--ink); padding: 16mm 22mm; }
+.cover .top { padding: 26mm 22mm 0; }
+.cover .kicker { font-size: 10pt; letter-spacing: .18em; text-transform: uppercase; color: #8fc7d6; margin-bottom: 14mm; }
+.cover h1 { font-size: 34pt; line-height: 1.12; margin: 0 0 7mm; font-weight: 600; letter-spacing: -.01em; }
+.cover .sub { font-size: 14.5pt; line-height: 1.4; color: #cfe3ea; max-width: 150mm; margin-bottom: 12mm; }
+.cover .pill { display:inline-block; border:1px solid #5fa9bd; color:#bfe0e9; padding: 4px 12px; border-radius: 20px; font-size: 9.5pt; margin-right: 6px; }
+.cover .grid { position:absolute; right:-30mm; top:118mm; opacity:.18; }
+.cover table.meta { border-collapse: collapse; font-size: 10pt; width: 100%; }
+.cover table.meta td { padding: 4pt 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cover table.meta td:first-child { color: var(--muted); width: 45mm; }
+.cover .doc { font-size: 12pt; font-weight: 600; color: var(--accent); margin-bottom: 6mm; letter-spacing:.02em; }
+
+/* headings */
+h2.chapter { font-size: 19pt; color: var(--accent); margin: 0 0 4mm; padding-bottom: 3mm; border-bottom: 2.5px solid var(--accent); font-weight: 600; page-break-before: always; break-after: avoid; }
+h2.chapter .num { color: var(--accent2); margin-right: 8pt; }
+h3 { font-size: 13pt; color: var(--ink); margin: 14pt 0 5pt; font-weight: 600; break-after: avoid; }
+h3 .num { color: var(--accent2); margin-right: 6pt; }
+h4 { font-size: 11pt; margin: 10pt 0 4pt; color: var(--accent); font-weight: 600; break-after: avoid; }
+.lead { font-size: 11.5pt; color: #2c3a48; }
+
+/* boxes */
+.callout { border-left: 4px solid var(--accent2); background: var(--soft); padding: 8pt 12pt; margin: 8pt 0 12pt; break-inside: avoid; }
+.callout.warn { border-left-color: var(--warm); background: #fbf1ee; }
+.callout .t { font-weight: 600; color: var(--accent); margin-bottom: 3pt; }
+.callout.warn .t { color: var(--warm); }
+.callout p:last-child { margin-bottom: 0; }
+
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8pt; margin: 10pt 0 14pt; }
+.kpi { border: 1px solid var(--line); border-top: 3px solid var(--accent2); padding: 8pt 10pt; break-inside: avoid; }
+.kpi .v { font-size: 20pt; font-weight: 600; color: var(--accent); line-height: 1.1; }
+.kpi .l { font-size: 9pt; color: var(--muted); margin-top: 3pt; line-height: 1.35; }
+
+/* tables */
+.tbl { margin: 8pt 0 14pt; break-inside: avoid; }
+.tbl .cap, figure figcaption { font-size: 9.5pt; color: var(--muted); margin-bottom: 4pt; }
+.tbl .cap b, figure figcaption b { color: var(--ink); }
+table.data { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+table.data th { text-align: left; background: var(--accent); color: #fff; font-weight: 600; padding: 5pt 7pt; }
+table.data td { padding: 4.5pt 7pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.data tr:nth-child(even) td { background: #f7f9fb; }
+table.data td.n, table.data th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.data tr.ref td { background: #e3eef3 !important; font-weight: 600; }
+table.data tr.total td { border-top: 1.5px solid var(--ink); font-weight: 600; }
+table.small { font-size: 8.6pt; }
+table.small th, table.small td { padding: 3.5pt 5pt; }
+.tnote { font-size: 8.5pt; color: var(--muted); margin-top: 3pt; }
+
+figure { margin: 10pt 0 14pt; break-inside: avoid; }
+figure svg { width: 100%; height: auto; display: block; }
+figure figcaption { margin-top: 5pt; margin-bottom: 0; }
+
+.eq { display: flex; align-items: center; justify-content: space-between; margin: 6pt 0 10pt; padding: 6pt 14pt; break-inside: avoid; font-family: Cambria, "Times New Roman", serif; font-size: 12pt; }
+.eq .body { flex: 1; text-align: center; }
+.eq .no { color: var(--muted); font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; }
+.eq i, .m i { font-style: italic; }
+.m { font-family: Cambria, "Times New Roman", serif; font-size: 11pt; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 3px; }
+.frac > span:first-child { border-bottom: 1px solid var(--ink); padding: 0 3px; }
+.frac > span { padding: 0 3px; line-height: 1.25; }
+
+/* toc */
+.toc { page-break-before: always; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { display: flex; align-items: baseline; margin: 0; padding: 4pt 0; }
+.toc li.l1 { font-weight: 600; margin-top: 7pt; font-size: 11pt; }
+.toc li.l2 { padding-left: 18pt; font-size: 10pt; color: #2c3a48; }
+.toc li .dots { flex: 1; border-bottom: 1px dotted #9aa5b1; margin: 0 6pt; transform: translateY(-3pt); }
+.toc li .pg { min-width: 18pt; text-align: right; font-variant-numeric: tabular-nums; }
+.toc .no { display: inline-block; width: 26pt; color: var(--accent2); }
+.toc li.l2 .no { width: 30pt; }
+
+.refs { font-size: 9.2pt; }
+.refs li { margin-bottom: 4pt; text-align: left; }
+.refs ol { padding-left: 24pt; }
+.badge { display:inline-block; font-size: 8pt; font-weight: 600; letter-spacing: .05em; padding: 1px 6px; border-radius: 3px; background: #fbe3dc; color: var(--warm); vertical-align: middle; }
+.cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+.keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <svg class="grid" width="190mm" height="190mm" viewBox="0 0 400 400" aria-hidden="true">
+    <g fill="none" stroke="#9fd3e0" stroke-width="1.4">
+      <circle cx="200" cy="200" r="60"/><circle cx="200" cy="200" r="120"/><circle cx="200" cy="200" r="180"/>
+      <path d="M200 20 V380 M20 200 H380 M73 73 L327 327 M327 73 L73 327"/>
+    </g>
+    <g fill="#9fd3e0"><circle cx="200" cy="80" r="7"/><circle cx="320" cy="200" r="7"/><circle cx="115" cy="285" r="7"/><circle cx="285" cy="285" r="7"/><circle cx="80" cy="200" r="7"/><circle cx="200" cy="200" r="11"/></g>
+  </svg>
+  <div class="top">
+    <div class="kicker">IEEE TSYP14 · PES Technical Challenge · Phase 2</div>
+    <h1>EnergyMind Tunisia</h1>
+    <div class="sub">A transparent trust layer for smart-meter anomaly detection, human–AI escalation and collective defense</div>
+    <span class="pill">Full Project Report</span><span class="pill">Version 1.0</span>
+  </div>
+  <div class="band">
+    <div class="doc">Document information</div>
+    <table class="meta">
+      <tr><td>Prepared by</td><td>Team LAMBOUBA</td></tr>
+      <tr><td>Challenge</td><td>EnergyMind Tunisia — Architects of the Energy Noosphere</td></tr>
+      <tr><td>Scope</td><td>Smart-metered low-voltage neighborhood, Sfax (simulated STEG network, 200 Sagemcom MS212 meters)</td></tr>
+      <tr><td>Covers</td><td>Complete workflow · Escalation logic · Collective-defense design · Model benchmark</td></tr>
+      <tr><td>Repository</td><td>github.com/khaled214566/LAMBOUBA</td></tr>
+      <tr><td>Date</td><td>12 December 2026</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================ EXEC SUMMARY ============================ -->
+<h2 class="chapter" id="s-exec" style="page-break-before: avoid;">Executive Summary</h2>
+
+<p class="lead">EnergyMind is an artificial-intelligence (AI) trust layer that stands between the raw telemetry of a smart-metered neighborhood and any action taken on it. It detects when meters, sensors or data are failing, biased or falsified, explains every verdict in terms an engineer can check, and decides openly when the software may act alone and when a person must decide.</p>
+
+<p>The working prototype monitors 200 simulated Sagemcom MS212 meters on a STEG-style low-voltage network in Sfax, one reading per meter per minute over 14 days. A gradient-boosted tree classifier (XGBoost), fed by a causal drift monitor, assigns every minute to one of 25 classes in five groups and separates genuine grid events from equipment faults, falsification attacks and data-quality problems, as the challenge requires.</p>
+
+<div class="kpis">
+  <div class="kpi"><div class="v">97.84%</div><div class="l">25-class macro-F1 on 44 meters whose whole cable segments were withheld from training</div></div>
+  <div class="kpi"><div class="v">0.38%</div><div class="l">False alarms on normal minutes, on the same unseen meters</div></div>
+  <div class="kpi"><div class="v">98.33%</div><div class="l">Anomaly episodes detected (confirmed on 2 of 5 consecutive minutes)</div></div>
+  <div class="kpi"><div class="v">0.0015</div><div class="l">Calibration error: a stated 95% confidence is right about 95% of the time</div></div>
+  <div class="kpi"><div class="v">66.5%</div><div class="l">Root cause named first by the rule baseline among 28 hidden causes (17.9% by chance)</div></div>
+  <div class="kpi"><div class="v">16</div><div class="l">Challenger models benchmarked against the deployed detector under identical conditions</div></div>
+</div>
+
+<p><strong>Complete workflow.</strong> An offline build turns a seeded, cause-driven simulation into a calibrated detector whose every threshold is recorded with its origin. Online, each minute is scored, alerts are confirmed and explained with exact feature attributions, an engineer may ask for the likely root cause, and every case ends in a recorded human decision and a printable field work order (Section 3).</p>
+
+<p><strong>Escalation logic.</strong> Six layers decide how much scrutiny each verdict receives. Uncertain verdicts go to a readable decision tree for a second opinion; alerts must persist before they are raised; urgency rises with physical risk; a bounded, validated language model investigates root causes on request; and only an authenticated engineer can confirm, correct or dismiss a case. The single automatic action is issuing a work order at exactly 100% confidence, recorded under a dedicated system account. All decisions go to an append-only log (Section 4).</p>
+
+<p><strong>Collective defense.</strong> We document how several such nodes — neighborhoods, factory lines, microgrids — can share anomaly signatures, calibration insights and model updates while raw consumption data, identities and decisions never leave the node, and how the network protects itself against poisoned contributions (Section 5).</p>
+
+<p><strong>Model choice.</strong> A benchmark of 16 challengers confirms XGBoost as the right model family. It also shows that the deployed model was trained before the dataset was last regenerated and should be retrained, and that a temporal neural network is the best candidate specialist for slow drift and bias (Section 6).</p>
+
+<!-- ============================ TOC ============================ -->
+<section class="toc">
+<h2 class="chapter" style="page-break-before: avoid;">Contents</h2>
+<ol>
+<li class="l1"><span class="no">1</span><span>Introduction</span><span class="dots"></span><span class="pg">5</span></li>
+<li class="l2"><span class="no">1.1</span><span>The challenge</span><span class="dots"></span><span class="pg">5</span></li>
+<li class="l2"><span class="no">1.2</span><span>Objectives</span><span class="dots"></span><span class="pg">5</span></li>
+<li class="l2"><span class="no">1.3</span><span>Related work</span><span class="dots"></span><span class="pg">5</span></li>
+<li class="l2"><span class="no">1.4</span><span>Structure of this report</span><span class="dots"></span><span class="pg">5</span></li>
+<li class="l1"><span class="no">2</span><span>System and Data</span><span class="dots"></span><span class="pg">7</span></li>
+<li class="l2"><span class="no">2.1</span><span>The monitored network</span><span class="dots"></span><span class="pg">7</span></li>
+<li class="l2"><span class="no">2.2</span><span>Anomaly taxonomy</span><span class="dots"></span><span class="pg">7</span></li>
+<li class="l2"><span class="no">2.3</span><span>How the anomalies were generated</span><span class="dots"></span><span class="pg">7</span></li>
+<li class="l2"><span class="no">2.4</span><span>Leak-free evaluation splits</span><span class="dots"></span><span class="pg">8</span></li>
+<li class="l1"><span class="no">3</span><span>Complete Workflow</span><span class="dots"></span><span class="pg">9</span></li>
+<li class="l2"><span class="no">3.1</span><span>Step 1 — Feature construction</span><span class="dots"></span><span class="pg">9</span></li>
+<li class="l2"><span class="no">3.2</span><span>Step 2 — Causal drift monitor (EWMA)</span><span class="dots"></span><span class="pg">9</span></li>
+<li class="l2"><span class="no">3.3</span><span>Step 3 — Hierarchical classifier</span><span class="dots"></span><span class="pg">10</span></li>
+<li class="l2"><span class="no">3.4</span><span>Step 4 — Explanation and technician report</span><span class="dots"></span><span class="pg">10</span></li>
+<li class="l2"><span class="no">3.5</span><span>Step 5 — Alerting and the operations console</span><span class="dots"></span><span class="pg">11</span></li>
+<li class="l2"><span class="no">3.6</span><span>Step 6 — Root-cause investigation</span><span class="dots"></span><span class="pg">11</span></li>
+<li class="l2"><span class="no">3.7</span><span>Step 7 — Decision, work order and audit</span><span class="dots"></span><span class="pg">11</span></li>
+<li class="l1"><span class="no">4</span><span>Escalation Logic</span><span class="dots"></span><span class="pg">12</span></li>
+<li class="l2"><span class="no">4.1</span><span>Thresholds and where they come from</span><span class="dots"></span><span class="pg">12</span></li>
+<li class="l2"><span class="no">4.2</span><span>Layers 1 and 2 — Confidence-based routing to a white-box re-check</span><span class="dots"></span><span class="pg">13</span></li>
+<li class="l2"><span class="no">4.3</span><span>Layer 3 — Alert confirmation, severity and network incidents</span><span class="dots"></span><span class="pg">14</span></li>
+<li class="l2"><span class="no">4.4</span><span>Layer 4 — Urgency and confidence bands</span><span class="dots"></span><span class="pg">14</span></li>
+<li class="l2"><span class="no">4.5</span><span>Layer 5 — Bounded root-cause escalation</span><span class="dots"></span><span class="pg">14</span></li>
+<li class="l2"><span class="no">4.6</span><span>Layer 6 — Human governance and the case lifecycle</span><span class="dots"></span><span class="pg">15</span></li>
+<li class="l2"><span class="no">4.7</span><span>Guarding against over-trust and under-trust</span><span class="dots"></span><span class="pg">16</span></li>
+<li class="l1"><span class="no">5</span><span>Collective-Defense Design</span><span class="dots"></span><span class="pg">17</span></li>
+<li class="l2"><span class="no">5.1</span><span>Nodes, agents and roles</span><span class="dots"></span><span class="pg">17</span></li>
+<li class="l2"><span class="no">5.2</span><span>What is shared, what stays local, and why</span><span class="dots"></span><span class="pg">17</span></li>
+<li class="l2"><span class="no">5.3</span><span>Sharing protocol</span><span class="dots"></span><span class="pg">18</span></li>
+<li class="l2"><span class="no">5.4</span><span>Protecting the collective against poisoning</span><span class="dots"></span><span class="pg">18</span></li>
+<li class="l2"><span class="no">5.5</span><span>Cross-node escalation</span><span class="dots"></span><span class="pg">19</span></li>
+<li class="l2"><span class="no">5.6</span><span>Path from the single-node prototype</span><span class="dots"></span><span class="pg">19</span></li>
+<li class="l1"><span class="no">6</span><span>Results</span><span class="dots"></span><span class="pg">20</span></li>
+<li class="l2"><span class="no">6.1</span><span>Metrics</span><span class="dots"></span><span class="pg">20</span></li>
+<li class="l2"><span class="no">6.2</span><span>Detector performance</span><span class="dots"></span><span class="pg">20</span></li>
+<li class="l2"><span class="no">6.3</span><span>White-box escalation</span><span class="dots"></span><span class="pg">20</span></li>
+<li class="l2"><span class="no">6.4</span><span>Root-cause investigation</span><span class="dots"></span><span class="pg">21</span></li>
+<li class="l2"><span class="no">6.5</span><span>Benchmark: XGBoost against 16 challengers</span><span class="dots"></span><span class="pg">21</span></li>
+<li class="l1"><span class="no">7</span><span>Limitations and Next Steps</span><span class="dots"></span><span class="pg">25</span></li>
+<li class="l2"><span class="no">7.1</span><span>Limitations</span><span class="dots"></span><span class="pg">25</span></li>
+<li class="l2"><span class="no">7.2</span><span>Recommended next steps</span><span class="dots"></span><span class="pg">25</span></li>
+<li class="l1"><span class="no">8</span><span>Conclusion</span><span class="dots"></span><span class="pg">26</span></li>
+<li class="l1"><span class="no"></span><span>References</span><span class="dots"></span><span class="pg">27</span></li>
+<li class="l1"><span class="no"></span><span>Appendix A — The 25 Classes and Their Scores</span><span class="dots"></span><span class="pg">29</span></li>
+</ol>
+</section>
+
+<!-- ============================ 1 INTRO ============================ -->
+<h2 class="chapter" id="s1"><span class="num">1</span>Introduction</h2>
+
+<h3 id="s1-1"><span class="num">1.1</span>The challenge</h3>
+<p>Tunisia's distribution grid faces seasonal peaks, fast-growing rooftop solar and a rising number of smart meters and Internet of Things (IoT) devices. Each new device is one more place where a fault, a miscalibration or a falsified reading can silently corrupt the data that automated systems act on. As AI takes on more grid decisions, the question is no longer only whether it predicts well, but whether it can be trusted and who is accountable when it is wrong.</p>
+<p>The EnergyMind Tunisia challenge therefore asks for a <em>trust layer</em>: an AI system that sits between raw energy data and automated action. We chose a smart-metered neighborhood as our slice of the energy system.</p>
+
+<h3 id="s1-2"><span class="num">1.2</span>Objectives</h3>
+<p>The solution addresses the four goals of the challenge:</p>
+<ol>
+  <li><strong>Anomaly and bias detection</strong> that tells genuine grid events (a real outage or surge) apart from data-quality problems, because the two require different responses.</li>
+  <li><strong>Confidence scores and explainability</strong> for every flagged event, with a plain-language explanation and an auditable record of what was detected, concluded and why.</li>
+  <li><strong>Human–AI escalation and governance</strong>: thresholds for automatic actions, situations requiring human approval, an operator interface for rapid review, and measures against both over-trust and under-trust.</li>
+  <li><strong>Shared learning across the noosphere</strong>: a documented design for sharing anomaly patterns, calibration insights and knowledge between nodes, with an explicit privacy policy.</li>
+</ol>
+
+<h3 id="s1-3"><span class="num">1.3</span>Related work</h3>
+<p>Meter tampering and data falsification in advanced metering infrastructure remain practical attacks [16]. Most theft detectors classify daily consumption profiles as honest or fraudulent, for example with support vector machines [15] or wide-and-deep convolutional networks [25]. EnergyMind instead classifies every minute into 25 classes and separates genuine grid events from falsification and data-quality issues. For slow shifts such as sensor drift we build on classical change detection: cumulative-sum [6] and exponentially weighted moving average (EWMA) [4], [5] control charts. Explanations use exact Shapley values for tree ensembles [2], [3], and confidences are calibrated by temperature scaling [7]. The escalation design follows the human-factors literature on misuse and disuse of automation [26], [27]. The collective-defense design draws on federated learning [8], [30], secure aggregation [10], differential privacy [11] and Byzantine-robust aggregation [13], [14].</p>
+
+<h3 id="s1-4"><span class="num">1.4</span>Structure of this report</h3>
+<p>Section 2 describes the monitored system and the data. Sections 3, 4 and 5 cover the three items the Phase 2 brief requires: the complete workflow, the escalation logic and the collective-defense design. Section 6 reports results, including the model benchmark. Section 7 states limitations and next steps, and Section 8 concludes. Appendix A lists all 25 classes with their scores.</p>
+
+<div class="callout">
+  <div class="t">What is implemented and what is designed</div>
+  <p>Everything in Sections 2, 3, 4 and 6 runs in the prototype repository. The multi-node collective defense of Section 5 is a documented design, as the challenge permits; it builds on artefacts the single node already produces.</p>
+</div>
+
+<!-- ============================ 2 SYSTEM ============================ -->
+<h2 class="chapter" id="s2"><span class="num">2</span>System and Data</h2>
+
+<h3 id="s2-1"><span class="num">2.1</span>The monitored network</h3>
+<p>The node is a simulated low-voltage network in Sfax with 2 substations, 12 feeders, 44 cable segments, 5 data concentrator units (DCUs) and 200 single-phase Sagemcom MS212 meters rated 5(80) A. Meters communicate over G3 power-line communication, wireless M-Bus or 4G; 4G meters bypass the concentrators. Each meter sends one record per minute for 14 days (13–26 November 2026): 4,032,000 rows with 36 columns covering identity and topology, six cumulative energy registers, voltage, frequency and neutral current, supply and breaker counters, six tamper flags, a self-diagnostic and a data-quality bitmask. Voltage limits follow EN 50160 [18].</p>
+<p>All telemetry is synthetic; no real STEG customer data is used. Building and street geometry for the 3D console comes from OpenStreetMap, and meter positions are derived from the network topology.</p>
+
+<h3 id="s2-2"><span class="num">2.2</span>Anomaly taxonomy</h3>
+<p>Every minute carries one of 25 labels — four normal operating states and 21 anomalies — grouped into five Tier-1 groups (Table 1). The split between genuine grid events and data-quality issues is the distinction the challenge emphasises: an outage needs a crew on the feeder, while a corrupted reading needs a data fix and must not trigger grid action.</p>
+
+<div class="tbl">
+  <div class="cap"><b>Table 1.</b> The five Tier-1 groups and the classes they contain</div>
+  <table class="data">
+    <tr><th style="width:30%">Tier-1 group</th><th>Classes</th><th style="width:16%">Alert severity</th></tr>
+    <tr><td>Normal</td><td>Import; solar export (inductive, capacitive); capacitive import</td><td>no alert</td></tr>
+    <tr><td>Genuine grid event</td><td>Power cut, undervoltage, overvoltage, frequency deviation</td><td>Medium</td></tr>
+    <tr><td>Equipment fault</td><td>Neutral current imbalance, overcurrent, poor power factor, device fault</td><td>Medium</td></tr>
+    <tr><td>Falsification attack</td><td>Magnetic tamper, phase–neutral swap, import/export swap, top cover, terminal cover, multiple tampering, neutral disturbance</td><td>High</td></tr>
+    <tr><td>Data-quality issue</td><td>Missing data, dropout, random corruption, meter drift, constant bias, energy–power mismatch</td><td>Info</td></tr>
+  </table>
+</div>
+
+<h3 id="s2-3"><span class="num">2.3</span>How the anomalies were generated</h3>
+<p>Real labelled fault data are rare, so the dataset is simulated, as the challenge expects. The generator (version 5, seed 42) models the network physics and drives anomalies from <strong>28 hidden root causes in six families</strong>: device fault, metering accuracy (drift and bias), voltage out of band, power cut, communications and magnetic-tamper flag. It produced 2,159 cause events and 18% anomalous minutes, plus seven context tables an investigator needs to tell causes apart: assets, customers, maintenance log, DCU log, weather, feeder head and substation.</p>
+<p>About <strong>15% of events are deliberate traps</strong> built to mislead a naive investigator, for example an old meter that fails because of a concentrator outage rather than age. Cover-tamper flags latch for the whole episode, as they do on a real MS212. The answer key is stored apart and is never read by the models or the investigation tools; it is used only for grading. The same seed reproduces the dataset byte for byte.</p>
+
+<h3 id="s2-4"><span class="num">2.4</span>Leak-free evaluation splits</h3>
+<p>Table 2 lists the four splits. The headline test, <em>unseen segments</em>, withholds whole cable segments (44 meters) for all 14 days, so neighbouring meters on the same cable cannot leak information into training. A feature manifest fixes the processed features and their order for training, evaluation and the live console alike.</p>
+
+<div class="tbl">
+  <div class="cap"><b>Table 2.</b> Spatio-temporal data splits</div>
+  <table class="data">
+    <tr><th>Split</th><th class="n">Rows</th><th class="n">Meters</th><th>Days</th><th>Purpose</th></tr>
+    <tr><td>Train</td><td class="n">2,246,400</td><td class="n">156</td><td>1–10</td><td>Fit the models</td></tr>
+    <tr><td>Validation</td><td class="n">449,280</td><td class="n">156</td><td>11–12</td><td>Thresholds, calibration and early stopping</td></tr>
+    <tr><td>Test — future days</td><td class="n">449,280</td><td class="n">156</td><td>13–14</td><td>Known meters, later days</td></tr>
+    <tr><td>Test — unseen segments</td><td class="n">887,040</td><td class="n">44</td><td>1–14</td><td>Meters never seen in training (headline score)</td></tr>
+  </table>
+</div>
+
+<!-- ============================ 3 WORKFLOW ============================ -->
+<h2 class="chapter" id="s3"><span class="num">3</span>Complete Workflow</h2>
+
+<p class="lead">The workflow has two halves (Figure 1). An offline build turns the simulation into a deployed, calibrated detector. An online loop scores telemetry, confirms and explains alerts, and hands every case to a human decision that ends in a field work order and a log entry.</p>
+
+<figure>
+<svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0d4f6c"/></marker></defs>
+  <style>.b{fill:#fff;stroke:#0d4f6c;stroke-width:1.6}.h{fill:#dcebf1;stroke:#0d4f6c;stroke-width:1.6}.t{font-size:14px;font-weight:600;fill:#1b2430;text-anchor:middle}.s{font-size:12px;fill:#5b6673;text-anchor:middle}.lane{font-size:12px;font-weight:700;letter-spacing:2px;fill:#1f7a8c}.a{stroke:#0d4f6c;stroke-width:1.8;fill:none;marker-end:url(#ar)}</style>
+  <rect x="0" y="8" width="1000" height="118" rx="6" fill="#f4f7f9"/>
+  <rect x="0" y="146" width="1000" height="246" rx="6" fill="#f4f7f9"/>
+  <text class="lane" x="12" y="28">OFFLINE BUILD</text>
+  <text class="lane" x="12" y="166">ONLINE OPERATION</text>
+  <g>
+    <rect class="b" x="10" y="44" width="140" height="62" rx="5"/><text class="t" x="80" y="70">Generator</text><text class="s" x="80" y="88">28 causes · seed 42</text>
+    <rect class="b" x="178" y="44" width="140" height="62" rx="5"/><text class="t" x="248" y="70">Leak-free splits</text><text class="s" x="248" y="88">+ causal features</text>
+    <rect class="b" x="346" y="44" width="140" height="62" rx="5"/><text class="t" x="416" y="70">Train</text><text class="s" x="416" y="88">EWMA + XGBoost</text>
+    <rect class="b" x="514" y="44" width="140" height="62" rx="5"/><text class="t" x="584" y="70">Calibrate</text><text class="s" x="584" y="88">T and τ on validation</text>
+    <rect class="b" x="682" y="44" width="140" height="62" rx="5"/><text class="t" x="752" y="70">Escalator</text><text class="s" x="752" y="88">tree + case index</text>
+    <rect class="b" x="850" y="44" width="140" height="62" rx="5"/><text class="t" x="920" y="70">Deployed manifest</text><text class="s" x="920" y="88">threshold provenance</text>
+    <path class="a" d="M150 75 H176"/><path class="a" d="M318 75 H344"/><path class="a" d="M486 75 H512"/><path class="a" d="M654 75 H680"/><path class="a" d="M822 75 H848"/>
+  </g>
+  <g>
+    <rect class="b" x="10" y="184" width="140" height="62" rx="5"/><text class="t" x="80" y="210">Telemetry</text><text class="s" x="80" y="228">1 row / min / meter</text>
+    <rect class="b" x="178" y="184" width="140" height="62" rx="5"/><text class="t" x="248" y="210">Score</text><text class="s" x="248" y="228">EWMA + XGBoost</text>
+    <rect class="b" x="346" y="184" width="140" height="62" rx="5"/><text class="t" x="416" y="210">Alert</text><text class="s" x="416" y="228">persistence, severity</text>
+    <rect class="b" x="514" y="184" width="140" height="62" rx="5"/><text class="t" x="584" y="210">Explain</text><text class="s" x="584" y="228">SHAP · report EN/FR</text>
+    <rect class="b" x="682" y="184" width="140" height="62" rx="5"/><text class="t" x="752" y="210">Root cause</text><text class="s" x="752" y="228">on click · LLM / rules</text>
+    <rect class="h" x="850" y="184" width="140" height="62" rx="5"/><text class="t" x="920" y="210">Engineer decision</text><text class="s" x="920" y="228">or auto-issue at 100%</text>
+    <path class="a" d="M150 215 H176"/><path class="a" d="M318 215 H344"/><path class="a" d="M486 215 H512"/><path class="a" d="M654 215 H680"/><path class="a" d="M822 215 H848"/>
+    <rect class="b" x="850" y="306" width="140" height="62" rx="5"/><text class="t" x="920" y="332">Work order</text><text class="s" x="920" y="350">+ decision log</text>
+    <rect class="b" x="514" y="306" width="308" height="62" rx="5"/><text class="t" x="668" y="332">Confirmed and corrected labels</text><text class="s" x="668" y="350">candidate training data · shared knowledge (Section 5)</text>
+    <path class="a" d="M920 246 V304"/><path class="a" d="M850 337 H824"/>
+  </g>
+  <path d="M920 106 V134 H248 V182" fill="none" stroke="#1f7a8c" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#ar)"/>
+  <text x="560" y="129" font-size="11.5" fill="#1f7a8c" text-anchor="middle">model, thresholds and provenance loaded at start-up</text>
+</svg>
+<figcaption><b>Figure 1.</b> End-to-end workflow. The offline build produces a calibrated detector whose thresholds and their origins are stored in a deployed manifest. The online loop scores each minute, confirms and explains alerts, optionally investigates the root cause, and ends in a human decision (shaded), a work order and an append-only log entry.</figcaption>
+</figure>
+
+<h3 id="s3-1"><span class="num">3.1</span>Step 1 — Feature construction</h3>
+<p>For each meter and minute the pipeline derives load, export and four reactive powers from register differences; apparent power, power factor and phase current; the frequency deviation; the ratio of neutral to phase current; and two physics residuals: the voltage residual against what the feeder flow predicts, and the power residual between measured and register-derived load. Fifteen-minute rolling statistics, time-of-day encodings and the meter's own flags complete the feature set. Every window looks only backwards in time and never crosses meters, so the same code runs unchanged on a live stream.</p>
+
+<h3 id="s3-2"><span class="num">3.2</span>Step 2 — Causal drift monitor (EWMA)</h3>
+<p>Slow problems such as sensor drift hide inside normal load variation minute by minute, so a statistical monitor accumulates evidence over time. Three residual channels — voltage residual, power residual and neutral imbalance ratio — are standardised with the median and the scaled median absolute deviation (MAD) of normal training rows, and clipped:</p>
+<div class="eq"><div class="body"><i>z</i><sub><i>t</i></sub> = clip( <span class="frac"><span><i>r</i><sub><i>t</i></sub> − med</span><span>1.4826 · MAD</span></span>, −4, 4 )</div><div class="no">(1)</div></div>
+<p>Two one-sided exponentially weighted moving averages (EWMA) [4], [5] then track upward and downward shifts:</p>
+<div class="eq"><div class="body"><i>E</i><sup>+</sup><sub><i>t</i></sub> = max(0, <i>λ z</i><sub><i>t</i></sub> + (1 − <i>λ</i>) <i>E</i><sup>+</sup><sub><i>t</i>−1</sub>), &nbsp;&nbsp; <i>E</i><sup>−</sup><sub><i>t</i></sub> = max(0, −<i>λ z</i><sub><i>t</i></sub> + (1 − <i>λ</i>) <i>E</i><sup>−</sup><sub><i>t</i>−1</sub>)</div><div class="no">(2)</div></div>
+<p>A channel raises an alarm when either statistic exceeds the control limit</p>
+<div class="eq"><div class="body"><i>h</i> = <i>L</i> · √( <i>λ</i> / (2 − <i>λ</i>) )</div><div class="no">(3)</div></div>
+<p>where the smoothing <span class="m"><i>λ</i></span> and the multiplier <span class="m"><i>L</i></span> are tuned on the validation split. The deployed values, <span class="m"><i>λ</i></span> = 0.3 and <span class="m"><i>L</i></span> = 6, give <span class="m"><i>h</i></span> = 2.52. A missing packet freezes only the affected channel. The nine monitor statistics and a missing-telemetry indicator are passed to the classifier as ten extra inputs, for 50 inputs in total. Location and identity columns are deliberately withheld so the model learns behaviour rather than memorising individual meters.</p>
+
+<h3 id="s3-3"><span class="num">3.3</span>Step 3 — Hierarchical classifier</h3>
+<p>An XGBoost [1] multiclass model (softmax objective, histogram trees of depth 6, learning rate 0.08, early stopping on validation) is trained with tempered class weights, the square root of the balanced weight, so rare anomalies count without overwhelming normal data. Its scores are calibrated with a single temperature <span class="m"><i>T</i></span> fitted on validation [7]:</p>
+<div class="eq"><div class="body"><i>p</i><sub><i>k</i></sub> = <span class="frac"><span>exp(<i>s</i><sub><i>k</i></sub> / <i>T</i>)</span><span>Σ<sub><i>j</i></sub> exp(<i>s</i><sub><i>j</i></sub> / <i>T</i>)</span></span>, &nbsp;&nbsp; <i>T</i> = 0.92</div><div class="no">(4)</div></div>
+<p>Decoding is hierarchical, so the group and the class can never contradict each other: the Tier-1 group is the one with the largest summed probability, and the final class is the most probable class inside that group. The group's summed probability is the Tier-1 confidence, and the class probability is the 25-class confidence shown to operators.</p>
+
+<h3 id="s3-4"><span class="num">3.4</span>Step 4 — Explanation and technician report</h3>
+<p>For every verdict, native TreeSHAP [2], [3] returns per-feature contributions that add up exactly to the model's output; an automated test checks this property. The explanation layer adds:</p>
+<ul>
+  <li><strong>contrastive drivers</strong> — why this class and not the runner-up — with evidence for and against;</li>
+  <li>a <strong>counterfactual margin</strong> — what would have to change to flip the decision;</li>
+  <li>the <strong>five most similar past episodes</strong> from a case index of 33,304 episodes and how they were confirmed;</li>
+  <li>the <strong>provenance of every threshold</strong>: formula, value, false-alarm rate observed on validation and a one-line justification.</li>
+</ul>
+<p>A deterministic template assembles this evidence into a six-section technician report in English or French: verdict, classification trace, threshold provenance, 15-minute timeline, counterfactual margin and field checklist. No language model writes the evidence.</p>
+
+<h3 id="s3-5"><span class="num">3.5</span>Step 5 — Alerting and the operations console</h3>
+<p>A replay server streams one recorded minute of held-out test telemetry per second to a single-page console with a dashboard, real-time monitoring, a 3D map of Sfax, an alert list, an explanation view, an anomaly generator and a report history. Alerts are confirmed over consecutive minutes and grouped into network incidents (Section 4.3). Live alerts hide an episode's future duration and confidence, so the operator never sees information from the future.</p>
+
+<h3 id="s3-6"><span class="num">3.6</span>Step 6 — Root-cause investigation</h3>
+<p>For the nine detector labels covered by the six cause families, an engineer can click <em>Investigate root cause</em>. The investigator ranks the four or five candidate causes of the family using twelve read-only tools: the meter's own window and history, its segment and feeder neighbours, the feeder head, the substation, the asset record, meters of the same batch or firmware, the customer, the maintenance log, the concentrator log and the weather. Two engines share these tools: a hand-written rule baseline that scores candidates from tool evidence, and a tool-using large language model (LLM) [28] whose limits are described in Section 4.5.</p>
+
+<h3 id="s3-7"><span class="num">3.7</span>Step 7 — Decision, work order and audit</h3>
+<p>After signing in, the engineer opens the report and records one final decision: <strong>confirm</strong>, <strong>rectify</strong> to another class (or to their own diagnosis), or <strong>dismiss</strong> with a reason code. A confirmed or rectified case receives a field instruction, prefilled with the class checklist and editable by the engineer, and the system issues a versioned, printable bilingual work order whose content is frozen at issue time. Every action is appended to the decision log, which records the operator, the server time, the AI verdict and confidence they were shown, and their decision. Confirmed and corrected labels are exported as candidate training data; they are never trained on automatically.</p>
+
+<!-- ============================ 4 ESCALATION ============================ -->
+<h2 class="chapter" id="s4"><span class="num">4</span>Escalation Logic</h2>
+
+<p class="lead">The escalation logic answers two questions for every verdict: how much scrutiny does it need, and who may act on it? Six layers answer them (Figure 2). The first four run automatically and only change what the software shows; the fifth runs when an engineer asks; the sixth is the only gate to a field action.</p>
+
+<figure>
+<svg viewBox="0 0 1000 440" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <style>.tag{font-size:16px;font-weight:700;fill:#fff;text-anchor:middle}.ti{font-size:14.5px;font-weight:600;fill:#1b2430}.de{font-size:12.5px;fill:#5b6673}.br{font-size:12px;font-weight:700;fill:#1f7a8c;letter-spacing:1.5px}</style>
+  <g>
+    <rect x="0" y="0" width="70" height="62" rx="5" fill="#0d4f6c"/><text class="tag" x="35" y="37">L1</text>
+    <rect x="78" y="0" width="760" height="62" rx="5" fill="#f4f7f9" stroke="#d5dbe1"/>
+    <text class="ti" x="94" y="25">Detection</text><text class="de" x="94" y="46">EWMA + XGBoost score every minute; calibrated Tier-1 and 25-class confidence</text>
+
+    <rect x="0" y="74" width="70" height="62" rx="5" fill="#0d4f6c"/><text class="tag" x="35" y="111">L2</text>
+    <rect x="78" y="74" width="760" height="62" rx="5" fill="#f4f7f9" stroke="#d5dbe1"/>
+    <text class="ti" x="94" y="99">White-box re-check</text><text class="de" x="94" y="120">Low confidence or disagreement sends the row to a depth-5 decision tree; override only at leaf purity ≥ 0.75</text>
+
+    <rect x="0" y="148" width="70" height="62" rx="5" fill="#0d4f6c"/><text class="tag" x="35" y="185">L3</text>
+    <rect x="78" y="148" width="760" height="62" rx="5" fill="#f4f7f9" stroke="#d5dbe1"/>
+    <text class="ti" x="94" y="173">Alert confirmation</text><text class="de" x="94" y="194">Class must persist k minutes; severity by group; ≥ 3 meters within 10 min form a network incident</text>
+
+    <rect x="0" y="222" width="70" height="62" rx="5" fill="#0d4f6c"/><text class="tag" x="35" y="259">L4</text>
+    <rect x="78" y="222" width="760" height="62" rx="5" fill="#f4f7f9" stroke="#d5dbe1"/>
+    <text class="ti" x="94" y="247">Urgency and confidence bands</text><text class="de" x="94" y="268">Base urgency per class, raised by overload, overvoltage or revenue loss; plain-language confidence band</text>
+
+    <rect x="0" y="296" width="70" height="62" rx="5" fill="#1f7a8c"/><text class="tag" x="35" y="333">L5</text>
+    <rect x="78" y="296" width="760" height="62" rx="5" fill="#f4f7f9" stroke="#d5dbe1"/>
+    <text class="ti" x="94" y="321">Root-cause escalation</text><text class="de" x="94" y="342">Bounded, validated LLM investigation with rule-baseline fallback, on the engineer's request</text>
+
+    <rect x="0" y="370" width="70" height="62" rx="5" fill="#b5462f"/><text class="tag" x="35" y="407">L6</text>
+    <rect x="78" y="370" width="760" height="62" rx="5" fill="#fbf1ee" stroke="#e7c3b8"/>
+    <text class="ti" x="94" y="395">Human governance</text><text class="de" x="94" y="416">Engineer confirms, rectifies or dismisses; work order only after a decision; automatic only at 100 %</text>
+  </g>
+  <g fill="none" stroke="#1f7a8c" stroke-width="2">
+    <path d="M852 4 H864 V280 H852"/><path d="M852 300 H864 V354 H852"/><path d="M852 374 H864 V428 H852" stroke="#b5462f"/>
+  </g>
+  <text class="br" x="876" y="138">AUTOMATIC</text><text class="br" x="876" y="156" style="font-weight:400;letter-spacing:0">changes display only</text>
+  <text class="br" x="876" y="324">ON REQUEST</text>
+  <text class="br" x="876" y="398" fill="#b5462f" style="fill:#b5462f">HUMAN GATE</text>
+</svg>
+<figcaption><b>Figure 2.</b> The six escalation layers. Layers L1–L4 run automatically, L5 runs when an engineer asks, and L6 is the only path to an action in the field.</figcaption>
+</figure>
+
+<h3 id="s4-1"><span class="num">4.1</span>Thresholds and where they come from</h3>
+<p>Every threshold is either taken from the MS212 specification and EN 50160 or calibrated on the validation split; none is tuned on test data. Table 3 lists them.</p>
+<div class="tbl">
+  <div class="cap"><b>Table 3.</b> Escalation thresholds and their provenance</div>
+  <table class="data">
+    <tr><th>Threshold</th><th class="n">Value</th><th>Origin</th></tr>
+    <tr><td>Tier-1 confidence re-check, τ<sub>tier1</sub></td><td class="n">0.92</td><td>Lowest 1.5% of confidence on normal validation rows, clipped to [0.60, 0.92]</td></tr>
+    <tr><td>25-class confidence re-check, τ<sub>25</sub></td><td class="n">0.90</td><td>Lowest 2.0% of confidence on normal validation rows, clipped to [0.55, 0.90]</td></tr>
+    <tr><td>Decision-tree depth / minimum leaf</td><td class="n">5 / 20</td><td>Every rule path readable in seconds</td></tr>
+    <tr><td>Leaf purity required to override</td><td class="n">0.75</td><td>Calibrated on validation so that wrongful overrides of normal rows stay ≤ 0.5%</td></tr>
+    <tr><td>EWMA smoothing λ / control limit h</td><td class="n">0.3 / 2.52</td><td>Tuned on validation</td></tr>
+    <tr><td>Alert persistence k</td><td class="n">2 (demo 3)</td><td>Episode-level evaluation</td></tr>
+    <tr><td>Network incident size / window</td><td class="n">3 meters / 10 min</td><td>Network rule; frequency events need 20% of meters</td></tr>
+    <tr><td>Overload urgency</td><td class="n">I &gt; 60 A</td><td>MS212 rating 80 A</td></tr>
+    <tr><td>Overvoltage urgency</td><td class="n">V &gt; 253 V</td><td>EN 50160 upper limit</td></tr>
+    <tr><td>Revenue-loss urgency</td><td class="n">≥ 10 kWh/day</td><td>Business rule</td></tr>
+    <tr><td>Automatic work order</td><td class="n">confidence = 1.0</td><td>Governance rule</td></tr>
+    <tr><td>LLM investigation budget</td><td class="n">8 calls / 90 s</td><td>Cost and latency limit</td></tr>
+  </table>
+</div>
+
+<h3 id="s4-2"><span class="num">4.2</span>Layers 1 and 2 — Confidence-based routing to a white-box re-check</h3>
+<p>A scored minute is sent for a second, fully readable opinion when at least one of four triggers fires:</p>
+<ul>
+  <li><strong>Low confidence</strong> — the Tier-1 confidence is below τ<sub>tier1</sub> or the 25-class confidence is below τ<sub>25</sub>;</li>
+  <li><strong>Monitor disagreement</strong> — the drift monitor alarms while the classifier says normal, or the classifier says drift or bias while the monitor is quiet;</li>
+  <li><strong>Diagnostic disagreement</strong> — a tamper flag is set or the meter's self-test is not OK, yet the classifier says normal;</li>
+  <li><strong>Targeted class</strong> — the verdict is one of the historically weak classes.</li>
+</ul>
+<p>Because the confidence thresholds are low quantiles of normal validation traffic, the re-check costs a known, small share of normal minutes. Four transparent escalators were compared on these triggers: physics rules, a shallow decision tree, a points-based risk scorecard and a nearest-prototype case matcher. The decision tree is deployed. It either <em>confirms</em> the base verdict, <em>abstains</em> and keeps it, or <em>overrides</em> it — but only when it disagrees and its leaf is at least 75% pure. Every escalated minute carries its trigger list, the root-to-leaf rule path and the counterfactual margin.</p>
+
+<h3 id="s4-3"><span class="num">4.3</span>Layer 3 — Alert confirmation, severity and network incidents</h3>
+<p>A run of one non-normal class on one meter becomes an alert only once <span class="m"><i>k</i></span> consecutive minutes agree: two in the test replay, three in the scripted demo, which also merges gaps of up to 10 minutes. Solar-export and capacitive states are normal and never alert. Severity follows the group: falsification attacks are <strong>High</strong>, equipment faults and genuine grid events <strong>Medium</strong>, and data-quality issues <strong>Info</strong>.</p>
+<p>Grid-type verdicts on at least three meters that join within 10 minutes are merged into one <strong>network incident</strong> — supply loss High, voltage and frequency Medium, communications Info — and a frequency incident needs 20% of all meters. This is how the system separates a feeder-wide genuine event, which needs a crew on the network, from many independent meter problems.</p>
+
+<h3 id="s4-4"><span class="num">4.4</span>Layer 4 — Urgency and confidence bands</h3>
+<p>Each class has a base urgency on a six-step ladder: none, routine, within a week, within 72 hours, within 24 hours, immediate. The evidence raises it when the phase current exceeds 60 A, the voltage exceeds 253 V or the estimated revenue loss reaches 10 kWh per day. The calibrated confidence is always shown with a plain-language band (Table 4).</p>
+<div class="tbl">
+  <div class="cap"><b>Table 4.</b> Confidence bands shown to operators</div>
+  <table class="data">
+    <tr><th>Confidence</th><th>Band</th><th>Effect</th></tr>
+    <tr><td>≥ 0.95</td><td>Very likely</td><td>Normal handling</td></tr>
+    <tr><td>0.80 – 0.95</td><td>Likely</td><td>Normal handling</td></tr>
+    <tr><td>0.60 – 0.80</td><td>Possible, verify on site</td><td>Report asks for on-site verification</td></tr>
+    <tr><td>&lt; 0.60</td><td>Uncertain</td><td>If urgency is 24 h or immediate: “confirm remotely before dispatch”</td></tr>
+  </table>
+</div>
+<p>Independent data-consistency checks add a warning to the report whenever the evidence contradicts the label — for example a current above 60 A under a normal verdict, or a base model that was more than 95% sure but was overruled.</p>
+
+<h3 id="s4-5"><span class="num">4.5</span>Layer 5 — Bounded root-cause escalation</h3>
+<p>The language-model investigator is an escalation only a person can trigger, and it is bounded in five ways:</p>
+<ol>
+  <li><strong>Limited means:</strong> read-only tools, at most eight tool calls and a 90-second deadline.</li>
+  <li><strong>No position bias:</strong> the order of candidate causes is shuffled for every case.</li>
+  <li><strong>Grounding validation:</strong> every number in the answer must appear in a tool output, the cause and runner-up must be valid candidates, the confidence must lie between 0 and 1, and all required fields must exist. The model gets one retry with the problems named.</li>
+  <li><strong>Safe fallback:</strong> if validation fails again or every provider is unavailable, the deterministic rule baseline answers, and the console says so.</li>
+  <li><strong>Visible provenance:</strong> the answer always names the engine that produced it, and the model's self-reported confidence is not presented as a calibrated probability.</li>
+</ol>
+<p>The investigator may also report that the detector's family looks wrong and suggest another; this is a signal for the engineer, never an automatic relabel.</p>
+
+<h3 id="s4-6"><span class="num">4.6</span>Layer 6 — Human governance and the case lifecycle</h3>
+<p>Engineers and administrators sign in with salted password hashes and eight-hour sessions; only administrators create accounts. Every case follows the state machine of Figure 3. Each decision and each fix is submitted once and is final — a second attempt is refused. Dismissals carry a reason code: sensor glitch, data gap, wrong class, known maintenance or other. A work order can only follow a confirm or rectify decision, never a dismissal.</p>
+
+<figure>
+<svg viewBox="0 0 1000 270" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0d4f6c"/></marker>
+  <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#b5462f"/></marker></defs>
+  <style>.st{fill:#fff;stroke:#0d4f6c;stroke-width:1.6}.sh{fill:#dcebf1;stroke:#0d4f6c;stroke-width:1.6}.sd{fill:#f4f7f9;stroke:#9aa5b1;stroke-width:1.4}.tx{font-size:14px;font-weight:600;fill:#1b2430;text-anchor:middle}.ed{font-size:12.5px;fill:#5b6673;text-anchor:middle}.ln{stroke:#0d4f6c;stroke-width:1.7;fill:none;marker-end:url(#ar2)}</style>
+  <rect class="st" x="10" y="140" width="120" height="48" rx="24"/><text class="tx" x="70" y="169">New</text>
+  <rect class="st" x="200" y="140" width="150" height="48" rx="24"/><text class="tx" x="275" y="169">Report opened</text>
+  <rect class="st" x="470" y="62" width="150" height="48" rx="24"/><text class="tx" x="545" y="91">Confirmed</text>
+  <rect class="st" x="470" y="140" width="150" height="48" rx="24"/><text class="tx" x="545" y="169">Rectified</text>
+  <rect class="sd" x="470" y="218" width="150" height="48" rx="24"/><text class="tx" x="545" y="247">Dismissed</text>
+  <rect class="sh" x="770" y="100" width="210" height="48" rx="24"/><text class="tx" x="875" y="129">Work order issued</text>
+  <path class="ln" d="M130 164 H198"/><text class="ed" x="164" y="156">opens</text>
+  <path class="ln" d="M350 156 L468 92"/><text class="ed" x="395" y="112">confirm</text>
+  <path class="ln" d="M350 164 H468"/><text class="ed" x="410" y="158">rectify</text>
+  <path class="ln" d="M350 172 L468 236"/><text class="ed" x="395" y="224">dismiss</text>
+  <path class="ln" d="M620 86 L768 116"/><text class="ed" x="700" y="90">fix submitted</text>
+  <path class="ln" d="M620 164 L768 134"/><text class="ed" x="700" y="166">fix submitted</text>
+  <path d="M70 140 C 70 10, 875 10, 875 98" fill="none" stroke="#b5462f" stroke-width="1.7" stroke-dasharray="7 5" marker-end="url(#ar3)"/>
+  <text x="470" y="18" font-size="12.5" fill="#b5462f" text-anchor="middle" font-weight="600">confidence = 1.0 → confirmed and issued automatically by the ai-auto system account</text>
+</svg>
+<figcaption><b>Figure 3.</b> Case lifecycle enforced by the governance store. Each transition is taken once and logged. The dashed path is the automatic issue at full confidence.</figcaption>
+</figure>
+
+<h4>The only automatic corrective action</h4>
+<p>The AI acts on its own in exactly one situation: when the report confidence of a verdict is exactly 1.0 (the console shows 100% only in that case). The case is then confirmed with the class checklist as the instruction, recorded under the <code>ai-auto</code> system account, which cannot sign in, and the work order states that it was issued automatically without engineer review. Below 1.0 the engineer decides. In no case does the system act on the grid or on a customer directly: there is no remote disconnection, billing change or customer message.</p>
+
+<h4>The work order</h4>
+<p>The work order is a fixed template, never generated by a language model. It prints the engineer's instruction exactly as written, together with the meter, location, urgency, required tools and safety notice. It deliberately leaves out model internals that a field technician does not need.</p>
+
+<h4>The auditable decision log</h4>
+<p>Every decision and fix is appended to a log table that database triggers protect against updates and deletions. Each row copies the operator's name, the UTC time, the AI label and confidence shown at decision time, the decision, any corrected label, the reason code, the instruction and the work-order number. The log can be filtered by operator or action and exported as CSV, and it survives the demo's reset of cases.</p>
+
+<h3 id="s4-7"><span class="num">4.7</span>Guarding against over-trust and under-trust</h3>
+<div class="cols2">
+  <div class="callout keep" style="margin-top:0"><div class="t">Against under-trust [27]</div>
+    <p>Operators can see why the AI is right: calibrated confidence (calibration error 0.0015 on unseen meters), exact feature attributions, similar confirmed past cases, and the origin of every threshold.</p></div>
+  <div class="callout warn keep" style="margin-top:0"><div class="t">Against over-trust [26]</div>
+    <p>The evidence is deterministic, the language model is validated and labelled with its source, live alerts hide hindsight, and the report puts the evidence against a verdict next to the evidence for it.</p></div>
+</div>
+<p>Because the decision log stores the AI verdict next to each human decision, override and dismissal rates per class can reveal both rubber-stamping and systematic distrust.</p>
+
+<!-- ============================ 5 COLLECTIVE ============================ -->
+<h2 class="chapter" id="s5"><span class="num">5</span>Collective-Defense Design</h2>
+
+<div class="callout warn"><div class="t">Status: documented design</div>
+<p>The challenge requires a working single node and allows multi-node sharing to remain a documented design. This section is that design; it is not implemented in the prototype. It reuses artefacts the single node already produces, so the shared payloads are concrete.</p></div>
+
+<h3 id="s5-1"><span class="num">5.1</span>Nodes, agents and roles</h3>
+<p>A <strong>node</strong> is one deployment of the trust layer over one slice of the energy system: a neighborhood behind a substation, a factory power line or a microgrid. Each node runs three lightweight agents (Figure 4):</p>
+<ul>
+  <li>the <strong>local agent</strong> — the existing detector, escalation and governance stack;</li>
+  <li>the <strong>sharing agent</strong> — builds outgoing messages from local artefacts, applies the privacy filters of Table 5, and verifies incoming messages;</li>
+  <li>the <strong>validation agent</strong> — tests incoming knowledge in shadow mode on the node's own validation data before anything changes in production.</li>
+</ul>
+<p>A <strong>coordinator</strong>, operated by the utility at regional or national level, aggregates model updates, curates the shared signature library and broadcasts fleet advisories. Nodes can also pass urgent advisories directly to their neighbours, so a warning never waits for the coordinator.</p>
+
+<figure>
+<svg viewBox="0 0 1000 400" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0d4f6c"/></marker>
+  <marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1f7a8c"/></marker></defs>
+  <style>.co{fill:#0d4f6c}.ag{fill:#fff;stroke:#0d4f6c;stroke-width:1.4}.nd{fill:#f4f7f9;stroke:#9aa5b1;stroke-width:1.2;stroke-dasharray:5 4}.t1{font-size:15px;font-weight:600;fill:#fff;text-anchor:middle}.t2{font-size:12.5px;fill:#cfe3ea;text-anchor:middle}.at{font-size:12.5px;font-weight:600;fill:#1b2430;text-anchor:middle}.nt{font-size:13px;font-weight:700;fill:#1f7a8c}.lc{font-size:11.5px;fill:#b5462f;text-anchor:middle}</style>
+  <rect class="co" x="230" y="8" width="540" height="66" rx="6"/>
+  <text class="t1" x="500" y="36">Coordinator (utility, regional or national)</text>
+  <text class="t2" x="500" y="58">robust secure aggregation · signature library · human-approved fleet advisories</text>
+  <g>
+    <rect class="nd" x="20" y="130" width="290" height="250" rx="8"/><text class="nt" x="36" y="153">Node A · Neighborhood</text>
+    <rect class="ag" x="40" y="166" width="250" height="40" rx="5"/><text class="at" x="165" y="191">Sharing agent</text>
+    <rect class="ag" x="40" y="218" width="250" height="40" rx="5"/><text class="at" x="165" y="243">Local agent: detection + governance</text>
+    <rect class="ag" x="40" y="270" width="250" height="40" rx="5"/><text class="at" x="165" y="295">Validation agent (shadow mode)</text>
+    <text class="lc" x="165" y="340">kept local: raw telemetry, identities,</text><text class="lc" x="165" y="356">customer records, decisions</text>
+    <rect class="nd" x="355" y="130" width="290" height="250" rx="8"/><text class="nt" x="371" y="153">Node B · Factory line</text>
+    <rect class="ag" x="375" y="166" width="250" height="40" rx="5"/><text class="at" x="500" y="191">Sharing agent</text>
+    <rect class="ag" x="375" y="218" width="250" height="40" rx="5"/><text class="at" x="500" y="243">Local agent: detection + governance</text>
+    <rect class="ag" x="375" y="270" width="250" height="40" rx="5"/><text class="at" x="500" y="295">Validation agent (shadow mode)</text>
+    <text class="lc" x="500" y="340">kept local: raw telemetry, identities,</text><text class="lc" x="500" y="356">customer records, decisions</text>
+    <rect class="nd" x="690" y="130" width="290" height="250" rx="8"/><text class="nt" x="706" y="153">Node C · Microgrid</text>
+    <rect class="ag" x="710" y="166" width="250" height="40" rx="5"/><text class="at" x="835" y="191">Sharing agent</text>
+    <rect class="ag" x="710" y="218" width="250" height="40" rx="5"/><text class="at" x="835" y="243">Local agent: detection + governance</text>
+    <rect class="ag" x="710" y="270" width="250" height="40" rx="5"/><text class="at" x="835" y="295">Validation agent (shadow mode)</text>
+    <text class="lc" x="835" y="340">kept local: raw telemetry, identities,</text><text class="lc" x="835" y="356">customer records, decisions</text>
+  </g>
+  <g stroke="#0d4f6c" stroke-width="1.8" fill="none" marker-end="url(#a4)" marker-start="url(#a4)">
+    <path d="M250 164 V100 H330 V76"/><path d="M585 164 V76"/><path d="M920 164 V100 H670 V76"/>
+  </g>
+  <g stroke="#1f7a8c" stroke-width="1.6" fill="none" stroke-dasharray="6 4" marker-end="url(#a5)">
+    <path d="M290 186 H373"/><path d="M625 186 H708"/>
+  </g>
+  <text x="331" y="181" font-size="11.5" fill="#1f7a8c" text-anchor="middle">advisory</text>
+  <text x="666" y="181" font-size="11.5" fill="#1f7a8c" text-anchor="middle">advisory</text>
+  <text x="242" y="118" font-size="11.5" fill="#0d4f6c" text-anchor="end">filtered aggregates</text>
+</svg>
+<figcaption><b>Figure 4.</b> Collective-defense architecture. Each node keeps raw data, identities and decisions local. Its sharing agent exchanges only filtered aggregates with the coordinator (solid) and urgent advisories with peers (dashed); its validation agent tests everything it receives in shadow mode.</figcaption>
+</figure>
+
+<h3 id="s5-2"><span class="num">5.2</span>What is shared, what stays local, and why</h3>
+<p>The guiding rule is simple: a node shares knowledge <em>about anomalies and devices</em>, never data <em>about households</em>. Minute-level load reveals when people are home and what they do [12]; customer records and past fraud cases are personal data under Tunisia's Organic Law No. 2004-63 on personal data protection [29]; and an unproven tamper suspicion must never travel with a customer's identity. Device metadata — meter model, production batch, firmware version — is manufacturer information, and it is exactly what lets nodes recognise a bad batch or a firmware regression together.</p>
+
+<div class="tbl">
+  <div class="cap"><b>Table 5.</b> Collective-defense sharing policy</div>
+  <table class="data small">
+    <tr><th style="width:17%">Category</th><th style="width:40%">What is shared (after privacy filtering)</th><th>Why it helps, and why it is safe</th></tr>
+    <tr><td><strong>Anomaly signatures</strong></td><td>Per-class prototypes from the case index, average attribution profiles, tamper descriptors (e.g. “65–82% current suppression with magnetic flag”)</td><td>A node recognises an attack first seen elsewhere; centroids over at least 10 meters identify no household</td></tr>
+    <tr><td><strong>Calibration insights</strong></td><td>EWMA settings, calibration temperature, thresholds with their provenance records, drift and bias rates per batch and firmware</td><td>A new node starts calibrated; device-level statistics contain no consumption data</td></tr>
+    <tr><td><strong>Model updates</strong></td><td>Securely aggregated gradient histograms for the tree model on shared bins; clipped, noised weight updates for a temporal specialist</td><td>Joint learning without pooling any rows [8]–[10]</td></tr>
+    <tr><td><strong>Root-cause knowledge</strong></td><td>Counts of confirmed causes per family and context (weather, maintenance, concentrator events), rule weights, override rates per class</td><td>Better investigators everywhere; aggregated counts with calibrated noise [11]</td></tr>
+    <tr><td><strong>Fleet advisories</strong></td><td>Bad batch, firmware regression, new tamper method — signed and approved by a person</td><td>Fast collective response to fleet-wide threats</td></tr>
+    <tr><td style="color:#b5462f"><strong>Stays local</strong></td><td colspan="2">Raw minute telemetry and register readings; meter, customer, concentrator and asset identifiers; meter locations; customer contracts and past fraud cases; engineer identities, decision log and work orders; language-model investigation transcripts, which quote meter-level numbers.</td></tr>
+  </table>
+</div>
+
+<h3 id="s5-3"><span class="num">5.3</span>Sharing protocol</h3>
+<p>All nodes use the same feature contract, which makes their signatures and model updates directly comparable. Every message carries:</p>
+<ul>
+  <li>a schema version, a pseudonymous node identifier and a message type — <code>SIGNATURE</code>, <code>CALIBRATION</code>, <code>MODEL_UPDATE</code>, <code>ADVISORY</code> or <code>FEEDBACK</code>;</li>
+  <li>the payload and its provenance record, in the same format as the deployed manifest;</li>
+  <li>the number of meters and of engineer-confirmed cases behind it, and the privacy parameters applied;</li>
+  <li>a digital signature of the sending node.</li>
+</ul>
+<p>A sharing agent releases an aggregate only if it covers at least <strong>10 meters</strong> and at least <strong>two engineer-confirmed cases</strong>, and it adds calibrated noise to released counts with a privacy budget of <strong>ε = 1</strong> per release (proposed values). Model rounds run on a slow cadence, for example weekly; advisories are sent as events occur.</p>
+
+<h3 id="s5-4"><span class="num">5.4</span>Protecting the collective against poisoning</h3>
+<p>Shared knowledge is itself an attack surface: a compromised or miscalibrated node could push updates that teach others to ignore a real tamper. The design applies to incoming knowledge the same discipline the node applies to its own escalator:</p>
+<ol>
+  <li><strong>Robust aggregation.</strong> The coordinator combines updates with a coordinate-wise median or trimmed mean [14], or a Krum-style selection [13], so a minority of bad nodes cannot steer the result.</li>
+  <li><strong>Shadow validation gate.</strong> A node adopts a new model, threshold or signature only if, on its own validation data, false alarms on normal minutes stay within 0.5% and macro-F1 drops by no more than 0.3 points — the tie margin measured in Section 6.5.</li>
+  <li><strong>Reputation and quarantine.</strong> Nodes whose contributions are repeatedly rejected lose weight in aggregation and are quarantined for human review.</li>
+  <li><strong>Human approval of advisories.</strong> A fleet advisory is broadcast only after a coordinator engineer approves it, mirroring layer L6.</li>
+</ol>
+
+<h3 id="s5-5"><span class="num">5.5</span>Cross-node escalation</h3>
+<p>Collective knowledge feeds back into local escalation. A local verdict that matches an active fleet advisory — the same batch, firmware or cause — is raised one urgency step, and the advisory appears in its report. Conversely, when engineer-confirmed cases of the same pattern appear on at least two nodes, each with at least 10 affected meters, the coordinator drafts a fleet advisory for human approval. A threat seen first in one neighborhood thus becomes a known, explained pattern for every node, while each node's households stay invisible to the others.</p>
+
+<h3 id="s5-6"><span class="num">5.6</span>Path from the single-node prototype</h3>
+<p>The single node already stores every payload the protocol needs: the deployed manifest with threshold provenance, the case index, the monitor state and the calibration temperature. The decision log already records confirmed and corrected labels next to the AI verdict. The remaining work is, in order: the sharing and validation agents, the coordinator service, and the cryptographic layer.</p>
+
+<!-- ============================ 6 RESULTS ============================ -->
+<h2 class="chapter" id="s6"><span class="num">6</span>Results</h2>
+
+<h3 id="s6-1"><span class="num">6.1</span>Metrics</h3>
+<p>We report Tier-1 and 25-class macro-F1 and accuracy, the false-alarm rate (FAR) on normal minutes, the expected calibration error (ECE), and episode-level recall — an episode counts as detected when two of five consecutive minutes are classified correctly — together with the median detection delay and false alerts per meter-day. Benchmark confidence intervals resample whole meters 1,000 times, because minutes of the same meter are not independent.</p>
+
+<h3 id="s6-2"><span class="num">6.2</span>Detector performance</h3>
+<p>Table 6 reports the deployed detector on its evaluation splits, as recorded at training time. On unseen segments it reaches 98.93% accuracy and 97.84% macro-F1 across 25 classes, with 0.38% false alarms on normal minutes, and it detects 98.33% of anomaly episodes. Seventeen of the 25 classes exceed 99% F1 on unseen meters (Appendix A).</p>
+<div class="tbl">
+  <div class="cap"><b>Table 6.</b> Deployed detector performance</div>
+  <table class="data">
+    <tr><th>Metric</th><th class="n">Validation</th><th class="n">Future days</th><th class="n">Unseen segments</th></tr>
+    <tr><td>Tier-1 accuracy</td><td class="n">99.40%</td><td class="n">99.48%</td><td class="n">99.07%</td></tr>
+    <tr><td>Tier-1 macro-F1</td><td class="n">98.77%</td><td class="n">98.66%</td><td class="n">98.44%</td></tr>
+    <tr><td>25-class accuracy</td><td class="n">99.24%</td><td class="n">99.32%</td><td class="n">98.93%</td></tr>
+    <tr><td>25-class macro-F1</td><td class="n">97.87%</td><td class="n">97.84%</td><td class="n">97.84%</td></tr>
+    <tr><td>False alarms on normal minutes</td><td class="n">0.23%</td><td class="n">0.27%</td><td class="n">0.38%</td></tr>
+    <tr><td>Episode recall</td><td class="n">97.41%</td><td class="n">97.94%</td><td class="n">98.33%</td></tr>
+    <tr><td>False alerts per meter-day</td><td class="n">0.23</td><td class="n">0.34</td><td class="n">0.54</td></tr>
+    <tr><td>Calibration error (Tier-1 ECE)</td><td class="n">0.0007</td><td class="n">0.0018</td><td class="n">0.0015</td></tr>
+  </table>
+</div>
+<p>The weakest classes are meter drift (F1 83.67%, median delay 9 minutes), constant bias (91.13%) and energy–power mismatch (93.19%): drift and bias grow slowly and at first look like normal load. Making cover-tamper flags latch, as they do on the real meter, raised the two cover-tamper classes from 87.4–89.5% to 97.9% validation F1. That gain is reported as a new data version, not as a model improvement.</p>
+
+<h3 id="s6-3"><span class="num">6.3</span>White-box escalation</h3>
+<p>With the deployed thresholds, 9.77% of minutes on unseen meters are sent to the decision tree for a second look, and only 0.02% are changed by it. Macro-F1 with escalation is 97.78% against 97.84% without, at unchanged false alarms of 0.38%. The escalator adds traceability, not accuracy — which is the role it was given.</p>
+
+<h3 id="s6-4"><span class="num">6.4</span>Root-cause investigation</h3>
+<p>Table 7 reports the rule baseline on a fixed set of 200 cause events from the test splits, 30 of them traps. It names the true cause first in 66.5% of events and in its top two in 87.0%, against 17.9% for a random guess and 29.5% for always choosing the most common cause. It solves 63.3% of the traps and wrongly says “family looks wrong” in only 0.5% of events.</p>
+<div class="tbl">
+  <div class="cap"><b>Table 7.</b> Rule-baseline root-cause accuracy by family</div>
+  <table class="data">
+    <tr><th>Family</th><th class="n">Events</th><th class="n">Top-1</th><th class="n">Top-2</th><th class="n">Chance</th></tr>
+    <tr><td>F1 Device fault</td><td class="n">52</td><td class="n">61.5%</td><td class="n">92.3%</td><td class="n">16.7%</td></tr>
+    <tr><td>F2 Metering accuracy (drift / bias)</td><td class="n">48</td><td class="n">60.4%</td><td class="n">85.4%</td><td class="n">16.7%</td></tr>
+    <tr><td>F3 Voltage out of band</td><td class="n">13</td><td class="n">84.6%</td><td class="n">92.3%</td><td class="n">16.7%</td></tr>
+    <tr><td>F4 Power cut</td><td class="n">15</td><td class="n">100.0%</td><td class="n">100.0%</td><td class="n">16.7%</td></tr>
+    <tr><td>F5 Communications</td><td class="n">31</td><td class="n">80.7%</td><td class="n">93.5%</td><td class="n">20.0%</td></tr>
+    <tr><td>F6 Magnetic-tamper flag</td><td class="n">41</td><td class="n">51.2%</td><td class="n">70.7%</td><td class="n">20.0%</td></tr>
+    <tr class="total"><td>All families</td><td class="n">200</td><td class="n">66.5%</td><td class="n">87.0%</td><td class="n">17.9%</td></tr>
+  </table>
+</div>
+<p>A six-event demonstration of the language-model investigator found the true cause every time, but four of the six answers came from the rule fallback because the provider was unavailable. Six runs support no accuracy claim; they show what the model adds — written evidence, ruled-out causes and an explanation.</p>
+
+<h3 id="s6-5"><span class="num">6.5</span>Benchmark: XGBoost against 16 challengers</h3>
+<p>To check that XGBoost is the right detector, the deployed model was compared with 16 challengers under identical conditions: the same 50 causal inputs for tabular models; a causal 32-minute window of 35 raw channels, with no hand-built features, for sequence models; the same class weighting, calibration and hierarchical decoding; and the same scoring code. Challengers trained on a class-stratified subsample of 520,592 rows (at most 25,000 per class, reweighted to the full class mix). The entry <em>XGBoost, same budget</em> applies the deployed recipe to that subsample, isolating the effect of the smaller training set.</p>
+<p>The challengers span four families: other boosting libraries — LightGBM [22], CatBoost [23] and scikit-learn histogram boosting; bagged trees — random forest [24] and extra trees; interpretable baselines — a single decision tree, logistic regression, k-nearest neighbours (KNN) and hand-written physics rules; and neural networks — a multilayer perceptron (MLP), MiniRocket [21], a temporal convolutional network (TCN) [19] and a gated recurrent unit (GRU) network [20]. Two label-free detectors, an isolation forest [17] and an autoencoder, were scored separately as binary detectors.</p>
+
+<div class="callout warn">
+  <div class="t">The deployed model was re-scored on regenerated data</div>
+  <p>The benchmark re-scored the deployed model on the current release of the dataset, which was regenerated after the model was trained. On that release it scores 97.14% macro-F1 with 1.16% false alarms, against 97.84% and 0.38% in Table 6. Both runs use the detector's own prediction code, so the difference comes from the data, not from the benchmark.</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 1000 446" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+<line x1="190.0" y1="10" x2="190.0" y2="406" stroke="#e3e8ec"/>
+<text x="190.0" y="424" font-size="12" fill="#5b6673" text-anchor="middle">0.86</text>
+<line x1="308.3" y1="10" x2="308.3" y2="406" stroke="#e3e8ec"/>
+<text x="308.3" y="424" font-size="12" fill="#5b6673" text-anchor="middle">0.88</text>
+<line x1="426.7" y1="10" x2="426.7" y2="406" stroke="#e3e8ec"/>
+<text x="426.7" y="424" font-size="12" fill="#5b6673" text-anchor="middle">0.90</text>
+<line x1="545.0" y1="10" x2="545.0" y2="406" stroke="#e3e8ec"/>
+<text x="545.0" y="424" font-size="12" fill="#5b6673" text-anchor="middle">0.92</text>
+<line x1="663.3" y1="10" x2="663.3" y2="406" stroke="#e3e8ec"/>
+<text x="663.3" y="424" font-size="12" fill="#5b6673" text-anchor="middle">0.94</text>
+<line x1="781.7" y1="10" x2="781.7" y2="406" stroke="#e3e8ec"/>
+<text x="781.7" y="424" font-size="12" fill="#5b6673" text-anchor="middle">0.96</text>
+<line x1="900.0" y1="10" x2="900.0" y2="406" stroke="#e3e8ec"/>
+<text x="900.0" y="424" font-size="12" fill="#5b6673" text-anchor="middle">0.98</text>
+<text x="180" y="32" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">GRU</text>
+<rect x="190" y="20" width="694.6" height="17" rx="2" fill="#b9c4ce"/>
+<text x="890.6" y="33" font-size="12" fill="#1b2430">0.9774</text>
+<text x="180" y="58" font-size="13" font-weight="700" fill="#1b2430" text-anchor="end">XGBoost, same budget</text>
+<rect x="190" y="46" width="693.4" height="17" rx="2" fill="#1f7a8c"/>
+<text x="889.4" y="59" font-size="12" fill="#1b2430">0.9772</text>
+<text x="180" y="84" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">TCN</text>
+<rect x="190" y="72" width="689.3" height="17" rx="2" fill="#b9c4ce"/>
+<text x="885.3" y="85" font-size="12" fill="#1b2430">0.9765</text>
+<text x="180" y="110" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">Random forest</text>
+<rect x="190" y="98" width="680.4" height="17" rx="2" fill="#b9c4ce"/>
+<text x="876.4" y="111" font-size="12" fill="#1b2430">0.9750</text>
+<text x="180" y="136" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">scikit-learn HistGB</text>
+<rect x="190" y="124" width="673.9" height="17" rx="2" fill="#b9c4ce"/>
+<text x="869.9" y="137" font-size="12" fill="#1b2430">0.9739</text>
+<text x="180" y="162" font-size="13" font-weight="700" fill="#1b2430" text-anchor="end">XGBoost, deployed</text>
+<rect x="190" y="150" width="659.1" height="17" rx="2" fill="#0d4f6c"/>
+<text x="855.1" y="163" font-size="12" fill="#1b2430">0.9714</text>
+<text x="180" y="188" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">CatBoost</text>
+<rect x="190" y="176" width="639.0" height="17" rx="2" fill="#b9c4ce"/>
+<text x="835.0" y="189" font-size="12" fill="#1b2430">0.9680</text>
+<text x="180" y="214" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">Extra trees</text>
+<rect x="190" y="202" width="622.4" height="17" rx="2" fill="#b9c4ce"/>
+<text x="818.4" y="215" font-size="12" fill="#1b2430">0.9652</text>
+<text x="180" y="240" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">LightGBM</text>
+<rect x="190" y="228" width="615.9" height="17" rx="2" fill="#b9c4ce"/>
+<text x="811.9" y="241" font-size="12" fill="#1b2430">0.9641</text>
+<text x="180" y="266" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">MLP</text>
+<rect x="190" y="254" width="536.6" height="17" rx="2" fill="#b9c4ce"/>
+<text x="732.6" y="267" font-size="12" fill="#1b2430">0.9507</text>
+<text x="180" y="292" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">MiniRocket</text>
+<rect x="190" y="280" width="502.3" height="17" rx="2" fill="#b9c4ce"/>
+<text x="698.3" y="293" font-size="12" fill="#1b2430">0.9449</text>
+<text x="180" y="318" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">Logistic regression</text>
+<rect x="190" y="306" width="444.9" height="17" rx="2" fill="#b9c4ce"/>
+<text x="640.9" y="319" font-size="12" fill="#1b2430">0.9352</text>
+<text x="180" y="344" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">Decision tree</text>
+<rect x="190" y="332" width="347.3" height="17" rx="2" fill="#b9c4ce"/>
+<text x="543.3" y="345" font-size="12" fill="#1b2430">0.9187</text>
+<text x="180" y="370" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">Physics rules</text>
+<rect x="190" y="358" width="234.3" height="17" rx="2" fill="#b9c4ce"/>
+<text x="430.3" y="371" font-size="12" fill="#1b2430">0.8996</text>
+<text x="180" y="396" font-size="13" font-weight="400" fill="#1b2430" text-anchor="end">KNN</text>
+<rect x="190" y="384" width="110.1" height="17" rx="2" fill="#b9c4ce"/>
+<text x="306.1" y="397" font-size="12" fill="#1b2430">0.8786</text>
+<text x="545.0" y="444" font-size="12.5" fill="#5b6673" text-anchor="middle">25-class macro-F1 on unseen segments (axis starts at 0.86)</text>
+</svg>
+<figcaption><b>Figure 5.</b> 25-class macro-F1 on unseen segments. The deployed XGBoost is shown in dark blue, the like-for-like XGBoost retrained on the current data in teal, and the other challengers in grey.</figcaption>
+</figure>
+
+<div class="tbl">
+  <div class="cap"><b>Table 8.</b> Benchmark on unseen segments (44 meters). Δ is the paired difference in macro-F1 against the deployed model, in percentage points, with its 95% meter-bootstrap interval.</div>
+  <table class="data small">
+    <tr><th>Model</th><th>Family</th><th class="n">Macro-F1</th><th class="n">Δ [95% CI]</th><th class="n">FAR</th><th class="n">Episode recall</th><th class="n">Drift F1</th><th class="n">Bias F1</th><th class="n">µs / row</th></tr>
+    <tr><td>GRU</td><td>Sequence</td><td class="n">0.9774</td><td class="n">+0.61 [+0.40, +0.81]</td><td class="n">0.31%</td><td class="n">98.28%</td><td class="n">84.1%</td><td class="n">91.0%</td><td class="n">24.2</td></tr>
+    <tr><td>XGBoost, same budget</td><td>Boosting</td><td class="n">0.9772</td><td class="n">+0.58 [+0.45, +0.73]</td><td class="n">0.50%</td><td class="n">98.47%</td><td class="n">81.8%</td><td class="n">90.0%</td><td class="n">8.8</td></tr>
+    <tr><td>TCN</td><td>Sequence</td><td class="n">0.9765</td><td class="n">+0.52 [+0.28, +0.76]</td><td class="n">0.38%</td><td class="n">98.74%</td><td class="n">85.9%</td><td class="n">90.7%</td><td class="n">31.6</td></tr>
+    <tr><td>Random forest</td><td>Bagging</td><td class="n">0.9750</td><td class="n">+0.36 [+0.11, +0.59]</td><td class="n">0.47%</td><td class="n">97.99%</td><td class="n">82.3%</td><td class="n">89.9%</td><td class="n">9.9</td></tr>
+    <tr><td>scikit-learn HistGB</td><td>Boosting</td><td class="n">0.9739</td><td class="n">+0.25 [+0.16, +0.34]</td><td class="n">0.74%</td><td class="n">98.53%</td><td class="n">79.4%</td><td class="n">90.0%</td><td class="n">120.9*</td></tr>
+    <tr class="ref"><td>XGBoost, deployed</td><td>Reference</td><td class="n">0.9714</td><td class="n">—</td><td class="n">1.16%</td><td class="n">98.65%</td><td class="n">74.0%</td><td class="n">88.2%</td><td class="n">8.1</td></tr>
+    <tr><td>CatBoost</td><td>Boosting</td><td class="n">0.9680</td><td class="n">−0.33 [−0.65, −0.07]</td><td class="n">0.53%</td><td class="n">98.06%</td><td class="n">81.6%</td><td class="n">87.7%</td><td class="n">7.4</td></tr>
+    <tr><td>Extra trees</td><td>Bagging</td><td class="n">0.9652</td><td class="n">−0.62 [−0.87, −0.39]</td><td class="n">0.73%</td><td class="n">97.61%</td><td class="n">77.1%</td><td class="n">84.1%</td><td class="n">9.5</td></tr>
+    <tr><td>LightGBM</td><td>Boosting</td><td class="n">0.9641</td><td class="n">−0.73 [−1.06, −0.42]</td><td class="n">0.73%</td><td class="n">97.84%</td><td class="n">79.5%</td><td class="n">89.1%</td><td class="n">17.1</td></tr>
+    <tr><td>MLP</td><td>Neural</td><td class="n">0.9507</td><td class="n">−2.07 [−2.36, −1.82]</td><td class="n">0.81%</td><td class="n">97.56%</td><td class="n">75.2%</td><td class="n">81.9%</td><td class="n">3.3</td></tr>
+    <tr><td>MiniRocket</td><td>Sequence</td><td class="n">0.9449</td><td class="n">−2.64 [−2.97, −2.38]</td><td class="n">1.67%</td><td class="n">97.68%</td><td class="n">72.9%</td><td class="n">64.4%</td><td class="n">61.6</td></tr>
+    <tr><td>Logistic regression</td><td>Linear</td><td class="n">0.9352</td><td class="n">−3.62 [−3.85, −3.40]</td><td class="n">0.90%</td><td class="n">94.86%</td><td class="n">71.3%</td><td class="n">73.3%</td><td class="n">3.7</td></tr>
+    <tr><td>Decision tree</td><td>Tree</td><td class="n">0.9187</td><td class="n">−5.26 [−5.65, −4.90]</td><td class="n">2.38%</td><td class="n">94.09%</td><td class="n">48.7%</td><td class="n">5.7%</td><td class="n">2.1</td></tr>
+    <tr><td>Physics rules</td><td>Rules</td><td class="n">0.8996</td><td class="n">−7.18 [−7.84, −6.52]</td><td class="n">0.82%</td><td class="n">92.59%</td><td class="n">41.3%</td><td class="n">26.9%</td><td class="n">1.6</td></tr>
+    <tr><td>KNN</td><td>Instance</td><td class="n">0.8786</td><td class="n">−9.27 [−9.71, −8.90]</td><td class="n">2.40%</td><td class="n">92.39%</td><td class="n">66.0%</td><td class="n">44.8%</td><td class="n">119.2</td></tr>
+  </table>
+  <div class="tnote">* Measured on the future-days split; the unseen-segments timing was taken while another job shared the CPU. A gap below about 0.3 points should be read as a tie, because the benchmark uses a single training seed.</div>
+</div>
+
+<h4>Findings</h4>
+<ol>
+  <li><strong>XGBoost remains the right model family.</strong> The same recipe on 23% of the current data is the best tabular model (+0.58 points over the deployed model) and cuts false alarms from 1.16% to 0.50%. LightGBM (−0.73) and CatBoost (−0.33, and 30 times slower to train) are significantly worse; the random forest comes close (+0.36) with the lowest false-alarm rate among tabular models (0.47%).</li>
+  <li><strong>The deployed model's weakness is false alarms, caused by stale training data.</strong> Retraining the deployed recipe on the current data is the cheapest improvement and should come before any change of model family.</li>
+  <li><strong>Sequence models help most on the hardest classes.</strong> Reading raw windows without hand-built features, the GRU (0.9774) and TCN (0.9765) tie with the best tabular model overall and give the best drift F1 (84.1% and 85.9%, against 74.0% deployed) and bias F1 (91.0% and 90.7%, against 88.2%), with false alarms of 0.31% and 0.38%.</li>
+  <li><strong>Rules and label-free models are fallbacks, not replacements.</strong> Physics rules reach 0.8996 and catch every hard-threshold event but score only 41.3% and 26.9% F1 on drift and bias. At the deployed false-alarm rate, the autoencoder detects 92.6% of anomaly episodes without any label (area under the ROC curve 0.980), and the isolation forest 77.2% (0.955). The autoencoder is a useful cold-start canary for new fleets.</li>
+</ol>
+<p>On the future-days split the ranking holds: XGBoost on the same budget leads with 0.9768, followed by the GRU (0.9743) and the deployed model (0.9682). Every tree and neural model scores a minute in under 35 microseconds on a CPU, so response latency does not constrain the choice.</p>
+
+<!-- ============================ 7 LIMITS ============================ -->
+<h2 class="chapter" id="s7"><span class="num">7</span>Limitations and Next Steps</h2>
+
+<h3 id="s7-1"><span class="num">7.1</span>Limitations</h3>
+<ul>
+  <li><strong>Synthetic data.</strong> All telemetry is simulated from MS212 specifications and EN 50160 limits. The cause-driven generator, its traps and the segment hold-out make the test demanding, but results on real STEG data may differ, especially for slow drift.</li>
+  <li><strong>Automatic issue at full confidence.</strong> The automatic work order relies on a calibrated confidence of exactly 1.0. Calibration is excellent on aggregate, but a saturated probability is not a guarantee. Automation is therefore limited to issuing a work order, which a technician still verifies on site, and never extends to actions on the grid or on customers.</li>
+  <li><strong>Audit integrity.</strong> The decision log is append-only for the application, but anyone able to write the database file could alter it.</li>
+  <li><strong>Root-cause confidence.</strong> Only the rule baseline has a measured accuracy; the language model's confidence is self-reported.</li>
+  <li><strong>Collective defense.</strong> The multi-node protocol is a design; its privacy parameters and validation gate need evaluation with several simulated nodes.</li>
+</ul>
+
+<h3 id="s7-2"><span class="num">7.2</span>Recommended next steps</h3>
+<div class="tbl">
+  <div class="cap"><b>Table 9.</b> Prioritised next steps</div>
+  <table class="data">
+    <tr><th style="width:6%">#</th><th style="width:38%">Action</th><th>Expected benefit</th></tr>
+    <tr><td>1</td><td>Retrain the deployed XGBoost + EWMA recipe on the current data</td><td>About +0.6 macro-F1 points and 57% fewer false alarms, per the benchmark</td></tr>
+    <tr><td>2</td><td>Add a TCN as a second-stage specialist for drift and bias</td><td>Best model on exactly the classes the detector misses, at about 30 µs per minute</td></tr>
+    <tr><td>3</td><td>Run the random forest as a shadow model</td><td>Its disagreement with XGBoost becomes a cheap extra escalation trigger</td></tr>
+    <tr><td>4</td><td>Tighten the automatic issue: also require tree agreement and no data-consistency warning</td><td>Lower risk from a saturated probability</td></tr>
+    <tr><td>5</td><td>Hash-chain the decision log and anchor periodic digests externally</td><td>Tamper-evident audit trail</td></tr>
+    <tr><td>6</td><td>Show measured baseline accuracy next to every root-cause verdict; evaluate the LLM on all 200 events</td><td>Calibrated trust in root-cause answers</td></tr>
+    <tr><td>7</td><td>Build the sharing and validation agents and simulate three nodes</td><td>First measured evidence for the collective-defense design</td></tr>
+  </table>
+</div>
+
+<!-- ============================ 8 CONCLUSION ============================ -->
+<h2 class="chapter" id="s8"><span class="num">8</span>Conclusion</h2>
+<p>EnergyMind is a working trust layer for a smart-metered neighborhood. A calibrated XGBoost and EWMA detector separates genuine grid events from equipment faults, falsification and data-quality problems with 97.8% macro-F1 on meters it has never seen, and every verdict is explained exactly and traced to recorded thresholds.</p>
+<p>Six escalation layers decide how much scrutiny each verdict receives. An authenticated engineer decides every field action except work orders at full confidence, and every decision is kept in an append-only log. A benchmark of 16 challengers confirms the choice of XGBoost and identifies retraining and a temporal specialist as the next gains.</p>
+<p>Finally, the documented collective-defense design lets many such nodes learn from one another's anomalies and calibrations while every household's data stays where it was measured.</p>
+
+<!-- ============================ REFERENCES ============================ -->
+<h2 class="chapter" id="s-ref">References</h2>
+<div class="refs">
+<ol>
+<li>T. Chen and C. Guestrin, “XGBoost: A scalable tree boosting system,” in <em>Proc. 22nd ACM SIGKDD Int. Conf. Knowledge Discovery and Data Mining</em>, 2016, pp. 785–794.</li>
+<li>S. M. Lundberg and S.-I. Lee, “A unified approach to interpreting model predictions,” in <em>Proc. Advances in Neural Information Processing Systems</em>, 2017, pp. 4765–4774.</li>
+<li>S. M. Lundberg <em>et al.</em>, “From local explanations to global understanding with explainable AI for trees,” <em>Nature Machine Intelligence</em>, vol. 2, no. 1, pp. 56–67, 2020.</li>
+<li>S. W. Roberts, “Control chart tests based on geometric moving averages,” <em>Technometrics</em>, vol. 1, no. 3, pp. 239–250, 1959.</li>
+<li>J. M. Lucas and M. S. Saccucci, “Exponentially weighted moving average control schemes: Properties and enhancements,” <em>Technometrics</em>, vol. 32, no. 1, pp. 1–12, 1990.</li>
+<li>E. S. Page, “Continuous inspection schemes,” <em>Biometrika</em>, vol. 41, no. 1/2, pp. 100–115, 1954.</li>
+<li>C. Guo, G. Pleiss, Y. Sun and K. Q. Weinberger, “On calibration of modern neural networks,” in <em>Proc. 34th Int. Conf. Machine Learning</em>, 2017, pp. 1321–1330.</li>
+<li>B. McMahan, E. Moore, D. Ramage, S. Hampson and B. Agüera y Arcas, “Communication-efficient learning of deep networks from decentralized data,” in <em>Proc. 20th Int. Conf. Artificial Intelligence and Statistics</em>, 2017, pp. 1273–1282.</li>
+<li>K. Cheng <em>et al.</em>, “SecureBoost: A lossless federated learning framework,” <em>IEEE Intelligent Systems</em>, vol. 36, no. 6, pp. 87–98, 2021.</li>
+<li>K. Bonawitz <em>et al.</em>, “Practical secure aggregation for privacy-preserving machine learning,” in <em>Proc. ACM SIGSAC Conf. Computer and Communications Security</em>, 2017, pp. 1175–1191.</li>
+<li>C. Dwork and A. Roth, “The algorithmic foundations of differential privacy,” <em>Foundations and Trends in Theoretical Computer Science</em>, vol. 9, no. 3–4, pp. 211–407, 2014.</li>
+<li>A. Molina-Markham, P. Shenoy, K. Fu, E. Cecchet and D. Irwin, “Private memoirs of a smart meter,” in <em>Proc. 2nd ACM Workshop on Embedded Sensing Systems for Energy-Efficiency in Building</em>, 2010, pp. 61–66.</li>
+<li>P. Blanchard, E. M. El Mhamdi, R. Guerraoui and J. Stainer, “Machine learning with adversaries: Byzantine tolerant gradient descent,” in <em>Proc. Advances in Neural Information Processing Systems</em>, 2017, pp. 119–129.</li>
+<li>D. Yin, Y. Chen, K. Ramchandran and P. Bartlett, “Byzantine-robust distributed learning: Towards optimal statistical rates,” in <em>Proc. 35th Int. Conf. Machine Learning</em>, 2018, pp. 5650–5659.</li>
+<li>P. Jokar, N. Arianpoo and V. C. M. Leung, “Electricity theft detection in AMI using customers' consumption patterns,” <em>IEEE Trans. Smart Grid</em>, vol. 7, no. 1, pp. 216–226, 2016.</li>
+<li>S. McLaughlin, D. Podkuiko and P. McDaniel, “Energy theft in the advanced metering infrastructure,” in <em>Proc. Int. Workshop on Critical Information Infrastructures Security</em>, 2009, pp. 176–187.</li>
+<li>F. T. Liu, K. M. Ting and Z.-H. Zhou, “Isolation forest,” in <em>Proc. 8th IEEE Int. Conf. Data Mining</em>, 2008, pp. 413–422.</li>
+<li>CENELEC, <em>EN 50160: Voltage Characteristics of Electricity Supplied by Public Electricity Networks</em>, 2010.</li>
+<li>S. Bai, J. Z. Kolter and V. Koltun, “An empirical evaluation of generic convolutional and recurrent networks for sequence modeling,” arXiv:1803.01271, 2018.</li>
+<li>K. Cho <em>et al.</em>, “Learning phrase representations using RNN encoder–decoder for statistical machine translation,” in <em>Proc. Conf. Empirical Methods in Natural Language Processing</em>, 2014, pp. 1724–1734.</li>
+<li>A. Dempster, D. F. Schmidt and G. I. Webb, “MiniRocket: A very fast (almost) deterministic transform for time series classification,” in <em>Proc. 27th ACM SIGKDD Conf. Knowledge Discovery and Data Mining</em>, 2021, pp. 248–257.</li>
+<li>G. Ke <em>et al.</em>, “LightGBM: A highly efficient gradient boosting decision tree,” in <em>Proc. Advances in Neural Information Processing Systems</em>, 2017, pp. 3146–3154.</li>
+<li>L. Prokhorenkova, G. Gusev, A. Vorobev, A. V. Dorogush and A. Gulin, “CatBoost: Unbiased boosting with categorical features,” in <em>Proc. Advances in Neural Information Processing Systems</em>, 2018, pp. 6638–6648.</li>
+<li>L. Breiman, “Random forests,” <em>Machine Learning</em>, vol. 45, no. 1, pp. 5–32, 2001.</li>
+<li>Z. Zheng, Y. Yang, X. Niu, H.-N. Dai and Y. Zhou, “Wide and deep convolutional neural networks for electricity-theft detection to secure smart grids,” <em>IEEE Trans. Industrial Informatics</em>, vol. 14, no. 4, pp. 1606–1615, 2018.</li>
+<li>R. Parasuraman and V. Riley, “Humans and automation: Use, misuse, disuse, abuse,” <em>Human Factors</em>, vol. 39, no. 2, pp. 230–253, 1997.</li>
+<li>J. D. Lee and K. A. See, “Trust in automation: Designing for appropriate reliance,” <em>Human Factors</em>, vol. 46, no. 1, pp. 50–80, 2004.</li>
+<li>S. Yao <em>et al.</em>, “ReAct: Synergizing reasoning and acting in language models,” in <em>Proc. Int. Conf. Learning Representations</em>, 2023.</li>
+<li>Republic of Tunisia, “Organic Law No. 2004-63 of 27 July 2004 on the protection of personal data,” <em>Journal Officiel de la République Tunisienne</em>, 2004.</li>
+<li>P. Kairouz, H. B. McMahan <em>et al.</em>, “Advances and open problems in federated learning,” <em>Foundations and Trends in Machine Learning</em>, vol. 14, no. 1–2, pp. 1–210, 2021.</li>
+</ol>
+</div>
+
+<!-- ============================ APPENDIX ============================ -->
+<h2 class="chapter" id="s-appA">Appendix A — The 25 Classes and Their Scores</h2>
+<p>Scores of the deployed detector on unseen segments (44 meters, all 14 days), sorted from weakest to strongest F1. Episode recall counts an episode as found when two of five consecutive minutes are classified correctly.</p>
+<div class="tbl" style="break-inside:auto">
+  <div class="cap"><b>Table A1.</b> Per-class results on unseen segments</div>
+  <table class="data small">
+    <tr><th>Class</th><th>Tier-1 group</th><th class="n">Recall</th><th class="n">Precision</th><th class="n">F1</th><th class="n">Episodes found</th><th class="n">Median delay</th></tr>
+    <tr><td><code>meter_drift</code></td><td>Data quality</td><td class='n'>78.67%</td><td class='n'>89.36%</td><td class='n'>83.67%</td><td class='n'>89.1%</td><td class='n'>9 min</td></tr>
+<tr><td><code>constant_bias</code></td><td>Data quality</td><td class='n'>87.74%</td><td class='n'>94.80%</td><td class='n'>91.13%</td><td class='n'>88.4%</td><td class='n'>1 min</td></tr>
+<tr><td><code>energy_power_mismatch</code></td><td>Data quality</td><td class='n'>87.56%</td><td class='n'>99.59%</td><td class='n'>93.19%</td><td class='n'>92.7%</td><td class='n'>1 min</td></tr>
+<tr><td><code>normal_export_q3</code></td><td>Normal</td><td class='n'>96.72%</td><td class='n'>91.01%</td><td class='n'>93.78%</td><td class='n'>—</td><td class='n'>—</td></tr>
+<tr><td><code>normal_export_q2</code></td><td>Normal</td><td class='n'>98.28%</td><td class='n'>90.46%</td><td class='n'>94.21%</td><td class='n'>—</td><td class='n'>—</td></tr>
+<tr><td><code>tamper_magnetic</code></td><td>Falsification</td><td class='n'>98.37%</td><td class='n'>95.72%</td><td class='n'>97.03%</td><td class='n'>98.6%</td><td class='n'>1 min</td></tr>
+<tr><td><code>tamper_top_cover</code></td><td>Falsification</td><td class='n'>99.94%</td><td class='n'>95.96%</td><td class='n'>97.91%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>tamper_terminal_cover</code></td><td>Falsification</td><td class='n'>99.92%</td><td class='n'>96.09%</td><td class='n'>97.97%</td><td class='n'>99.5%</td><td class='n'>1 min</td></tr>
+<tr><td><code>normal_capacitive_q4</code></td><td>Normal</td><td class='n'>98.92%</td><td class='n'>99.61%</td><td class='n'>99.27%</td><td class='n'>—</td><td class='n'>—</td></tr>
+<tr><td><code>overvoltage</code></td><td>Grid event</td><td class='n'>99.94%</td><td class='n'>98.76%</td><td class='n'>99.35%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>neutral_disturbance</code></td><td>Falsification</td><td class='n'>99.25%</td><td class='n'>99.64%</td><td class='n'>99.44%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>normal</code></td><td>Normal</td><td class='n'>99.66%</td><td class='n'>99.67%</td><td class='n'>99.66%</td><td class='n'>—</td><td class='n'>—</td></tr>
+<tr><td><code>tamper_phase_neutral_swap</code></td><td>Falsification</td><td class='n'>99.93%</td><td class='n'>99.51%</td><td class='n'>99.72%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>neutral_current_imbalance</code></td><td>Equipment fault</td><td class='n'>99.84%</td><td class='n'>99.96%</td><td class='n'>99.90%</td><td class='n'>98.7%</td><td class='n'>1 min</td></tr>
+<tr><td><code>overcurrent</code></td><td>Equipment fault</td><td class='n'>99.95%</td><td class='n'>99.87%</td><td class='n'>99.91%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>tamper_io_swap</code></td><td>Falsification</td><td class='n'>99.90%</td><td class='n'>99.97%</td><td class='n'>99.93%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>tamper_multiple</code></td><td>Falsification</td><td class='n'>100.00%</td><td class='n'>99.99%</td><td class='n'>99.99%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>device_fault</code></td><td>Equipment fault</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>dropout</code></td><td>Data quality</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>frequency_deviation</code></td><td>Grid event</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>missing_data</code></td><td>Data quality</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>98.5%</td><td class='n'>1 min</td></tr>
+<tr><td><code>poor_power_factor</code></td><td>Equipment fault</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>99.5%</td><td class='n'>1 min</td></tr>
+<tr><td><code>power_cut</code></td><td>Grid event</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>random_corruption</code></td><td>Data quality</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+<tr><td><code>undervoltage</code></td><td>Grid event</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.00%</td><td class='n'>100.0%</td><td class='n'>1 min</td></tr>
+  </table>
+</div>
+
+</body>
+</html>

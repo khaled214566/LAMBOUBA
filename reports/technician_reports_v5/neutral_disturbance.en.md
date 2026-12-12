@@ -1,7 +1,7 @@
 # Technician Field Report: Neutral disturbance
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-23T05:49:00+00:00` | **Episode:** `EP-MS212-TN-0006-01142`
 
-> MS212-TN-0006: Neutral disturbance (Fraud / tampering), possible, verify on site (60 %). Visit: within 72 hours.
+> MS212-TN-0006: Neutral disturbance (Fraud / tampering). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 The neutral path is being interfered with, often a partial neutral diversion. On this meter, metered power (15-min avg): 0.59 kW (expected 0.43 kW, implied by the neutral current); neutral vs. phase current: 2.0 A vs. 2.8 A (×0.73) (expected about equal (×0.8–1.25)). Under-billing and possible floating-neutral overvoltage at the customer.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Possible, verify on site (60 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Neutral disturbance (60 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

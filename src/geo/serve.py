@@ -17,6 +17,9 @@ Engineer validation (every page and API except /login needs a signed-in engineer
     GET  /api/me                      GET  /api/cases (status of every case, for the alert badges)
     GET  /api/case?meter=&time=&lang=  POST /api/case/decision    POST /api/case/fix
     GET  /api/work_order?episode=EP-...&lang=en|fr   (printable technician work order)
+    GET  /api/decision_log?operator=&action=DECISION|FIX_SUBMITTED&lang=   (who decided what, newest first)
+    GET  /api/decision_log/csv?operator=&action=     (the same rows as CSV, UTC times)
+    GET  /api/users                   POST /api/users {username, full_name, password, role}   (admins only)
 
 Reports are generated on click, from the deployed white-box escalator and the
 same held-out telemetry the map shows. The language model is called only when
@@ -37,7 +40,9 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import csv
 import http.cookies
+import io
 import json
 import logging
 import math
@@ -129,6 +134,10 @@ class ReportBackend:
                 raise KeyError(f"Unknown meter {meter!r} for dataset {self.dataset}.")
             detail = self._svc.detail_at(self._by_meter[meter], time)
             return self._svc.generate_report(detail["summary"].episode_id, output_format="json", lang=lang)
+
+    def history_of(self, meter: str) -> Optional[pd.DataFrame]:
+        """The meter's loaded telemetry rows (None before a report has been built)."""
+        return self._by_meter.get(meter)
 
     def report(self, meter: str, time: str, lang: str, fmt: str,
                root_cause: Optional[Dict[str, Any]] = None) -> Tuple[str, str]:
@@ -335,7 +344,9 @@ SESSION_COOKIE = "em_session"
 LOGIN_PAGE = PROJECT_ROOT / "frontend" / "login.html"
 #: Reachable without a session: only the login page and the sign-in request it sends.
 PUBLIC_PATHS = {"/login", "/api/login"}
-CASE_POST = {"/api/login", "/api/logout", "/api/case/decision", "/api/case/fix"}
+#: At this AI confidence the work order is issued automatically, without an engineer decision.
+AUTO_CONFIDENCE = 1.0
+CASE_POST = {"/api/login", "/api/logout", "/api/case/decision", "/api/case/fix", "/api/users"}
 
 
 def _safe_next(value: str) -> str:
@@ -493,7 +504,11 @@ class Handler(SimpleHTTPRequestHandler):
         if url.path == "/api/root_cause":
             self._root_cause(parse_qs(url.query))
             return
-        if url.path in ("/api/me", "/api/cases", "/api/case", "/api/work_order"):
+        if url.path == "/api/users":
+            self._users(None)
+            return
+        if url.path in ("/api/me", "/api/cases", "/api/case", "/api/work_order", "/api/decision_log",
+                        "/api/decision_log/csv"):
             self._case_get(url.path, parse_qs(url.query))
             return
         if url.path in MONITOR_GET:
@@ -519,6 +534,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._login(body)
         elif url.path == "/api/logout":
             self._logout()
+        elif url.path == "/api/users":
+            self._users(body)
         elif url.path in CASE_POST:
             self._case_post(url.path, body)
         else:
@@ -603,7 +620,8 @@ class Handler(SimpleHTTPRequestHandler):
             self._send(HTTPStatus.SERVICE_UNAVAILABLE, "text/plain; charset=utf-8",
                        "No deployed escalator. Run: python -m src.models.build_report_bundle --dataset v5")
             return
-        self._json(xai_view(alert, b.report_dict(alert["meter_id"], alert["report_time"], lang), lang))
+        report = b.report_dict(alert["meter_id"], alert["report_time"], lang)
+        self._json(xai_view(alert, report, lang, history=getattr(b, "history_of", lambda _: None)(alert["meter_id"])))
 
     def _root_cause(self, qs: Dict[str, Any]) -> None:
         rc = self.rc_backend
@@ -712,6 +730,23 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:  # noqa: BLE001 - the report itself was served; never fail it over the audit row
             logger.exception("could not record that the engineer report was opened")
 
+    @staticmethod
+    def _is_auto(ctx: Dict[str, Any]) -> bool:
+        """A diagnosis at exactly 100 % AI confidence needs no engineer decision."""
+        conf = ctx.get("ai_confidence")
+        return conf is not None and float(conf) >= AUTO_CONFIDENCE
+
+    def _auto_issue(self, ctx: Dict[str, Any], lang: str, alert_id: Optional[str]) -> None:
+        from src.governance.work_order import ai_fix_text, build_content
+
+        case = self.governance.case(ctx["episode_id"]) or {}
+        if case.get("decision"):
+            return
+        content = build_content(meter_id=ctx["meter_id"], episode_id=ctx["episode_id"],
+                                incident_timestamp=ctx["incident_timestamp"], ai_label=ctx["ai_label"],
+                                ai_urgency=ctx["ai_urgency"], decision={"decision": "CONFIRM"})
+        self.governance.auto_issue(**ctx, alert_id=alert_id, fix_text=ai_fix_text(ctx["ai_label"], lang), content=content)
+
     def _case_view(self, ctx: Dict[str, Any], lang: str) -> Dict[str, Any]:
         from src.governance.work_order import ai_fix_text, label_name, label_options
 
@@ -724,6 +759,7 @@ class Handler(SimpleHTTPRequestHandler):
             "report_opened_at": case.get("report_opened_at"), "report_opened_by": case.get("report_opened_by_name"),
             "decision": None, "fix": None, "work_order": case.get("work_order"),
             "labels": label_options(lang), "reason_codes": list(DISMISS_REASONS), "fix_template": None,
+            "auto": self._is_auto(ctx),
         }
         if dec:
             corrected = dec.get("corrected_label")
@@ -756,7 +792,10 @@ class Handler(SimpleHTTPRequestHandler):
             self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Sign-in is not enabled.")
             return
         if path == "/api/me":
-            self._json({"username": user.username})
+            self._json({"username": user.username, "full_name": user.full_name, "role": user.role})
+            return
+        if path in ("/api/decision_log", "/api/decision_log/csv"):
+            self._decision_log(path, {k: v[0] for k, v in qs.items() if v})
             return
         if path == "/api/cases":
             self._json({"cases": g.statuses()})
@@ -774,11 +813,81 @@ class Handler(SimpleHTTPRequestHandler):
             return
         try:
             meter, time, lang = self._case_args(q)
-            self._json(self._case_view(self._case_context(meter, time), lang))
+            ctx = self._case_context(meter, time)
+            if self._is_auto(ctx):
+                self._auto_issue(ctx, lang, q.get("alert_id") or None)
+            self._json(self._case_view(ctx, lang))
         except (CaseError, ValueError) as exc:
             self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", str(exc))
         except KeyError as exc:
             self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", str(exc).strip("'\""))
+
+    def _users(self, body: Any) -> None:
+        """Accounts, for administrators only: GET lists them, POST (``body`` not None) creates one."""
+        g, user = self.governance, self._user()
+        if g is None or user is None:
+            self._send(HTTPStatus.NOT_FOUND, "text/plain; charset=utf-8", "Sign-in is not enabled.")
+            return
+        if not user.is_admin:
+            self._send(HTTPStatus.FORBIDDEN, "text/plain; charset=utf-8", "Only an administrator can manage accounts.")
+            return
+        if body is None and self.command == "GET":
+            self._json({"users": g.list_users()})
+            return
+        body = body if isinstance(body, dict) else {}
+        full_name = str(body.get("full_name") or "").strip()
+        if not full_name:
+            self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8",
+                       "A full name is required: the decision log names who made each decision.")
+            return
+        try:
+            created = g.create_user(str(body.get("username") or ""), str(body.get("password") or ""), full_name,
+                                    role=str(body.get("role") or "engineer"), created_by=user)
+        except ValueError as exc:
+            status = HTTPStatus.CONFLICT if "already taken" in str(exc) else HTTPStatus.BAD_REQUEST
+            self._send(status, "text/plain; charset=utf-8", str(exc))
+            return
+        logger.info("account %r (%s) created by %r", created.username, created.role, user.username)
+        self._send(HTTPStatus.CREATED, "application/json; charset=utf-8",
+                   json.dumps({"username": created.username, "full_name": created.full_name, "role": created.role}))
+
+    def _decision_log(self, path: str, q: Dict[str, str]) -> None:
+        """Every engineer decision with who made it and when; the CSV keeps the raw UTC values."""
+        from src.governance.store import LOG_COLUMNS
+        from src.governance.work_order import label_name
+
+        g = self.governance
+        try:
+            rows = g.decision_log(operator=q.get("operator") or None, action=q.get("action") or None)
+        except CaseError as exc:
+            self._send(HTTPStatus.BAD_REQUEST, "text/plain; charset=utf-8", str(exc))
+            return
+        if path.endswith("/csv"):
+            buf = io.StringIO()
+            writer = csv.DictWriter(buf, fieldnames=LOG_COLUMNS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+            data = ("\ufeff" + buf.getvalue()).encode("utf-8")  # BOM: Excel opens accented names correctly
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition", 'attachment; filename="energymind_decision_log.csv"')
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        lang = q.get("lang") if q.get("lang") in LANGS else "en"
+
+        def name(label: Optional[str]) -> Optional[str]:
+            try:
+                return label_name(label, lang) if label else None
+            except Exception:  # noqa: BLE001 - an unknown code is still shown as the code
+                return label
+        for r in rows:
+            r["ai_name"] = name(r["ai_label"])
+            r["corrected_name"] = (r["corrected_other"] if r["corrected_label"] == OTHER_LABEL
+                                   else name(r["corrected_label"]))
+        self._json({"events": rows, "operators": g.decision_log_operators()})
 
     def _case_post(self, path: str, body: Any) -> None:
         from src.governance.work_order import WO_LANGS, ai_fix_text, build_content
@@ -791,6 +900,8 @@ class Handler(SimpleHTTPRequestHandler):
         try:
             meter, time, lang = self._case_args(body)
             ctx = self._case_context(meter, time)
+            if self._is_auto(ctx):
+                raise CaseConflict("This case was handled automatically: the AI confidence is 100 %.")
             if path == "/api/case/decision":
                 decision = str(body.get("decision") or "").upper()
                 corrected = body.get("corrected_label")
@@ -830,16 +941,24 @@ def main() -> None:
     p.add_argument("--host", default="127.0.0.1")
     p.add_argument("--replay-speed", type=float,
                    help="PowerSense console: data seconds replayed per wall second (default 60)")
+    p.add_argument("--keep-cases", action="store_true",
+                   help="demo dataset: keep engineer decisions and work orders from earlier runs "
+                        "(by default the demo starts with none, so every case can be decided live)")
     args = p.parse_args()
     if args.replay_speed is not None and (not math.isfinite(args.replay_speed) or args.replay_speed <= 0):
         p.error("--replay-speed must be a positive finite number")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
     dataset = args.dataset or default_dataset()
-    from src.governance.seed import ensure_demo_user
+    from src.governance.seed import ensure_demo_admin, ensure_demo_user
 
     Handler.governance = GovernanceStore()
     ensure_demo_user(Handler.governance)
+    ensure_demo_admin(Handler.governance)
+    if dataset == "demo" and not args.keep_cases:
+        removed = Handler.governance.reset_cases()
+        if removed:
+            logger.info("Demo start: forgot %d engineer case(s) from earlier runs (--keep-cases keeps them).", removed)
     Handler.backend = ReportBackend(dataset)
     Handler.rc_backend = RootCauseBackend(Handler.backend)
     if dataset == "v5":

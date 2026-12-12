@@ -1,7 +1,7 @@
 # Technician Field Report: Normal capacitive load (Q4)
 **Meter:** `MS212-TN-0003` | **Time:** `2026-11-13T19:49:00+00:00` | **Episode:** `EP-MS212-TN-0003-00039`
 
-> MS212-TN-0003: Normal capacitive load (Q4) (Normal), very likely (100 %). Visit: next routine round.
+> MS212-TN-0003: Normal capacitive load (Q4) (Normal). Visit: next routine round.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 Electronic loads make the home slightly capacitive. However, within the last 15 minutes: metered power (15-min avg): 0.44 kW (expected 0.17 kW, implied by the neutral current); neutral vs. phase current: 0.8 A vs. 2.4 A (×0.34) (expected about equal (×0.8–1.25)). None.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Very likely (100 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Normal capacitive load (Q4) (100 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

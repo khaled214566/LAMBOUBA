@@ -1,7 +1,7 @@
 # Technician Field Report: Phase/neutral swap or neutral bypass
 **Meter:** `MS212-TN-0003` | **Time:** `2026-11-19T00:35:00+00:00` | **Episode:** `EP-MS212-TN-0003-00218`
 
-> MS212-TN-0003: Phase/neutral swap or neutral bypass (Fraud / tampering), likely (82 %). Visit: within 24 hours.
+> MS212-TN-0003: Phase/neutral swap or neutral bypass (Fraud / tampering). Visit: within 24 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 Phase and neutral were swapped or the neutral was diverted to earth, so the return current bypasses the meter. On this meter, metered power (15-min avg): 1.58 kW (expected 0.86 kW, implied by the neutral current); neutral vs. phase current: 4.0 A vs. 7.4 A (×0.54) (expected about equal (×0.8–1.25)). Energy theft and an electric-shock hazard: exposed parts may be live.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Likely (82 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Phase/neutral swap or neutral bypass (82 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

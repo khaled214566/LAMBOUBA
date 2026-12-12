@@ -58,6 +58,13 @@ def _r(x: Any, nd: int = 2) -> Optional[float]:
     return None if not np.isfinite(v) else round(v, nd)
 
 
+def _pct(confidence: float) -> float:
+    """A confidence as a one-decimal percentage that reads 100 only when it is exactly 1."""
+    from src.models.report_knowledge import confidence_pct
+
+    return confidence_pct(confidence)
+
+
 def predicted_episodes(frame: pd.DataFrame, k: int = 2, n: int = 5) -> List[Dict[str, Any]]:
     """Runs of one non-normal predicted class on one meter, kept only once k of n minutes confirm them."""
     out: List[Dict[str, Any]] = []
@@ -166,7 +173,9 @@ def alert_view(episode: Dict[str, Any], meter: Any, at: str, is_read: bool = Fal
 
 
 def _confidence_text(value: Optional[float]) -> str:
-    return f"{value * 100:.1f} %" if value is not None else "—"
+    from src.models.report_knowledge import confidence_text
+
+    return confidence_text(value)
 
 
 def audit_row(alert: Dict[str, Any]) -> Dict[str, Any]:
@@ -213,9 +222,25 @@ def grid_snapshot(heads: pd.DataFrame, subs: pd.DataFrame, substations: Dict[str
     return sorted(out, key=lambda x: x["substation_id"])
 
 
-def xai_view(alert: Dict[str, Any], report: Dict[str, Any], lang: str = "en") -> Dict[str, Any]:
+def _earlier_firing(history: Optional[pd.DataFrame], alert: Dict[str, Any], feature: str, lang: str) -> str:
+    """For a flag that reads 0 at the explained minute: how often it fired earlier in the same episode."""
+    if history is None or feature not in history.columns or not alert.get("start"):
+        return ""
+    ts = pd.to_datetime(history["event_timestamp"], utc=True)
+    seen = history.loc[(ts >= pd.Timestamp(alert["start"])) & (ts <= pd.Timestamp(alert["report_time"]))]
+    fired = pd.to_datetime(seen.loc[seen[feature] == 1, "event_timestamp"], utc=True)
+    if not len(fired):
+        return ""
+    n, total, last = len(fired), len(seen), fired.max().strftime("%H:%M")
+    if lang == "fr":
+        return f"Déclenché plus tôt dans cet épisode : {n} minute(s) sur {total}, la dernière à {last}."
+    return f"Fired earlier in this episode: {n} of {total} minutes, last at {last}."
+
+
+def xai_view(alert: Dict[str, Any], report: Dict[str, Any], lang: str = "en",
+             history: Optional[pd.DataFrame] = None) -> Dict[str, Any]:
     """The console's "why this alert" panel, from the deterministic technician report of that episode."""
-    from src.models.report_knowledge import feature_info
+    from src.models.report_knowledge import feature_info, format_value
 
     tech = report.get("technician") or {}
     feats = (report.get("section_2_why_classified") or {}).get("top_shap_features") or []
@@ -223,7 +248,7 @@ def xai_view(alert: Dict[str, Any], report: Dict[str, Any], lang: str = "en") ->
     total = sum(abs(float(f.get("shap_contribution") or 0)) for f in feats) or 1.0
     steps = (tech.get("checklist") or {}).get("steps") or []
     name = (tech.get("verdict") or {}).get("name") or alert["label"]
-    conf = f" ({alert['confidence'] * 100:.1f} %)" if alert.get("confidence") is not None else ""
+    conf = f" ({_confidence_text(alert['confidence'])})" if alert.get("confidence") is not None else ""
     return {
         "alert_id": alert["id"], "meter_id": alert["meter_id"], "feeder_id": alert.get("feeder_id"),
         "substation_id": alert.get("substation_id"), "label": alert["label"], "report_time": alert["report_time"],
@@ -234,6 +259,9 @@ def xai_view(alert: Dict[str, Any], report: Dict[str, Any], lang: str = "en") ->
             "feature": f["feature"], "name": feature_info(f["feature"]).name(lang),
             "impact_pct": round(100 * abs(float(f.get("shap_contribution") or 0)) / total, 1),
             "direction": "supports" if float(f.get("shap_contribution") or 0) >= 0 else "against",
+            "reading": format_value(f["feature"], f.get("value"), lang),
+            "note": (_earlier_firing(history, alert, f["feature"], lang)
+                     if feature_info(f["feature"]).kind == "flag" and f.get("value") == 0 else ""),
         } for f in feats],
         "actions": [f"{s['text']} — {s['expect']}" if s.get("expect") else s["text"] for s in steps],
     }
@@ -442,7 +470,7 @@ class DayReplay:
             "anomaly_series": [_r(v, 2) for v in mine.to_numpy()],
             "normal_series": [_r(others.get(t), 2) for t in idx],
             "verdict": e["pred_label_25"], "tier1": e["pred_label_tier1"],
-            "confidence": _r(e["confidence"] * 100, 1) if e["confidence"] is not None else None,
+            "confidence": _pct(e["confidence"]) if e["confidence"] is not None else None,
             "episode_index": i + 1, "episode_count": len(eps),
             "rc_eligible": e["pred_label_25"] in SIX_FAMILY_LABELS,
         }

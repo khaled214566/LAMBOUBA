@@ -129,6 +129,7 @@ def test_work_order_prints_the_engineer_text_verbatim_and_hides_ai_details():
 class StubReports:
     dataset = "v5"
     calls = 0
+    confidence = 0.98
 
     def available(self):
         return True
@@ -138,7 +139,7 @@ class StubReports:
             raise KeyError(f"Unknown meter {meter!r}")
         StubReports.calls += 1
         return {"episode_id": EPISODE, "meter_id": meter, "timestamp": "2026-11-22T00:16:00+00:00",
-                "section_1_verdict": {"final_label_25": "tamper_magnetic", "confidence": 0.98},
+                "section_1_verdict": {"final_label_25": "tamper_magnetic", "confidence": self.confidence},
                 "technician": {"severity": {"urgency": "within_72h"}}}
 
     def report(self, meter, time, lang, fmt, root_cause=None):
@@ -200,7 +201,7 @@ def test_login_cookie_is_httponly_and_next_stays_on_site(server):
                                  {"username": "eng", "password": "correct-horse", "next": "//evil.example/"})
     assert status == 200 and json.loads(body)["next"] == "/frontend/"
     assert "HttpOnly" in headers["Set-Cookie"] and "SameSite=Lax" in headers["Set-Cookie"]
-    assert json.loads(call(c, f"{server}/api/me")[1]) == {"username": "eng"}
+    assert json.loads(call(c, f"{server}/api/me")[1]) == {"username": "eng", "full_name": None, "role": "engineer"}
     call(c, f"{server}/api/logout", {})
     assert call(c, f"{server}/api/me")[0] == 401
 
@@ -283,3 +284,216 @@ def test_older_database_loses_the_display_name_column(tmp_path):
     with sqlite3.connect(path) as conn:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(users)")}
     assert "display_name" not in cols and g.authenticate("eng", "correct-horse").username == "eng"
+
+
+def test_reset_cases_forgets_decisions_and_restarts_work_order_numbers(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    case = _open(gov, user)
+    case = gov.decide(EPISODE, user, "CONFIRM", ai_fix_text=ai_fix_text("tamper_magnetic"))
+    gov.submit_fix(EPISODE, user, "Reseal.", {"meter_id": METER})
+    assert gov.reset_cases() == 1
+    assert gov.case(EPISODE) is None and gov.statuses() == []
+    assert gov.authenticate("eng", "correct-horse") is not None
+    _open(gov, user)
+    gov.decide(EPISODE, user, "CONFIRM", ai_fix_text=ai_fix_text("tamper_magnetic"))
+    case = gov.submit_fix(EPISODE, user, "Reseal.", {"meter_id": METER})
+    assert case["work_order"]["number"].endswith("-00001")
+
+
+def test_system_account_cannot_sign_in_and_does_not_count_as_an_engineer(gov):
+    system = gov.system_user()
+    assert gov.system_user() == system and gov.user_count() == 1
+    assert gov.authenticate(system.username, "") is None
+
+
+def test_auto_issue_confirms_and_issues_a_work_order_once(gov):
+    content = build_content(meter_id=METER, episode_id=EPISODE, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                            ai_urgency="within_72h", decision={"decision": "CONFIRM"})
+    args = dict(episode_id=EPISODE, meter_id=METER, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                ai_confidence=1.0, ai_urgency="within_72h", alert_id="ALR-1",
+                fix_text=ai_fix_text("tamper_magnetic"), content=content)
+    case = gov.auto_issue(**args)
+    assert case["status"] == "WORK_ORDER_ISSUED" and case["decision"]["decision"] == "CONFIRM"
+    assert case["decision"]["fix_mode"] == "kept" and case["decision"]["engineer_name"] == "ai-auto"
+    assert gov.work_order(EPISODE)["automatic"] is True
+    number = case["work_order"]["number"]
+    assert gov.auto_issue(**args)["work_order"]["number"] == number
+    user = gov.authenticate("eng", "correct-horse")
+    assert _open(gov, user)["status"] == "WORK_ORDER_ISSUED"  # opening the report later keeps the status
+    with pytest.raises(CaseConflict):
+        gov.decide(EPISODE, user, "DISMISS", ai_fix_text=None, comment="no")
+
+
+def test_full_confidence_case_is_issued_automatically_over_http(server, monkeypatch):
+    monkeypatch.setattr(StubReports, "confidence", 1.0)
+    c = client()
+    call(c, f"{server}/api/login", {"username": "eng", "password": "correct-horse"})
+    q = f"meter={METER}&time=2026-11-22T00:16:00Z&lang=fr&alert_id=ALR-9"
+    status, body, _ = call(c, f"{server}/api/case?{q}")
+    view = json.loads(body)
+    assert status == 200 and view["auto"] is True and view["status"] == "WORK_ORDER_ISSUED"
+    assert view["fix"]["mode"] == "kept" and view["work_order"]["number"].startswith("WO-")
+    status, _, _ = call(c, f"{server}/api/case/decision",
+                        {"meter": METER, "time": "2026-11-22T00:16:00Z", "decision": "DISMISS", "comment": "x"})
+    assert status == 409
+    status, page, _ = call(c, f"{server}/api/work_order?episode={EPISODE}&lang=fr")
+    assert status == 200 and "Émis automatiquement" in page and "ai-auto" not in page
+    assert json.loads(call(c, f"{server}/api/cases")[1])["cases"][0]["alert_id"] == "ALR-9"
+
+
+# ── decision log ─────────────────────────────────────────────────────────────
+def test_decision_log_names_the_operator_and_survives_a_demo_reset(gov, tmp_path):
+    gov.create_user("jdoe", "correct-horse", "Jane Doe")
+    jane = gov.authenticate("jdoe", "correct-horse")
+    eng = gov.authenticate("eng", "correct-horse")
+    assert jane.operator_name == "Jane Doe" and eng.operator_name == "eng"
+    _open(gov, eng)
+    case = gov.decide(EPISODE, jane, "RECTIFY", ai_fix_text="1. x", corrected_label="tamper_terminal_cover",
+                      comment="cover seal broken")
+    content = build_content(meter_id=METER, episode_id=EPISODE, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                            ai_urgency="within_72h", decision=case["decision"])
+    gov.submit_fix(EPISODE, eng, "Replace the seal.", content)
+
+    fix, dec = gov.decision_log()
+    assert (dec["action"], dec["operator_name"], dec["username"]) == ("DECISION", "Jane Doe", "jdoe")
+    assert (dec["decision"], dec["corrected_label"], dec["comment"]) == ("RECTIFY", "tamper_terminal_cover",
+                                                                        "cover seal broken")
+    assert (dec["ai_label"], dec["ai_confidence"], dec["meter_id"]) == ("tamper_magnetic", 0.98, METER)
+    assert dec["occurred_at"].endswith("+00:00")
+    assert (fix["action"], fix["operator_name"], fix["fix_mode"], fix["fix_text"]) == (
+        "FIX_SUBMITTED", "eng", "edited", "Replace the seal.")
+    assert fix["work_order_number"].startswith("WO-")
+    assert [r["action"] for r in gov.decision_log(operator="Jane Doe")] == ["DECISION"]
+    assert [r["action"] for r in gov.decision_log(action="FIX_SUBMITTED")] == ["FIX_SUBMITTED"]
+    assert gov.decision_log_operators() == ["eng", "Jane Doe"]
+
+    gov.reset_cases()
+    assert len(gov.decision_log()) == 2
+
+
+def test_decision_log_refuses_updates_and_deletes(gov, tmp_path):
+    import sqlite3
+
+    user = gov.authenticate("eng", "correct-horse")
+    _open(gov, user)
+    gov.decide(EPISODE, user, "DISMISS", ai_fix_text=None, comment="meter swap")
+    conn = sqlite3.connect(tmp_path / "gov.db")
+    for sql in ("UPDATE decision_events SET operator_name = 'someone else'", "DELETE FROM decision_events"):
+        with pytest.raises(sqlite3.IntegrityError, match="append-only"):
+            conn.execute(sql)
+    assert conn.execute("SELECT operator_name FROM decision_events").fetchall() == [("eng",)]
+
+
+def test_failed_decisions_and_auto_issue_are_not_logged(gov):
+    user = gov.authenticate("eng", "correct-horse")
+    _open(gov, user)
+    with pytest.raises(CaseError):
+        gov.decide(EPISODE, user, "DISMISS", ai_fix_text=None)  # no comment
+    gov.auto_issue(episode_id="EP-auto", meter_id=METER, incident_timestamp=TIME, ai_label="tamper_magnetic",
+                   ai_confidence=1.0, ai_urgency=None, alert_id=None, fix_text="1. x", content={})
+    assert gov.decision_log() == []
+
+
+def test_older_database_gets_full_names_and_the_demo_account_is_named(tmp_path):
+    import sqlite3
+
+    from src.governance.seed import DEMO_FULL_NAME, DEMO_USERNAME, ensure_demo_user
+
+    db = tmp_path / "old.db"
+    conn = sqlite3.connect(db)
+    conn.execute("CREATE TABLE users (user_id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE "
+                 "COLLATE NOCASE, is_system INTEGER NOT NULL DEFAULT 0, password_hash TEXT NOT NULL, "
+                 "salt TEXT NOT NULL, created_at TEXT NOT NULL)")
+    conn.execute("INSERT INTO users (username, password_hash, salt, created_at) VALUES (?, 'x', '00', 'now')",
+                 (DEMO_USERNAME,))
+    conn.commit()
+    conn.close()
+    g = GovernanceStore(db)
+    assert ensure_demo_user(g) is False
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT full_name FROM users").fetchone() == (DEMO_FULL_NAME,)
+    g.set_full_name(DEMO_USERNAME, "Someone Else", only_if_empty=True)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute("SELECT full_name FROM users").fetchone() == (DEMO_FULL_NAME,)
+
+
+def test_decision_log_over_http(server, gov):
+    c = client()
+    call(c, f"{server}/api/login", {"username": "eng", "password": "correct-horse"})
+    q = f"meter={METER}&time={TIME}&lang=fr"
+    call(c, f"{server}/api/report?{q}")
+    args = {"meter": METER, "time": TIME, "lang": "fr"}
+    call(c, f"{server}/api/case/decision", {**args, "decision": "DISMISS", "reason_code": "data_gap", "comment": "c"})
+    data = json.loads(call(c, f"{server}/api/decision_log?lang=fr")[1])
+    assert data["operators"] == ["eng"]
+    (event,) = data["events"]
+    assert event["decision"] == "DISMISS" and event["reason_code"] == "data_gap" and event["ai_name"]
+    status, body, headers = call(c, f"{server}/api/decision_log/csv?action=DECISION")
+    assert status == 200 and "attachment" in headers["Content-Disposition"]
+    assert body.lstrip("\ufeff").splitlines()[0].startswith("event_id,occurred_at,operator_name")
+    assert call(c, f"{server}/api/decision_log?action=BOGUS")[0] == 400
+    assert call(client(), f"{server}/api/decision_log")[0] == 401
+
+
+# ── accounts and the administrator ───────────────────────────────────────────
+def test_demo_admin_is_created_once_and_only_without_an_administrator(gov):
+    from src.governance.seed import DEMO_ADMIN_PASSWORD, DEMO_ADMIN_USERNAME, ensure_demo_admin
+
+    assert gov.admin_count() == 0
+    assert ensure_demo_admin(gov) is True
+    admin = gov.authenticate(DEMO_ADMIN_USERNAME, DEMO_ADMIN_PASSWORD)
+    assert admin.is_admin and admin.full_name == "Demo Administrator"
+    assert ensure_demo_admin(gov) is False
+    assert gov.authenticate("eng", "correct-horse").is_admin is False
+
+
+def test_create_user_checks_username_password_and_role(gov):
+    for bad in ("ab", "has space", "-lead", "x" * 41):
+        with pytest.raises(ValueError, match="username"):
+            gov.create_user(bad, "long-enough-pw", "Name")
+    with pytest.raises(ValueError, match="password"):
+        gov.create_user("short_pw", "1234567", "Name")
+    with pytest.raises(ValueError, match="role"):
+        gov.create_user("rolebad", "long-enough-pw", "Name", role="root")
+    with pytest.raises(ValueError, match="already taken"):
+        gov.create_user("ENG", "long-enough-pw", "Name")
+
+
+def test_older_database_gets_roles(tmp_path):
+    import sqlite3
+
+    db = tmp_path / "old.db"
+    with sqlite3.connect(db) as conn:
+        conn.execute("CREATE TABLE users (user_id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL UNIQUE "
+                     "COLLATE NOCASE, is_system INTEGER NOT NULL DEFAULT 0, password_hash TEXT NOT NULL, "
+                     "salt TEXT NOT NULL, created_at TEXT NOT NULL)")
+    g = GovernanceStore(db)
+    g.create_user("lead", "long-enough-pw", "Lead", role="admin")
+    assert [(u["username"], u["role"]) for u in g.list_users()] == [("lead", "admin")]
+
+
+def test_only_an_admin_can_list_and_create_accounts_over_http(server, gov):
+    gov.create_user("boss", "admin-password", "Ada Boss", role="admin")
+    eng = client()
+    call(eng, f"{server}/api/login", {"username": "eng", "password": "correct-horse"})
+    assert call(eng, f"{server}/api/users")[0] == 403
+    new = {"username": "jdoe", "full_name": "Jane Doe", "password": "jane-password", "role": "engineer"}
+    assert call(eng, f"{server}/api/users", new)[0] == 403
+    assert call(client(), f"{server}/api/users")[0] == 401
+
+    adm = client()
+    call(adm, f"{server}/api/login", {"username": "boss", "password": "admin-password"})
+    assert json.loads(call(adm, f"{server}/api/me")[1])["role"] == "admin"
+    status, body, _ = call(adm, f"{server}/api/users", new)
+    assert status == 201 and json.loads(body) == {"username": "jdoe", "full_name": "Jane Doe", "role": "engineer"}
+    assert call(adm, f"{server}/api/users", new)[0] == 409
+    assert call(adm, f"{server}/api/users", {**new, "username": "x2", "full_name": " "})[0] == 400
+    assert call(adm, f"{server}/api/users", {**new, "username": "x3", "password": "short"})[0] == 400
+    users = {u["username"]: u for u in json.loads(call(adm, f"{server}/api/users")[1])["users"]}
+    assert users["jdoe"]["created_by"] == "Ada Boss" and users["eng"]["created_by"] is None
+    assert "ai-auto" not in users
+
+    jane = client()
+    assert call(jane, f"{server}/api/login", {"username": "jdoe", "password": "jane-password"})[0] == 200
+    assert json.loads(call(jane, f"{server}/api/me")[1]) == {"username": "jdoe", "full_name": "Jane Doe",
+                                                             "role": "engineer"}

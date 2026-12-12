@@ -1,7 +1,7 @@
 # Technician Field Report: Constant metering offset
 **Meter:** `MS212-TN-0003` | **Time:** `2026-11-13T20:04:00+00:00` | **Episode:** `EP-MS212-TN-0003-00040`
 
-> MS212-TN-0003: Constant metering offset (Metering / data issue), likely (82 %). Visit: within a week.
+> MS212-TN-0003: Constant metering offset (Metering / data issue). Visit: within a week.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The meter over- or under-reads by a fixed percentage (calibration or current-sensor error). On this meter, the key readings are within their normal ranges. Billing is wrong by a fixed percentage: lost revenue if under-reading, customer over-billed if over-reading.
 
 ## Why the system thinks so
-**Decided by:** Verification tree · **Confidence:** Likely (82 %)
+**Decided by:** Verification tree
 
 The AI model first answered Energy register mismatch (100 %). The verification tree overruled it.
 

@@ -1,7 +1,7 @@
 # Technician Field Report: Line/load reversal
 **Meter:** `MS212-TN-0037` | **Time:** `2026-11-20T04:12:00+00:00` | **Episode:** `EP-MS212-TN-0037-04454`
 
-> MS212-TN-0037: Line/load reversal (Fraud / tampering), very likely (100 %). Visit: within 24 hours.
+> MS212-TN-0037: Line/load reversal (Fraud / tampering). Visit: within 24 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 Supply and load wires were swapped so consumption is counted as export. On this meter, meter tamper / event sensors: Line/load reversal sensor (expected none active); meter self-diagnostic: 6 of 15 minutes not OK (expected all OK). Full consumption unbilled, possibly credited to the customer.
 
 ## Why the system thinks so
-**Decided by:** Verification tree · **Confidence:** Very likely (100 %)
+**Decided by:** Verification tree
 
 The AI model first answered Normal consumption (79 %). The verification tree overruled it.
 

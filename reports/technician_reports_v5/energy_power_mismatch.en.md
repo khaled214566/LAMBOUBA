@@ -1,7 +1,7 @@
 # Technician Field Report: Energy register mismatch
 **Meter:** `MS212-TN-0006` | **Time:** `2026-11-16T14:51:00+00:00` | **Episode:** `EP-MS212-TN-0006-00609`
 
-> MS212-TN-0006: Energy register mismatch (Metering / data issue), very likely (100 %). Visit: within 72 hours.
+> MS212-TN-0006: Energy register mismatch (Metering / data issue). Visit: within 72 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -12,7 +12,7 @@
 The energy register advances more slowly than the measured power implies. On this meter, the key readings are within their normal ranges. About half of the energy is not billed.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) · **Confidence:** Very likely (100 %)
+**Decided by:** AI model (XGBoost)
 
 The AI model answered Energy register mismatch (100 %). The verification tree leaned elsewhere but was not sure enough to change it.
 

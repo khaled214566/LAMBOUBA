@@ -1,7 +1,7 @@
 # Technician Field Report: Combined tampering
 **Meter:** `MS212-TN-0083` | **Time:** `2026-11-26T14:54:00+00:00` | **Episode:** `EP-MS212-TN-0083-06232`
 
-> MS212-TN-0083: Combined tampering (Fraud / tampering), possible, verify on site (64 %). Visit: within 24 hours.
+> MS212-TN-0083: Combined tampering (Fraud / tampering). Visit: within 24 hours.
 
 ## Priority
 | Safety risk | Revenue impact | Customer impact | Visit |
@@ -13,7 +13,7 @@
 Several techniques at once, typically a magnet plus a neutral bypass. On this meter, metered power (15-min avg): 0.14 kW (expected 0.01 kW, implied by the neutral current); neutral vs. phase current: 0.1 A vs. 0.8 A (×0.10) (expected about equal (×0.8–1.25)). Organised theft with a shock hazard.
 
 ## Why the system thinks so
-**Decided by:** AI model (XGBoost) + Verification tree · **Confidence:** Possible, verify on site (64 %)
+**Decided by:** AI model (XGBoost) + Verification tree
 
 The AI model answered Combined tampering (64 %) and the verification tree confirmed it.
 

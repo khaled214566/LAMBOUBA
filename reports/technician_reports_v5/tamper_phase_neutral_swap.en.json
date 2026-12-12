@@ -9,10 +9,9 @@
       "name": "Phase/neutral swap or neutral bypass",
       "tier1": "FALSIFICATION_ATTACK",
       "tier1_name": "Fraud / tampering",
-      "confidence": 0.8145,
-      "confidence_words": "Likely"
+      "confidence": 0.8145
     },
-    "summary": "MS212-TN-0006: Phase/neutral swap or neutral bypass (Fraud / tampering), likely (81 %). Visit: within 24 hours.",
+    "summary": "MS212-TN-0006: Phase/neutral swap or neutral bypass (Fraud / tampering). Visit: within 24 hours.",
     "severity": {
       "safety": "high",
       "revenue": "high",
@@ -826,6 +825,6 @@
     "Look for a link from neutral to earth or to a water pipe."
   ],
   "engine_note": "MS212-TN-0006 @ 2026-11-19T01:37:00+00:00: tamper_phase_neutral_swap (FALSIFICATION_ATTACK) [abstain_keep_baseline, conf=0.81] \u2014 SPLIT: voltage_V_now (212.8000) <= 248.4500",
-  "executive_note": "MS212-TN-0006: Phase/neutral swap or neutral bypass (Fraud / tampering), likely (81 %). Visit: within 24 hours.",
+  "executive_note": "MS212-TN-0006: Phase/neutral swap or neutral bypass (Fraud / tampering). Visit: within 24 hours.",
   "llm_polished": false
 }

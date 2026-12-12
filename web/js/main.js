@@ -12,21 +12,28 @@
  */
 
 import { Store } from "./data/store.js";
-import { createMap, flyToCity, flyToGlobe, fitFeature } from "./map/style.js";
-import { addLayers, applySeverity, refreshData } from "./map/layers.js";
+import { createMap, flyToCity, flyToGlobe, fitFeature, setBasemapTheme } from "./map/style.js";
+import { addLayers, applySeverity, refreshData, setMapTheme } from "./map/layers.js";
 import { Selection } from "./map/interactions.js";
 import { Shell, probeReports } from "./ui/panels.js";
+import { applyStaticText, applyTheme, getTheme, icons, t, watchPrefs } from "./ui/prefs.js";
 
 const $ = (id) => document.getElementById(id);
 
 function fail(message) {
   $("loading-text").innerHTML =
-    `<strong>Could not start.</strong><br>${message}`;
+    `<strong>${t("couldNotStart")}</strong><br>${message}`;
   $("map-loading").classList.add("error");
   console.error(message);
 }
 
 async function boot() {
+  applyTheme();
+  applyStaticText();
+  icons();
+  setMapTheme(null, getTheme());
+  $("loading-text").textContent = t("loadingGeometry");
+
   // The console either embeds the map or opens it in its own tab; either way it sends the replayed minutes.
   const host = window.parent !== window ? window.parent : window.opener;
   const followReplay = Boolean(host) && new URLSearchParams(location.search).get("mode") === "replay";
@@ -48,14 +55,15 @@ async function boot() {
   const anchor = store.manifest.anchor;
 
   $("gh-city").textContent = `${anchor.city}, ${anchor.country}`;
-  $("gh-sub").textContent =
-    `${anchor.utility} · ${store.meters.features.length} MS212 meters · ` +
-    `${store.feeders.features.length} LV feeders · ` +
-    `${store.neighborhoods.features.length} quarters`;
+  const globeSubtitle = () =>
+    `${anchor.utility} · ${store.meters.features.length} MS212 ${t("meters")} · ` +
+    `${store.feeders.features.length} ${t("lvFeeders")} · ` +
+    `${store.neighborhoods.features.length} ${t("neighborhoods").toLowerCase()}`;
+  $("gh-sub").textContent = globeSubtitle();
 
   $("scope-root").textContent = anchor.city;
 
-  const map = createMap("map");
+  const map = createMap("map", getTheme());
   window.__energymind = { map, store };   // debugging handle only
 
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
@@ -63,6 +71,25 @@ async function boot() {
 
   let shell = null;
   let selection = null;
+
+  // Panels animate their width; keep the canvas (and so the camera centre)
+  // matched to the space they leave once the animation settles.
+  $("app").addEventListener("transitionend", (e) => {
+    if (e.target === $("app")) map.resize();
+  });
+
+  watchPrefs({
+    onTheme: (theme) => {
+      setBasemapTheme(map, theme);
+      setMapTheme(map, theme);
+      shell?.refreshAll(true);
+    },
+    onLang: () => {
+      $("gh-sub").textContent = globeSubtitle();
+      shell?.relocalize();
+      if (!selection?.current) shell?.setScope(t(map.getZoom() < 5 ? "globalOverview" : "wholeNetwork"));
+    },
+  });
 
   if (followReplay) {
     window.addEventListener("message", (event) => {
@@ -74,6 +101,7 @@ async function boot() {
   map.on("style.load", async () => {
     applySeverity(store, null);
     addLayers(map, store);
+    setBasemapTheme(map, getTheme());
 
     selection = new Selection(map, () => {
       shell.renderInspector();
@@ -111,17 +139,18 @@ async function boot() {
       $("btn-globe").classList.toggle("is-active", mode === "globe");
     };
     const enterCity = () => {
+      map.resize();
       flyToCity(map, cityView);
       $("globe-hint").classList.add("hidden");
       setView("city");
-      if (!selection.current) shell.setScope("Whole network");
+      if (!selection.current) shell.setScope(t("wholeNetwork"));
     };
     const toGlobe = () => {
       selection.clear();
       flyToGlobe(map);
       $("globe-hint").classList.remove("hidden");
       setView("globe");
-      shell.setScope("Global overview");
+      shell.setScope(t("globalOverview"));
     };
     setView("globe");
 
@@ -136,7 +165,7 @@ async function boot() {
       $("globe-hint").classList.toggle("hidden", z > 4);
       setView(z < 5 ? "globe" : "city");
       if (!selection.current) {
-        shell.setScope(z < 5 ? "Global overview" : "Whole network");
+        shell.setScope(t(z < 5 ? "globalOverview" : "wholeNetwork"));
       }
     });
 
@@ -152,7 +181,7 @@ function addMarkers(map, store, onQuarterClick) {
     el.className = "map-label map-label-hood";
     el.innerHTML =
       `<b>${p.name}</b>` +
-      `<small>${p.meter_count} meters</small>`;
+      `<small>${p.meter_count} ${t("meters")}</small>`;
     el.title = "Quarter name from OpenStreetMap; extent derived from place points.";
     new maplibregl.Marker({ element: el, anchor: "center" })
       .setLngLat([p.label_lon, p.label_lat])
@@ -163,7 +192,7 @@ function addMarkers(map, store, onQuarterClick) {
   for (const sub of store.substation.features) {
     const el = document.createElement("div");
     el.className = "map-label map-label-sub";
-    el.innerHTML = `<b>${sub.properties.name}</b><small>derived position</small>`;
+    el.innerHTML = `<b>${sub.properties.name}</b><small>${t("derivedPosition")}</small>`;
     el.title = sub.properties.note ?? "";
     new maplibregl.Marker({ element: el, anchor: "top" })
       .setLngLat(sub.geometry.coordinates)

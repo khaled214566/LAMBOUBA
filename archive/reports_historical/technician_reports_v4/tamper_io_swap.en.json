@@ -9,10 +9,9 @@
       "name": "Line/load reversal",
       "tier1": "FALSIFICATION_ATTACK",
       "tier1_name": "Fraud / tampering",
-      "confidence": 0.9994,
-      "confidence_words": "Very likely"
+      "confidence": 0.9994
     },
-    "summary": "MS212-TN-0097: Line/load reversal (Fraud / tampering), very likely (100 %). Visit: within 24 hours.",
+    "summary": "MS212-TN-0097: Line/load reversal (Fraud / tampering). Visit: within 24 hours.",
     "severity": {
       "safety": "medium",
       "revenue": "high",
@@ -825,6 +824,6 @@
     "Read import and export registers and compare with the last billing."
   ],
   "engine_note": "MS212-TN-0097 @ 2026-11-18T17:05:00+00:00: tamper_io_swap (FALSIFICATION_ATTACK) [override, conf=1.00] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0097: Line/load reversal (Fraud / tampering), very likely (100 %). Visit: within 24 hours.",
+  "executive_note": "MS212-TN-0097: Line/load reversal (Fraud / tampering). Visit: within 24 hours.",
   "llm_polished": false
 }

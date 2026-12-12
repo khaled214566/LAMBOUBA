@@ -9,10 +9,9 @@
       "name": "Combined tampering",
       "tier1": "FALSIFICATION_ATTACK",
       "tier1_name": "Fraud / tampering",
-      "confidence": 0.6372,
-      "confidence_words": "Possible, verify on site"
+      "confidence": 0.6372
     },
-    "summary": "MS212-TN-0083: Combined tampering (Fraud / tampering), possible, verify on site (64 %). Visit: within 24 hours.",
+    "summary": "MS212-TN-0083: Combined tampering (Fraud / tampering). Visit: within 24 hours.",
     "severity": {
       "safety": "high",
       "revenue": "high",
@@ -875,6 +874,6 @@
     "Replace the meter and open a fraud file."
   ],
   "engine_note": "MS212-TN-0083 @ 2026-11-26T14:54:00+00:00: tamper_multiple (FALSIFICATION_ATTACK) [confirm, conf=0.64] \u2014 SPLIT: b_is_cover_tamper (0.0000) <= 0.5000",
-  "executive_note": "MS212-TN-0083: Combined tampering (Fraud / tampering), possible, verify on site (64 %). Visit: within 24 hours.",
+  "executive_note": "MS212-TN-0083: Combined tampering (Fraud / tampering). Visit: within 24 hours.",
   "llm_polished": false
 }

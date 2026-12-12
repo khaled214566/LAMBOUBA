@@ -7,6 +7,11 @@ Case lifecycle (``incidents.status``)::
                                                   └─ DISMISS ─→ DISMISSED
 
 Each decision and the fix are submitted once and are final.
+
+Every engineer decision is also written to ``decision_events``, the decision log: one row per action,
+naming the operator, the server time (UTC) and what they decided, next to what the AI had told them.
+The application only ever inserts into it (triggers refuse UPDATE and DELETE), and ``reset_cases``
+leaves it alone. It is not tamper-evident: whoever can write the database file can still change it.
 """
 
 from __future__ import annotations
@@ -33,6 +38,10 @@ PBKDF2_ITERATIONS = 310_000
 MAX_TEXT = 4000
 
 DECISIONS = ("CONFIRM", "RECTIFY", "DISMISS")
+#: admin: manages accounts (and may use the console); engineer: uses the console.
+ROLES = ("admin", "engineer")
+USERNAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,39}$")
+MIN_PASSWORD = 8
 DISMISS_REASONS = ("sensor_glitch", "data_gap", "wrong_class", "known_maintenance", "other")
 OTHER_LABEL = "other"
 #: Every class the report knowledge base describes (the replay uses more than the 17 sample-report classes).
@@ -42,9 +51,13 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
     user_id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    is_system INTEGER NOT NULL DEFAULT 0,
     password_hash TEXT NOT NULL,
     salt TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    full_name TEXT,
+    role TEXT NOT NULL DEFAULT 'engineer' CHECK (role IN ('admin', 'engineer')),
+    created_by INTEGER REFERENCES users (user_id)
 );
 CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,
@@ -95,7 +108,47 @@ CREATE TABLE IF NOT EXISTS work_orders (
     created_by INTEGER NOT NULL REFERENCES users (user_id),
     created_at TEXT NOT NULL
 );
+-- Decision log: append-only. Names are copied in, so a row keeps saying who acted even if the account changes.
+-- No reference to incidents: the demo forgets its cases at every start, the log keeps them.
+CREATE TABLE IF NOT EXISTS decision_events (
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    occurred_at TEXT NOT NULL,
+    user_id INTEGER NOT NULL REFERENCES users (user_id),
+    username TEXT NOT NULL,
+    operator_name TEXT NOT NULL,
+    action TEXT NOT NULL CHECK (action IN ('DECISION', 'FIX_SUBMITTED')),
+    episode_id TEXT NOT NULL,
+    meter_id TEXT NOT NULL,
+    incident_timestamp TEXT NOT NULL,
+    ai_label TEXT NOT NULL,
+    ai_confidence REAL,
+    decision TEXT NOT NULL,
+    corrected_label TEXT,
+    corrected_other TEXT,
+    reason_code TEXT,
+    comment TEXT,
+    fix_mode TEXT,
+    fix_text TEXT,
+    work_order_number TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_decision_events_time ON decision_events (occurred_at);
+CREATE TRIGGER IF NOT EXISTS decision_events_no_update BEFORE UPDATE ON decision_events
+BEGIN SELECT RAISE(ABORT, 'the decision log is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS decision_events_no_delete BEFORE DELETE ON decision_events
+BEGIN SELECT RAISE(ABORT, 'the decision log is append-only'); END;
 """
+
+#: Actions written to the decision log.
+LOG_ACTIONS = ("DECISION", "FIX_SUBMITTED")
+LOG_LIMIT = 1000
+LOG_COLUMNS = ("event_id", "occurred_at", "operator_name", "username", "action", "episode_id", "meter_id",
+               "incident_timestamp", "ai_label", "ai_confidence", "decision", "corrected_label", "corrected_other",
+               "reason_code", "comment", "fix_mode", "fix_text", "work_order_number")
+
+
+#: Account that automatic decisions are recorded under (no password can match it).
+SYSTEM_USERNAME = "ai-auto"
+AUTO_COMMENT = "Issued automatically: AI confidence 100 %."
 
 
 class CaseError(ValueError):
@@ -110,6 +163,17 @@ class CaseConflict(CaseError):
 class User:
     user_id: int
     username: str
+    full_name: Optional[str] = None
+    role: str = "engineer"
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+    @property
+    def operator_name(self) -> str:
+        """The name the decision log shows: the full name, else the username."""
+        return self.full_name or self.username
 
 
 def _now() -> datetime:
@@ -141,10 +205,22 @@ class GovernanceStore:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
         with self._conn() as conn:
+            # Older databases: bring users up to date before the schema script runs.
+            user_cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)")}
+            if user_cols:
+                # The old display_name is replaced by full_name, which the decision log uses.
+                if "display_name" in user_cols:
+                    conn.execute("ALTER TABLE users DROP COLUMN display_name")
+                if "is_system" not in user_cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN is_system INTEGER NOT NULL DEFAULT 0")
+                if "full_name" not in user_cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN full_name TEXT")
+                if "role" not in user_cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'engineer' "
+                                 "CHECK (role IN ('admin', 'engineer'))")
+                if "created_by" not in user_cols:
+                    conn.execute("ALTER TABLE users ADD COLUMN created_by INTEGER REFERENCES users (user_id)")
             conn.executescript(SCHEMA)
-            # Accounts are identified by username only; older databases also stored a display name.
-            if "display_name" in {r["name"] for r in conn.execute("PRAGMA table_info(users)")}:
-                conn.execute("ALTER TABLE users DROP COLUMN display_name")
 
     @contextmanager
     def _conn(self) -> Iterator[sqlite3.Connection]:
@@ -160,32 +236,66 @@ class GovernanceStore:
     # ── accounts and sessions ────────────────────────────────────────────────
     def user_count(self) -> int:
         with self._conn() as conn:
-            return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
+            return conn.execute("SELECT COUNT(*) FROM users WHERE is_system = 0").fetchone()[0]
 
-    def create_user(self, username: str, password: str) -> User:
-        username = username.strip()
-        if not username or len(password) < 8:
-            raise ValueError("a username is required and the password needs at least 8 characters")
+    def admin_count(self) -> int:
+        with self._conn() as conn:
+            return conn.execute("SELECT COUNT(*) FROM users WHERE is_system = 0 AND role = 'admin'").fetchone()[0]
+
+    def create_user(self, username: str, password: str, full_name: Optional[str] = None, *,
+                    role: str = "engineer", created_by: Optional[User] = None) -> User:
+        """Creates a sign-in account. ``created_by`` is the admin who made it (None: command line or seed)."""
+        username = (username or "").strip()
+        full_name = (full_name or "").strip()[:200] or None
+        if not USERNAME_RE.match(username):
+            raise ValueError("The username needs 3 to 40 characters: letters, digits, '.', '_' or '-'.")
+        if len(password or "") < MIN_PASSWORD:
+            raise ValueError(f"The password needs at least {MIN_PASSWORD} characters.")
+        if role not in ROLES:
+            raise ValueError(f"The role must be one of {ROLES}.")
         digest, salt = hash_password(password)
         with self._conn() as conn:
             try:
                 cur = conn.execute(
-                    "INSERT INTO users (username, password_hash, salt, created_at) VALUES (?, ?, ?, ?)",
-                    (username, digest, salt, _iso(_now())))
+                    "INSERT INTO users (username, full_name, role, created_by, password_hash, salt, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (username, full_name, role, created_by.user_id if created_by else None, digest, salt,
+                     _iso(_now())))
             except sqlite3.IntegrityError as exc:
-                raise ValueError(f"user {username!r} already exists") from exc
-            return User(cur.lastrowid, username)
+                raise ValueError(f"The username {username!r} is already taken.") from exc
+            return User(cur.lastrowid, username, full_name, role)
+
+    def list_users(self) -> List[Dict[str, Any]]:
+        """Every sign-in account (not the system account), oldest first, with who created it."""
+        with self._conn() as conn:
+            rows = conn.execute(
+                "SELECT u.user_id, u.username, u.full_name, u.role, u.created_at, "
+                "COALESCE(c.full_name, c.username) AS created_by FROM users u "
+                "LEFT JOIN users c ON c.user_id = u.created_by WHERE u.is_system = 0 ORDER BY u.user_id")
+            return [dict(r) for r in rows]
+
+    def set_full_name(self, username: str, full_name: str, *, only_if_empty: bool = False) -> bool:
+        """Sets an account's full name; returns True if a row changed."""
+        full_name = (full_name or "").strip()[:200]
+        if not full_name:
+            raise ValueError("the full name cannot be empty")
+        sql = "UPDATE users SET full_name = ? WHERE username = ? AND is_system = 0"
+        if only_if_empty:
+            sql += " AND (full_name IS NULL OR full_name = '')"
+        with self._conn() as conn:
+            return conn.execute(sql, (full_name, username.strip())).rowcount > 0
 
     def authenticate(self, username: str, password: str) -> Optional[User]:
         with self._conn() as conn:
-            row = conn.execute("SELECT * FROM users WHERE username = ?", ((username or "").strip(),)).fetchone()
+            row = conn.execute("SELECT * FROM users WHERE username = ? AND is_system = 0",
+                               ((username or "").strip(),)).fetchone()
         if row is None:
             hash_password(password or "")  # same cost whether or not the user exists
             return None
         digest, _ = hash_password(password or "", row["salt"])
         if not hmac.compare_digest(digest, row["password_hash"]):
             return None
-        return User(row["user_id"], row["username"])
+        return User(row["user_id"], row["username"], row["full_name"], row["role"])
 
     def create_session(self, user: User) -> str:
         token = secrets.token_urlsafe(32)
@@ -201,9 +311,9 @@ class GovernanceStore:
             return None
         with self._conn() as conn:
             row = conn.execute(
-                "SELECT u.user_id, u.username FROM sessions s JOIN users u USING (user_id) "
+                "SELECT u.user_id, u.username, u.full_name, u.role FROM sessions s JOIN users u USING (user_id) "
                 "WHERE s.token_hash = ? AND s.expires_at > ?", (_token_hash(token), _iso(_now()))).fetchone()
-        return User(row["user_id"], row["username"]) if row else None
+        return User(row["user_id"], row["username"], row["full_name"], row["role"]) if row else None
 
     def end_session(self, token: Optional[str]) -> None:
         if token:
@@ -224,7 +334,8 @@ class GovernanceStore:
             conn.execute("UPDATE incidents SET alert_id = COALESCE(alert_id, ?) WHERE episode_id = ?",
                          (alert_id, episode_id))
             conn.execute(
-                "UPDATE incidents SET report_opened_at = ?, report_opened_by = ?, status = 'REPORT_OPENED' "
+                "UPDATE incidents SET report_opened_at = ?, report_opened_by = ?, "
+                "status = CASE WHEN status = 'NEW' THEN 'REPORT_OPENED' ELSE status END "
                 "WHERE episode_id = ? AND report_opened_at IS NULL", (now, user.user_id, episode_id))
         return self.case(episode_id)
 
@@ -247,6 +358,19 @@ class GovernanceStore:
         out["decision"] = dict(dec) if dec else None
         out["work_order"] = dict(wo) if wo else None
         return out
+
+    def reset_cases(self) -> int:
+        """Forgets every case (incidents, decisions, work orders); accounts, sessions and the decision log are kept.
+
+        Work-order numbers start again at 00001. Returns how many cases were removed.
+        """
+        with self._lock, self._conn() as conn:
+            removed = conn.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
+            for table in ("work_orders", "engineer_decisions", "incidents"):
+                conn.execute(f"DELETE FROM {table}")
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'sqlite_sequence'").fetchone():
+                conn.execute("DELETE FROM sqlite_sequence WHERE name IN ('work_orders', 'engineer_decisions', 'incidents')")
+        return removed
 
     def statuses(self) -> List[Dict[str, Any]]:
         with self._conn() as conn:
@@ -291,11 +415,15 @@ class GovernanceStore:
                 reason_code = None
                 if corrected_label != OTHER_LABEL:
                     corrected_other = None
+            now = _iso(_now())
             conn.execute(
                 "INSERT INTO engineer_decisions (incident_id, user_id, ai_label, decision, corrected_label, "
                 "corrected_other, reason_code, comment, decided_at, ai_fix_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (inc["incident_id"], user.user_id, inc["ai_label"], decision, corrected_label, corrected_other,
-                 reason_code, comment, _iso(_now()), ai_fix_text or ""))
+                 reason_code, comment, now, ai_fix_text or ""))
+            # Same transaction: a decision is never recorded without its log row, nor the reverse.
+            self._log(conn, user, "DECISION", inc, now, decision=decision, corrected_label=corrected_label,
+                      corrected_other=corrected_other, reason_code=reason_code, comment=comment)
             status = {"CONFIRM": "CONFIRMED", "RECTIFY": "RECTIFIED", "DISMISS": "DISMISSED"}[decision]
             conn.execute("UPDATE incidents SET status = ? WHERE incident_id = ?", (status, inc["incident_id"]))
         return self.case(episode_id)
@@ -326,17 +454,101 @@ class GovernanceStore:
             conn.execute("UPDATE engineer_decisions SET final_fix_text = ?, fix_mode = ?, fix_user_id = ?, "
                          "fix_submitted_at = ? WHERE decision_id = ?",
                          (text, mode, user.user_id, _iso(now), dec["decision_id"]))
-            snapshot = dict(content, action=text, approved_by=user.username, issued_at=_iso(now), version=1)
+            snapshot = dict(content, action=text, approved_by=user.username)
+            number = self._issue_work_order(conn, inc["incident_id"], dec["decision_id"], user, snapshot, now)
+            self._log(conn, user, "FIX_SUBMITTED", inc, _iso(now), decision=dec["decision"],
+                      corrected_label=dec["corrected_label"], corrected_other=dec["corrected_other"],
+                      fix_mode=mode, fix_text=text, work_order_number=number)
+        return self.case(episode_id)
+
+    @staticmethod
+    def _issue_work_order(conn: sqlite3.Connection, incident_id: int, decision_id: int, user: User,
+                          snapshot: Dict[str, Any], now: datetime) -> str:
+        snapshot = dict(snapshot, issued_at=_iso(now), version=1)
+        cur = conn.execute(
+            "INSERT INTO work_orders (incident_id, decision_id, version, content_json, created_by, created_at) "
+            "VALUES (?, ?, 1, ?, ?, ?)", (incident_id, decision_id, "{}", user.user_id, _iso(now)))
+        number = f"WO-{now:%Y-%m-%d}-{cur.lastrowid:05d}"
+        snapshot["number"] = number
+        conn.execute("UPDATE work_orders SET number = ?, content_json = ? WHERE work_order_id = ?",
+                     (number, json.dumps(snapshot, ensure_ascii=False), cur.lastrowid))
+        conn.execute("UPDATE incidents SET status = 'WORK_ORDER_ISSUED' WHERE incident_id = ?", (incident_id,))
+        return number
+
+    @staticmethod
+    def _log(conn: sqlite3.Connection, user: User, action: str, inc: sqlite3.Row, occurred_at: str, *,
+             decision: str, **details: Any) -> None:
+        """Appends one row to the decision log, inside the caller's transaction."""
+        row = {"occurred_at": occurred_at, "user_id": user.user_id, "username": user.username,
+               "operator_name": user.operator_name, "action": action, "episode_id": inc["episode_id"],
+               "meter_id": inc["meter_id"], "incident_timestamp": inc["incident_timestamp"],
+               "ai_label": inc["ai_label"], "ai_confidence": inc["ai_confidence"], "decision": decision, **details}
+        conn.execute(f"INSERT INTO decision_events ({', '.join(row)}) VALUES ({', '.join('?' * len(row))})",
+                     tuple(row.values()))
+
+    def decision_log(self, *, operator: Optional[str] = None, action: Optional[str] = None,
+                     limit: int = LOG_LIMIT) -> List[Dict[str, Any]]:
+        """Decision-log rows, newest first; ``operator`` matches the operator name exactly."""
+        where, args = [], []
+        if operator:
+            where.append("operator_name = ?")
+            args.append(operator)
+        if action:
+            if action not in LOG_ACTIONS:
+                raise CaseError(f"action must be one of {LOG_ACTIONS}")
+            where.append("action = ?")
+            args.append(action)
+        sql = f"SELECT {', '.join(LOG_COLUMNS)} FROM decision_events"
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        sql += " ORDER BY event_id DESC LIMIT ?"
+        with self._conn() as conn:
+            return [dict(r) for r in conn.execute(sql, (*args, max(1, int(limit))))]
+
+    def decision_log_operators(self) -> List[str]:
+        """Every operator name that appears in the decision log, for the filter."""
+        with self._conn() as conn:
+            return [r[0] for r in conn.execute(
+                "SELECT DISTINCT operator_name FROM decision_events ORDER BY operator_name COLLATE NOCASE")]
+
+    def system_user(self) -> User:
+        """The account automatic decisions are recorded under. It cannot sign in."""
+        with self._lock, self._conn() as conn:
+            row = conn.execute("SELECT user_id, username FROM users WHERE username = ?", (SYSTEM_USERNAME,)).fetchone()
+            if row is None:
+                cur = conn.execute(
+                    "INSERT INTO users (username, is_system, password_hash, salt, created_at) VALUES (?, 1, ?, ?, ?)",
+                    (SYSTEM_USERNAME, secrets.token_hex(32), secrets.token_hex(16), _iso(_now())))
+                return User(cur.lastrowid, SYSTEM_USERNAME)
+            return User(row["user_id"], row["username"])
+
+    def auto_issue(self, *, episode_id: str, meter_id: str, incident_timestamp: str, ai_label: str,
+                   ai_confidence: float, ai_urgency: Optional[str], alert_id: Optional[str], fix_text: str,
+                   content: Dict[str, Any]) -> Dict[str, Any]:
+        """Confirms a 100 %-confidence diagnosis and issues its work order with the AI fix, without an engineer.
+
+        Recorded under the system account; does nothing if the case already has a decision.
+        """
+        system = self.system_user()
+        now = _now()
+        with self._lock, self._conn() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO incidents (episode_id, alert_id, meter_id, incident_timestamp, ai_label, "
+                "ai_confidence, ai_urgency, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (episode_id, alert_id, meter_id, incident_timestamp, ai_label, ai_confidence, ai_urgency, _iso(now)))
+            conn.execute("UPDATE incidents SET alert_id = COALESCE(alert_id, ?) WHERE episode_id = ?", (alert_id, episode_id))
+            inc = conn.execute("SELECT * FROM incidents WHERE episode_id = ?", (episode_id,)).fetchone()
+            if conn.execute("SELECT 1 FROM engineer_decisions WHERE incident_id = ?", (inc["incident_id"],)).fetchone():
+                return self.case(episode_id)
+            text = (fix_text or "").strip()
             cur = conn.execute(
-                "INSERT INTO work_orders (incident_id, decision_id, version, content_json, created_by, created_at) "
-                "VALUES (?, ?, 1, ?, ?, ?)",
-                (inc["incident_id"], dec["decision_id"], "{}", user.user_id, _iso(now)))
-            number = f"WO-{now:%Y-%m-%d}-{cur.lastrowid:05d}"
-            snapshot["number"] = number
-            conn.execute("UPDATE work_orders SET number = ?, content_json = ? WHERE work_order_id = ?",
-                         (number, json.dumps(snapshot, ensure_ascii=False), cur.lastrowid))
-            conn.execute("UPDATE incidents SET status = 'WORK_ORDER_ISSUED' WHERE incident_id = ?",
-                         (inc["incident_id"],))
+                "INSERT INTO engineer_decisions (incident_id, user_id, ai_label, decision, comment, decided_at, "
+                "ai_fix_text, final_fix_text, fix_mode, fix_user_id, fix_submitted_at) "
+                "VALUES (?, ?, ?, 'CONFIRM', ?, ?, ?, ?, 'kept', ?, ?)",
+                (inc["incident_id"], system.user_id, ai_label, AUTO_COMMENT, _iso(now), text, text,
+                 system.user_id, _iso(now)))
+            snapshot = dict(content, action=text, approved_by=system.username, automatic=True)
+            self._issue_work_order(conn, inc["incident_id"], cur.lastrowid, system, snapshot, now)
         return self.case(episode_id)
 
     def work_order(self, episode_id: str) -> Optional[Dict[str, Any]]:
